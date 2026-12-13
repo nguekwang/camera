@@ -1,0 +1,27 @@
+<resources>
+    <string name="app_name">Camera</string>
+    <string name="shutter">Shoot</string>
+    <string name="record">Rec</string>
+    <string name="stop">Stop</string>
+    <string name="mode_photo">Mode: Photo</string>
+    <string name="mode_video">Mode: Video</string>
+    <string name="switch_lens">Flip</string>
+    <string name="choose_folder">Folder</string>
+    <string name="choose_browser">Browser</string>
+    <string name="no_folder">No save folder chosen</string>
+    <string name="no_browser">Browser: not chosen</string>
+    <string name="browser_label">Browser: %1$s</string>
+    <string name="no_browsers">No browser is installed.</string>
+    <string name="browser_gone">The chosen browser is no longer installed. Choose it again.</string>
+    <string name="saved">Saved: %1$s</string>
+    <string name="save_failed">Could not save: %1$s</string>
+    <string name="recording">Recording: %1$s</string>
+    <string name="folder_lost">The save folder is no longer available. Choose it again.</string>
+    <string name="camera_denied">Camera permission is required.</string>
+    <string name="audio_denied">Microphone permission denied: videos are recorded without sound.</string>
+    <string name="scanned_title">Scanned code</string>
+    <string name="search">Search</string>
+    <string name="copy">Copy</string>
+    <string name="close">Close</string>
+    <string name="copied">Copied</string>
+</resources>
