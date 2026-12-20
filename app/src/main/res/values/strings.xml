@@ -56,4 +56,8 @@
     <string name="switch_lens">Flip</string>
     <string name="upload_skipped">Not uploaded: %1$s. Files stay in the event folder.</string>
     <string name="uploaded">Uploaded: %1$s</string>
+    <string name="mode_audio">Mode: Audio</string>
+    <string name="audio_needs_mic">Microphone permission is required to record audio.</string>
+    <string name="zoom_ratio">%1$.1fx</string>
+    <string name="zoom_one">1.0x</string>
 </resources>

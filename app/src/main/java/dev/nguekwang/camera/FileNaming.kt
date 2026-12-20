@@ -11,6 +11,7 @@ import java.time.format.DateTimeFormatter
 object FileNaming {
     const val PHOTO_MIME = "image/jpeg"
     const val VIDEO_MIME = "video/mp4"
+    const val AUDIO_MIME = "audio/mp4"
 
     private val day = DateTimeFormatter.ofPattern("yyyyMMdd")
     private val stamp = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss_SSS")
@@ -29,6 +30,9 @@ object FileNaming {
 
     fun videoName(now: LocalDateTime = LocalDateTime.now()): String =
         "VID_${stamp.format(now)}.mp4"
+
+    fun audioName(now: LocalDateTime = LocalDateTime.now()): String =
+        "REC_${stamp.format(now)}.m4a"
 
     fun snapName(now: LocalDateTime = LocalDateTime.now()): String =
         "SNAP_${stamp.format(now)}.jpg"

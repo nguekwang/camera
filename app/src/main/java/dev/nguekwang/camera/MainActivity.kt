@@ -12,6 +12,10 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
+import android.view.GestureDetector
+import android.view.MotionEvent
+import android.view.ScaleGestureDetector
+import android.view.View
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.EditText
@@ -20,7 +24,9 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
@@ -42,10 +48,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.concurrent.ExecutorService
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.Executors
 
 class MainActivity : AppCompatActivity() {
-    private enum class Mode { PHOTO, VIDEO, SNAP }
+    private enum class Mode { PHOTO, VIDEO, AUDIO, SNAP }
 
     private lateinit var root: SaveFolder
     private lateinit var screenshotFolder: SaveFolder
@@ -58,6 +65,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var modeButton: Button
     private lateinit var lensButton: Button
     private lateinit var snapsButton: Button
+    private lateinit var zoomLabel: TextView
+    private lateinit var focusRing: View
     private lateinit var analysisExecutor: ExecutorService
 
     private val uploader: Uploader = NotConfigured
@@ -66,6 +75,10 @@ class MainActivity : AppCompatActivity() {
     private var imageCapture: ImageCapture? = null
     private var videoCapture: VideoCapture<Recorder>? = null
     private var recording: Recording? = null
+    private var audio: AudioRecording? = null
+    private var audioDoc: Uri? = null
+    private var audioName = ""
+    private var camera: Camera? = null
 
     /** Opened from the lock screen: anything that leaves the camera asks to unlock first. */
     private var secure = false
@@ -83,7 +96,9 @@ class MainActivity : AppCompatActivity() {
     private val askAudio = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
-        if (!granted) toast(getString(R.string.audio_denied))
+        if (!granted) {
+            toast(getString(if (mode == Mode.AUDIO) R.string.audio_needs_mic else R.string.audio_denied))
+        }
     }
 
     private val pickRoot = registerForActivityResult(
@@ -126,6 +141,8 @@ class MainActivity : AppCompatActivity() {
         modeButton = findViewById(R.id.mode_button)
         lensButton = findViewById(R.id.lens_button)
         snapsButton = findViewById(R.id.snaps_button)
+        zoomLabel = findViewById(R.id.zoom_label)
+        focusRing = findViewById(R.id.focus_ring)
 
         eventButton.setOnClickListener {
             if (events.current == null) startEvent(null) else completeEvent()
@@ -145,9 +162,12 @@ class MainActivity : AppCompatActivity() {
             when (mode) {
                 Mode.PHOTO -> shoot()
                 Mode.VIDEO -> toggleRecording()
+                Mode.AUDIO -> toggleAudio()
                 Mode.SNAP -> snap()
             }
         }
+        setUpGestures()
+        zoomLabel.setOnClickListener { camera?.cameraControl?.setZoomRatio(1f) }
 
         showLabels()
         showMode()
@@ -165,6 +185,12 @@ class MainActivity : AppCompatActivity() {
         showLabels()
         val event = events.current ?: return
         lifecycleScope.launch(Dispatchers.IO) { Screenshots.sweepInto(this@MainActivity, event) }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // The microphone cannot be used from the background: save what was recorded so far.
+        if (audio != null) stopAudio()
     }
 
     override fun onDestroy() {
@@ -277,6 +303,7 @@ class MainActivity : AppCompatActivity() {
             }
             if (!provider.hasCamera(lens)) lens = CameraSelector.DEFAULT_BACK_CAMERA
             provider.unbindAll()
+            camera?.cameraInfo?.zoomState?.removeObservers(this)
             imageCapture = null
             videoCapture = null
             when (mode) {
@@ -288,7 +315,7 @@ class MainActivity : AppCompatActivity() {
                         .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                         .build()
                         .also { it.setAnalyzer(analysisExecutor, CodeScanner(::onCodeFound)) }
-                    provider.bindToLifecycle(this, lens, previewUseCase, capture, analysis)
+                    camera = provider.bindToLifecycle(this, lens, previewUseCase, capture, analysis)
                     imageCapture = capture
                 }
                 Mode.VIDEO -> {
@@ -301,32 +328,92 @@ class MainActivity : AppCompatActivity() {
                         )
                         .build()
                     val capture = VideoCapture.withOutput(recorder)
-                    provider.bindToLifecycle(this, lens, previewUseCase, capture)
+                    camera = provider.bindToLifecycle(this, lens, previewUseCase, capture)
                     videoCapture = capture
                 }
+                Mode.AUDIO -> {
+                    camera = provider.bindToLifecycle(this, lens, previewUseCase)
+                }
+            }
+            camera?.cameraInfo?.zoomState?.observe(this) {
+                zoomLabel.text = getString(R.string.zoom_ratio, it.zoomRatio)
             }
         }, ContextCompat.getMainExecutor(this))
     }
 
     private fun switchMode() {
-        if (recording != null) return
+        if (busy) return
         mode = when (mode) {
             Mode.PHOTO -> Mode.VIDEO
-            Mode.VIDEO -> Mode.SNAP
+            Mode.VIDEO -> Mode.AUDIO
+            Mode.AUDIO -> Mode.SNAP
             Mode.SNAP -> Mode.PHOTO
         }
         showMode()
-        if (mode == Mode.VIDEO && !granted(Manifest.permission.RECORD_AUDIO)) {
+        if ((mode == Mode.VIDEO || mode == Mode.AUDIO) && !granted(Manifest.permission.RECORD_AUDIO)) {
             askAudio.launch(Manifest.permission.RECORD_AUDIO)
         }
         if (granted(Manifest.permission.CAMERA)) startCamera()
     }
 
     private fun flipLens() {
-        if (recording != null) return
+        if (busy) return
         lens = if (lens == CameraSelector.DEFAULT_BACK_CAMERA)
             CameraSelector.DEFAULT_FRONT_CAMERA else CameraSelector.DEFAULT_BACK_CAMERA
         if (granted(Manifest.permission.CAMERA)) startCamera()
+    }
+
+    // Zoom and focus
+
+    @SuppressLint("ClickableViewAccessibility")
+    private fun setUpGestures() {
+        val pinch = ScaleGestureDetector(this, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
+            override fun onScale(detector: ScaleGestureDetector): Boolean {
+                val cam = camera ?: return false
+                val zoom = cam.cameraInfo.zoomState.value ?: return false
+                val next = (zoom.zoomRatio * detector.scaleFactor)
+                    .coerceIn(zoom.minZoomRatio, zoom.maxZoomRatio)
+                cam.cameraControl.setZoomRatio(next)
+                return true
+            }
+        })
+        val tap = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
+            override fun onSingleTapUp(e: MotionEvent): Boolean {
+                focusAt(e.x, e.y)
+                return true
+            }
+        })
+        preview.setOnTouchListener { _, event ->
+            pinch.onTouchEvent(event)
+            if (!pinch.isInProgress && event.pointerCount == 1) tap.onTouchEvent(event)
+            true
+        }
+    }
+
+    /** Focuses and sets the exposure on the point that was tapped, then goes back to auto after a while. */
+    private fun focusAt(x: Float, y: Float) {
+        val cam = camera ?: return
+        val point = preview.meteringPointFactory.createPoint(x, y)
+        val action = FocusMeteringAction.Builder(
+            point, FocusMeteringAction.FLAG_AF or FocusMeteringAction.FLAG_AE
+        ).setAutoCancelDuration(FOCUS_HOLD_S, TimeUnit.SECONDS).build()
+        cam.cameraControl.startFocusAndMetering(action)
+        showFocusRing(x, y)
+    }
+
+    private fun showFocusRing(x: Float, y: Float) {
+        focusRing.animate().cancel()
+        focusRing.x = x - focusRing.width / 2f
+        focusRing.y = y - focusRing.height / 2f
+        focusRing.alpha = 1f
+        focusRing.scaleX = 1.3f
+        focusRing.scaleY = 1.3f
+        focusRing.visibility = View.VISIBLE
+        focusRing.animate().scaleX(1f).scaleY(1f).setDuration(200).withEndAction {
+            focusRing.animate().alpha(0f).setStartDelay(800).setDuration(300).withEndAction {
+                focusRing.visibility = View.INVISIBLE
+            }
+        }
     }
 
     // Photo
@@ -433,10 +520,52 @@ class MainActivity : AppCompatActivity() {
         showMode()
     }
 
+    // Audio
+
+    private fun toggleAudio() {
+        if (audio != null) return stopAudio()
+        if (!granted(Manifest.permission.RECORD_AUDIO)) {
+            return askAudio.launch(Manifest.permission.RECORD_AUDIO)
+        }
+        val event = events.current ?: return startEvent(::toggleAudio)
+        val name = FileNaming.audioName()
+        val doc = newDocument(event, name, FileNaming.AUDIO_MIME) ?: return
+        audio = try {
+            val fd = contentResolver.openFileDescriptor(doc, "rw") ?: throw IllegalStateException(name)
+            try {
+                AudioRecording.start(this, fd)
+            } catch (e: Exception) {
+                fd.close()
+                throw e
+            }
+        } catch (e: Exception) {
+            Docs.delete(this, doc)
+            return toast(getString(R.string.save_failed, e.message ?: name))
+        }
+        audioDoc = doc
+        audioName = name
+        showMode()
+        toast(getString(R.string.recording, name))
+    }
+
+    private fun stopAudio() {
+        val rec = audio ?: return
+        audio = null
+        val name = audioName
+        if (rec.stop()) {
+            toast(getString(R.string.saved, name))
+        } else {
+            audioDoc?.let { Docs.delete(this, it) }
+            toast(getString(R.string.save_failed, name))
+        }
+        audioDoc = null
+        showMode()
+    }
+
     // Codes
 
     private fun onCodeFound(text: String) = runOnUiThread {
-        if (dialogOpen || recording != null || mode == Mode.VIDEO) return@runOnUiThread
+        if (dialogOpen || busy || mode == Mode.VIDEO || mode == Mode.AUDIO) return@runOnUiThread
         val now = SystemClock.elapsedRealtime()
         if (text == lastCode && now - lastCodeAt < REPEAT_MS) return@runOnUiThread
         lastCode = text
@@ -520,12 +649,15 @@ class MainActivity : AppCompatActivity() {
         snapsButton.text = if (n == 0) getString(R.string.snaps) else getString(R.string.snaps_count, n)
     }
 
+    /** A video or an audio recording is running. */
+    private val busy get() = recording != null || audio != null
+
     private fun showMode() {
-        val busy = recording != null
         modeButton.setText(
             when (mode) {
                 Mode.PHOTO -> R.string.mode_photo
                 Mode.VIDEO -> R.string.mode_video
+                Mode.AUDIO -> R.string.mode_audio
                 Mode.SNAP -> R.string.mode_snap
             }
         )
@@ -549,6 +681,7 @@ class MainActivity : AppCompatActivity() {
 
     private companion object {
         const val REPEAT_MS = 3000L
+        const val FOCUS_HOLD_S = 5L
         const val SEARCH_URL = "https://www.google.com/search?q="
     }
 }
