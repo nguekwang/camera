@@ -2,57 +2,86 @@ package dev.nguekwang.camera
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.KeyguardManager
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
-import android.provider.DocumentsContract
+import android.view.GestureDetector
+import android.view.MotionEvent
+import android.view.ScaleGestureDetector
+import android.view.View
+import android.view.WindowManager
 import android.widget.Button
+import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.video.FallbackStrategy
 import androidx.camera.video.FileDescriptorOutputOptions
 import androidx.camera.video.Quality
 import androidx.camera.video.QualitySelector
-import androidx.camera.video.FallbackStrategy
 import androidx.camera.video.Recorder
 import androidx.camera.video.Recording
 import androidx.camera.video.VideoCapture
 import androidx.camera.video.VideoRecordEvent
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 import java.util.concurrent.ExecutorService
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.Executors
 
 class MainActivity : AppCompatActivity() {
-    private enum class Mode { PHOTO, VIDEO }
+    private enum class Mode { PHOTO, VIDEO, AUDIO, SNAP }
 
-    private lateinit var folder: SaveFolder
-    private lateinit var browser: BrowserChoice
+    private lateinit var root: SaveFolder
+    private lateinit var screenshotFolder: SaveFolder
+    private lateinit var events: EventStore
     private lateinit var preview: PreviewView
+    private lateinit var eventLabel: TextView
     private lateinit var folderLabel: TextView
-    private lateinit var browserLabel: TextView
+    private lateinit var eventButton: Button
     private lateinit var shutter: Button
     private lateinit var modeButton: Button
     private lateinit var lensButton: Button
+    private lateinit var snapsButton: Button
+    private lateinit var zoomLabel: TextView
+    private lateinit var focusRing: View
     private lateinit var analysisExecutor: ExecutorService
 
+    private val uploader: Uploader = NotConfigured
     private var mode = Mode.PHOTO
     private var lens = CameraSelector.DEFAULT_BACK_CAMERA
     private var imageCapture: ImageCapture? = null
     private var videoCapture: VideoCapture<Recorder>? = null
     private var recording: Recording? = null
+    private var audio: AudioRecording? = null
+    private var audioDoc: Uri? = null
+    private var audioName = ""
+    private var camera: Camera? = null
 
+    /** Opened from the lock screen: anything that leaves the camera asks to unlock first. */
+    private var secure = false
     private var afterFolderPick: (() -> Unit)? = null
     private var dialogOpen = false
     private var lastCode: String? = null
@@ -67,50 +96,200 @@ class MainActivity : AppCompatActivity() {
     private val askAudio = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
-        if (!granted) toast(getString(R.string.audio_denied))
+        if (!granted) {
+            toast(getString(if (mode == Mode.AUDIO) R.string.audio_needs_mic else R.string.audio_denied))
+        }
     }
 
-    private val pickFolder = registerForActivityResult(
+    private val pickRoot = registerForActivityResult(
         ActivityResultContracts.OpenDocumentTree()
     ) { tree: Uri? ->
         val next = afterFolderPick
         afterFolderPick = null
         if (tree != null) {
-            folder.set(tree)
-            showFolder()
+            root.set(tree)
+            showLabels()
             next?.invoke()
+        }
+    }
+
+    private val pickScreenshots = registerForActivityResult(
+        ActivityResultContracts.OpenDocumentTree()
+    ) { tree: Uri? ->
+        if (tree == null) return@registerForActivityResult
+        screenshotFolder.set(tree)
+        toast(getString(R.string.screenshots_set, SaveFolder.label(tree)))
+        lifecycleScope.launch {
+            val purged = withContext(Dispatchers.IO) { Screenshots.purge(this@MainActivity) }
+            if (purged > 0) toast(getString(R.string.screenshots_purged, purged))
         }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        applyLaunchIntent(intent)
         setContentView(R.layout.activity_main)
-        folder = SaveFolder(this)
-        browser = BrowserChoice(this)
+        root = SaveFolder(this, SaveFolder.ROOT)
+        screenshotFolder = SaveFolder(this, SaveFolder.SCREENSHOTS)
+        events = EventStore(this)
         analysisExecutor = Executors.newSingleThreadExecutor()
         preview = findViewById(R.id.preview)
+        eventLabel = findViewById(R.id.event_label)
         folderLabel = findViewById(R.id.folder_label)
-        browserLabel = findViewById(R.id.browser_label)
+        eventButton = findViewById(R.id.event_button)
         shutter = findViewById(R.id.shutter_button)
         modeButton = findViewById(R.id.mode_button)
         lensButton = findViewById(R.id.lens_button)
+        snapsButton = findViewById(R.id.snaps_button)
+        zoomLabel = findViewById(R.id.zoom_label)
+        focusRing = findViewById(R.id.focus_ring)
 
-        findViewById<Button>(R.id.folder_button).setOnClickListener { openFolderPicker(null) }
-        findViewById<Button>(R.id.browser_button).setOnClickListener { openBrowserPicker(null) }
+        eventButton.setOnClickListener {
+            if (events.current == null) startEvent(null) else completeEvent()
+        }
+        findViewById<Button>(R.id.folder_button).setOnClickListener {
+            unlocked { openRootPicker(null) }
+        }
+        findViewById<Button>(R.id.screenshots_button).setOnClickListener {
+            unlocked { askScreenshotFolder() }
+        }
+        snapsButton.setOnClickListener {
+            unlocked { startActivity(Intent(this, SnapViewerActivity::class.java)) }
+        }
         modeButton.setOnClickListener { switchMode() }
         lensButton.setOnClickListener { flipLens() }
-        shutter.setOnClickListener { if (mode == Mode.PHOTO) shoot() else toggleRecording() }
+        shutter.setOnClickListener {
+            when (mode) {
+                Mode.PHOTO -> shoot()
+                Mode.VIDEO -> toggleRecording()
+                Mode.AUDIO -> toggleAudio()
+                Mode.SNAP -> snap()
+            }
+        }
+        setUpGestures()
+        zoomLabel.setOnClickListener { camera?.cameraControl?.setZoomRatio(1f) }
 
-        showFolder()
-        showBrowser()
+        showLabels()
         showMode()
         if (granted(Manifest.permission.CAMERA)) startCamera()
         else askCamera.launch(Manifest.permission.CAMERA)
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        applyLaunchIntent(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        showLabels()
+        val event = events.current ?: return
+        lifecycleScope.launch(Dispatchers.IO) { Screenshots.sweepInto(this@MainActivity, event) }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // The microphone cannot be used from the background: save what was recorded so far.
+        if (audio != null) stopAudio()
+    }
+
     override fun onDestroy() {
         super.onDestroy()
         analysisExecutor.shutdown()
+        if (isFinishing) {
+            Snaps.clear(this)
+            SnapCleaner.stop(this)
+        }
+    }
+
+    private fun applyLaunchIntent(intent: Intent?) {
+        secure = intent?.action == android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA_SECURE
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            setShowWhenLocked(secure)
+        } else if (secure) {
+            @Suppress("DEPRECATION")
+            window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED)
+        }
+    }
+
+    /** Runs [action] once the phone is unlocked. */
+    private fun unlocked(action: () -> Unit) {
+        val keyguard = getSystemService(KeyguardManager::class.java)
+        if (!keyguard.isKeyguardLocked) return action()
+        keyguard.requestDismissKeyguard(this, object : KeyguardManager.KeyguardDismissCallback() {
+            override fun onDismissSucceeded() = action()
+            override fun onDismissCancelled() = toast(getString(R.string.locked))
+            override fun onDismissError() = toast(getString(R.string.locked))
+        })
+    }
+
+    // Events
+
+    private fun startEvent(then: (() -> Unit)?) {
+        val tree = root.uri ?: return unlocked { openRootPicker { startEvent(then) } }
+        val input = EditText(this).apply {
+            hint = getString(R.string.event_name_hint)
+            setSingleLine(true)
+        }
+        dialogOpen = true
+        AlertDialog.Builder(this)
+            .setTitle(R.string.event_name_title)
+            .setView(input)
+            .setPositiveButton(R.string.start) { _, _ ->
+                val name = FileNaming.eventName(input.text.toString())
+                    ?: return@setPositiveButton toast(getString(R.string.event_name_invalid))
+                createEvent(tree, FileNaming.eventFolder(name), then)
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .setOnDismissListener { dialogOpen = false }
+            .show()
+    }
+
+    private fun createEvent(tree: Uri, folderName: String, then: (() -> Unit)?) {
+        lifecycleScope.launch {
+            val folder = withContext(Dispatchers.IO) {
+                runCatching {
+                    Docs.folder(this@MainActivity, tree, SaveFolder.rootDocument(tree), folderName)
+                }.getOrNull()
+            }
+            if (folder == null) {
+                toast(getString(R.string.event_start_failed, folderName))
+                return@launch
+            }
+            events.current = Event(folderName, folder, System.currentTimeMillis())
+            showLabels()
+            toast(getString(R.string.event_started, folderName))
+            then?.invoke()
+        }
+    }
+
+    private fun completeEvent() {
+        val event = events.current ?: return
+        AlertDialog.Builder(this)
+            .setTitle(R.string.complete_title)
+            .setMessage(getString(R.string.complete_message, event.folderName))
+            .setPositiveButton(R.string.complete_event) { _, _ -> finishEvent(event) }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun finishEvent(event: Event) {
+        eventButton.isEnabled = false
+        lifecycleScope.launch {
+            try {
+                val moved = withContext(Dispatchers.IO) { Screenshots.sweepInto(this@MainActivity, event) }
+                events.current = null
+                showLabels()
+                toast(getString(R.string.event_completed, event.folderName, moved))
+                val problem = withContext(Dispatchers.IO) { uploader.upload(this@MainActivity, event) }
+                toast(
+                    if (problem == null) getString(R.string.uploaded, event.folderName)
+                    else getString(R.string.upload_skipped, problem)
+                )
+            } finally {
+                eventButton.isEnabled = true
+            }
+        }
     }
 
     // Camera
@@ -124,10 +303,11 @@ class MainActivity : AppCompatActivity() {
             }
             if (!provider.hasCamera(lens)) lens = CameraSelector.DEFAULT_BACK_CAMERA
             provider.unbindAll()
+            camera?.cameraInfo?.zoomState?.removeObservers(this)
             imageCapture = null
             videoCapture = null
             when (mode) {
-                Mode.PHOTO -> {
+                Mode.PHOTO, Mode.SNAP -> {
                     val capture = ImageCapture.Builder()
                         .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
                         .build()
@@ -135,7 +315,7 @@ class MainActivity : AppCompatActivity() {
                         .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                         .build()
                         .also { it.setAnalyzer(analysisExecutor, CodeScanner(::onCodeFound)) }
-                    provider.bindToLifecycle(this, lens, previewUseCase, capture, analysis)
+                    camera = provider.bindToLifecycle(this, lens, previewUseCase, capture, analysis)
                     imageCapture = capture
                 }
                 Mode.VIDEO -> {
@@ -148,39 +328,103 @@ class MainActivity : AppCompatActivity() {
                         )
                         .build()
                     val capture = VideoCapture.withOutput(recorder)
-                    provider.bindToLifecycle(this, lens, previewUseCase, capture)
+                    camera = provider.bindToLifecycle(this, lens, previewUseCase, capture)
                     videoCapture = capture
                 }
+                Mode.AUDIO -> {
+                    camera = provider.bindToLifecycle(this, lens, previewUseCase)
+                }
+            }
+            camera?.cameraInfo?.zoomState?.observe(this) {
+                zoomLabel.text = getString(R.string.zoom_ratio, it.zoomRatio)
             }
         }, ContextCompat.getMainExecutor(this))
     }
 
     private fun switchMode() {
-        if (recording != null) return
-        mode = if (mode == Mode.PHOTO) Mode.VIDEO else Mode.PHOTO
+        if (busy) return
+        mode = when (mode) {
+            Mode.PHOTO -> Mode.VIDEO
+            Mode.VIDEO -> Mode.AUDIO
+            Mode.AUDIO -> Mode.SNAP
+            Mode.SNAP -> Mode.PHOTO
+        }
         showMode()
-        if (mode == Mode.VIDEO && !granted(Manifest.permission.RECORD_AUDIO)) {
+        if ((mode == Mode.VIDEO || mode == Mode.AUDIO) && !granted(Manifest.permission.RECORD_AUDIO)) {
             askAudio.launch(Manifest.permission.RECORD_AUDIO)
         }
         if (granted(Manifest.permission.CAMERA)) startCamera()
     }
 
     private fun flipLens() {
-        if (recording != null) return
+        if (busy) return
         lens = if (lens == CameraSelector.DEFAULT_BACK_CAMERA)
             CameraSelector.DEFAULT_FRONT_CAMERA else CameraSelector.DEFAULT_BACK_CAMERA
         if (granted(Manifest.permission.CAMERA)) startCamera()
+    }
+
+    // Zoom and focus
+
+    @SuppressLint("ClickableViewAccessibility")
+    private fun setUpGestures() {
+        val pinch = ScaleGestureDetector(this, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
+            override fun onScale(detector: ScaleGestureDetector): Boolean {
+                val cam = camera ?: return false
+                val zoom = cam.cameraInfo.zoomState.value ?: return false
+                val next = (zoom.zoomRatio * detector.scaleFactor)
+                    .coerceIn(zoom.minZoomRatio, zoom.maxZoomRatio)
+                cam.cameraControl.setZoomRatio(next)
+                return true
+            }
+        })
+        val tap = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
+            override fun onSingleTapUp(e: MotionEvent): Boolean {
+                focusAt(e.x, e.y)
+                return true
+            }
+        })
+        preview.setOnTouchListener { _, event ->
+            pinch.onTouchEvent(event)
+            if (!pinch.isInProgress && event.pointerCount == 1) tap.onTouchEvent(event)
+            true
+        }
+    }
+
+    /** Focuses and sets the exposure on the point that was tapped, then goes back to auto after a while. */
+    private fun focusAt(x: Float, y: Float) {
+        val cam = camera ?: return
+        val point = preview.meteringPointFactory.createPoint(x, y)
+        val action = FocusMeteringAction.Builder(
+            point, FocusMeteringAction.FLAG_AF or FocusMeteringAction.FLAG_AE
+        ).setAutoCancelDuration(FOCUS_HOLD_S, TimeUnit.SECONDS).build()
+        cam.cameraControl.startFocusAndMetering(action)
+        showFocusRing(x, y)
+    }
+
+    private fun showFocusRing(x: Float, y: Float) {
+        focusRing.animate().cancel()
+        focusRing.x = x - focusRing.width / 2f
+        focusRing.y = y - focusRing.height / 2f
+        focusRing.alpha = 1f
+        focusRing.scaleX = 1.3f
+        focusRing.scaleY = 1.3f
+        focusRing.visibility = View.VISIBLE
+        focusRing.animate().scaleX(1f).scaleY(1f).setDuration(200).withEndAction {
+            focusRing.animate().alpha(0f).setStartDelay(800).setDuration(300).withEndAction {
+                focusRing.visibility = View.INVISIBLE
+            }
+        }
     }
 
     // Photo
 
     private fun shoot() {
         val capture = imageCapture ?: return
-        val tree = folder.uri ?: return openFolderPicker(::shoot)
+        val event = events.current ?: return startEvent(::shoot)
         val name = FileNaming.photoName()
-        val doc = newDocument(tree, name, FileNaming.PHOTO_MIME) ?: return
+        val doc = newDocument(event, name, FileNaming.PHOTO_MIME) ?: return
         val stream = contentResolver.openOutputStream(doc) ?: run {
-            folder.delete(doc)
+            Docs.delete(this, doc)
             return toast(getString(R.string.save_failed, name))
         }
         shutter.isEnabled = false
@@ -195,9 +439,34 @@ class MainActivity : AppCompatActivity() {
 
                 override fun onError(e: ImageCaptureException) {
                     stream.close()
-                    folder.delete(doc)
+                    Docs.delete(this@MainActivity, doc)
                     shutter.isEnabled = true
                     toast(getString(R.string.save_failed, e.message ?: name))
+                }
+            })
+    }
+
+    // Snap
+
+    private fun snap() {
+        val capture = imageCapture ?: return
+        val file = File(Snaps.dir(this), FileNaming.snapName())
+        shutter.isEnabled = false
+        SnapCleaner.start(this)
+        capture.takePicture(
+            ImageCapture.OutputFileOptions.Builder(file).build(),
+            ContextCompat.getMainExecutor(this),
+            object : ImageCapture.OnImageSavedCallback {
+                override fun onImageSaved(result: ImageCapture.OutputFileResults) {
+                    shutter.isEnabled = true
+                    showSnapCount()
+                    toast(getString(R.string.snapped))
+                }
+
+                override fun onError(e: ImageCaptureException) {
+                    file.delete()
+                    shutter.isEnabled = true
+                    toast(getString(R.string.save_failed, e.message ?: file.name))
                 }
             })
     }
@@ -211,15 +480,15 @@ class MainActivity : AppCompatActivity() {
             return
         }
         val capture = videoCapture ?: return
-        val tree = folder.uri ?: return openFolderPicker(::toggleRecording)
+        val event = events.current ?: return startEvent(::toggleRecording)
         val name = FileNaming.videoName()
-        val doc = newDocument(tree, name, FileNaming.VIDEO_MIME) ?: return
+        val doc = newDocument(event, name, FileNaming.VIDEO_MIME) ?: return
         val fd = try {
             contentResolver.openFileDescriptor(doc, "rw")
         } catch (e: Exception) {
             null
         } ?: run {
-            folder.delete(doc)
+            Docs.delete(this, doc)
             return toast(getString(R.string.save_failed, name))
         }
         var pending = capture.output.prepareRecording(
@@ -240,7 +509,7 @@ class MainActivity : AppCompatActivity() {
                         VideoRecordEvent.Finalize.ERROR_NONE ->
                             toast(getString(R.string.saved, name))
                         VideoRecordEvent.Finalize.ERROR_NO_VALID_DATA -> {
-                            folder.delete(doc)
+                            Docs.delete(this, doc)
                             toast(getString(R.string.save_failed, name))
                         }
                         else -> toast(getString(R.string.save_failed, name))
@@ -251,10 +520,52 @@ class MainActivity : AppCompatActivity() {
         showMode()
     }
 
+    // Audio
+
+    private fun toggleAudio() {
+        if (audio != null) return stopAudio()
+        if (!granted(Manifest.permission.RECORD_AUDIO)) {
+            return askAudio.launch(Manifest.permission.RECORD_AUDIO)
+        }
+        val event = events.current ?: return startEvent(::toggleAudio)
+        val name = FileNaming.audioName()
+        val doc = newDocument(event, name, FileNaming.AUDIO_MIME) ?: return
+        audio = try {
+            val fd = contentResolver.openFileDescriptor(doc, "rw") ?: throw IllegalStateException(name)
+            try {
+                AudioRecording.start(this, fd)
+            } catch (e: Exception) {
+                fd.close()
+                throw e
+            }
+        } catch (e: Exception) {
+            Docs.delete(this, doc)
+            return toast(getString(R.string.save_failed, e.message ?: name))
+        }
+        audioDoc = doc
+        audioName = name
+        showMode()
+        toast(getString(R.string.recording, name))
+    }
+
+    private fun stopAudio() {
+        val rec = audio ?: return
+        audio = null
+        val name = audioName
+        if (rec.stop()) {
+            toast(getString(R.string.saved, name))
+        } else {
+            audioDoc?.let { Docs.delete(this, it) }
+            toast(getString(R.string.save_failed, name))
+        }
+        audioDoc = null
+        showMode()
+    }
+
     // Codes
 
     private fun onCodeFound(text: String) = runOnUiThread {
-        if (dialogOpen || recording != null || mode != Mode.PHOTO) return@runOnUiThread
+        if (dialogOpen || busy || mode == Mode.VIDEO || mode == Mode.AUDIO) return@runOnUiThread
         val now = SystemClock.elapsedRealtime()
         if (text == lastCode && now - lastCodeAt < REPEAT_MS) return@runOnUiThread
         lastCode = text
@@ -267,12 +578,13 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun openInBrowser(uri: Uri) {
-        if (browser.chosen() == null) return openBrowserPicker { openInBrowser(uri) }
-        if (!browser.open(uri)) {
-            toast(getString(R.string.browser_gone))
-            showBrowser()
-            openBrowserPicker { openInBrowser(uri) }
+    /** Opens the link in the phone's default browser (the system asks which one if none is set). */
+    private fun openInBrowser(uri: Uri) = unlocked {
+        val view = Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE)
+        try {
+            startActivity(view)
+        } catch (e: ActivityNotFoundException) {
+            toast(getString(R.string.no_browsers))
         }
     }
 
@@ -294,70 +606,72 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
-    // Pickers and labels
+    // Folders and labels
 
-    private fun openFolderPicker(then: (() -> Unit)?) {
+    private fun openRootPicker(then: (() -> Unit)?) {
         afterFolderPick = then
-        pickFolder.launch(folder.uri?.let {
-            DocumentsContract.buildDocumentUriUsingTree(it, DocumentsContract.getTreeDocumentId(it))
-        })
+        pickRoot.launch(root.uri?.let(SaveFolder::rootDocument))
     }
 
-    private fun openBrowserPicker(then: (() -> Unit)?) {
-        val apps = browser.installed()
-        if (apps.isEmpty()) return toast(getString(R.string.no_browsers))
-        dialogOpen = true
-        val current = apps.indexOfFirst { it.pkg == browser.pkg }
+    private fun askScreenshotFolder() {
         AlertDialog.Builder(this)
-            .setTitle(R.string.choose_browser)
-            .setSingleChoiceItems(apps.map { it.label }.toTypedArray(), current) { dialog, which ->
-                browser.pkg = apps[which].pkg
-                showBrowser()
-                dialog.dismiss()
-                then?.invoke()
+            .setTitle(R.string.choose_screenshots_title)
+            .setMessage(R.string.choose_screenshots_message)
+            .setPositiveButton(R.string.pick) { _, _ ->
+                pickScreenshots.launch(screenshotFolder.uri?.let(SaveFolder::rootDocument))
             }
-            .setOnDismissListener {
-                dialogOpen = false
-                lastCodeAt = SystemClock.elapsedRealtime()
-            }
+            .setNegativeButton(R.string.cancel, null)
             .show()
     }
 
-    private fun newDocument(tree: Uri, name: String, mime: String): Uri? {
-        val doc = try {
-            folder.createFile(tree, name, mime)
-        } catch (e: Exception) {
-            null
-        }
+    private fun newDocument(event: Event, name: String, mime: String): Uri? {
+        val doc = runCatching { Docs.create(this, event.folder, mime, name) }.getOrNull()
         if (doc == null) {
             toast(getString(R.string.folder_lost))
-            showFolder()
-            openFolderPicker(null)
+            events.current = null
+            showLabels()
         }
         return doc
     }
 
-    private fun showFolder() {
-        folderLabel.text = folder.uri?.let(folder::label) ?: getString(R.string.no_folder)
+    private fun showLabels() {
+        val event = events.current
+        eventLabel.text = event?.let { getString(R.string.event_label, it.folderName) }
+            ?: getString(R.string.no_event)
+        eventButton.setText(if (event == null) R.string.start_event else R.string.complete_event)
+        folderLabel.text = root.uri?.let { getString(R.string.folder_label, SaveFolder.label(it)) }
+            ?: getString(R.string.no_folder)
+        showSnapCount()
     }
 
-    private fun showBrowser() {
-        browserLabel.text = browser.chosen()?.let { getString(R.string.browser_label, it.label) }
-            ?: getString(R.string.no_browser)
+    private fun showSnapCount() {
+        val n = Snaps.list(this).size
+        snapsButton.text = if (n == 0) getString(R.string.snaps) else getString(R.string.snaps_count, n)
     }
+
+    /** A video or an audio recording is running. */
+    private val busy get() = recording != null || audio != null
 
     private fun showMode() {
-        val busy = recording != null
-        modeButton.setText(if (mode == Mode.PHOTO) R.string.mode_photo else R.string.mode_video)
+        modeButton.setText(
+            when (mode) {
+                Mode.PHOTO -> R.string.mode_photo
+                Mode.VIDEO -> R.string.mode_video
+                Mode.AUDIO -> R.string.mode_audio
+                Mode.SNAP -> R.string.mode_snap
+            }
+        )
         shutter.setText(
             when {
                 mode == Mode.PHOTO -> R.string.shutter
+                mode == Mode.SNAP -> R.string.snap_shutter
                 busy -> R.string.stop
                 else -> R.string.record
             }
         )
         modeButton.isEnabled = !busy
         lensButton.isEnabled = !busy
+        eventButton.isEnabled = !busy
     }
 
     private fun granted(permission: String) =
@@ -367,6 +681,7 @@ class MainActivity : AppCompatActivity() {
 
     private companion object {
         const val REPEAT_MS = 3000L
+        const val FOCUS_HOLD_S = 5L
         const val SEARCH_URL = "https://www.google.com/search?q="
     }
 }
