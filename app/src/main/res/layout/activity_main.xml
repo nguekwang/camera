@@ -1,90 +1,104 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
+    android:orientation="vertical"
     android:background="@android:color/black"
     android:fitsSystemWindows="true"
-    android:orientation="vertical">
-
-    <TextView
-        android:id="@+id/folder_label"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+    <LinearLayout
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingTop="8dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:ellipsize="start"
-        android:paddingHorizontal="12dp"
-        android:paddingTop="12dp"
-        android:singleLine="true"
-        android:text="@string/no_folder"
-        android:textColor="@android:color/white" />
-
-    <TextView
-        android:id="@+id/browser_label"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:ellipsize="end"
-        android:paddingHorizontal="12dp"
-        android:paddingBottom="12dp"
-        android:singleLine="true"
-        android:text="@string/no_browser"
-        android:textColor="#B0FFFFFF" />
-
+        android:paddingHorizontal="12dp">
+        <LinearLayout
+            android:orientation="vertical"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1">
+            <TextView
+                android:textStyle="bold"
+                android:textColor="@android:color/white"
+                android:ellipsize="end"
+                android:id="@+id/event_label"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/no_event"
+                android:singleLine="true"/>
+            <TextView
+                android:textColor="#b0ffffff"
+                android:ellipsize="start"
+                android:id="@+id/folder_label"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/no_folder"
+                android:singleLine="true"/>
+        </LinearLayout>
+        <Button
+            android:id="@+id/event_button"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/start_event"/>
+    </LinearLayout>
     <androidx.camera.view.PreviewView
         android:id="@+id/preview"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1" />
-
+        android:layout_marginTop="8dp"
+        android:layout_weight="1"/>
     <LinearLayout
+        android:orientation="horizontal"
+        android:paddingTop="12dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:paddingHorizontal="16dp"
-        android:paddingTop="12dp">
-
+        android:paddingHorizontal="16dp">
         <Button
             android:id="@+id/mode_button"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="6dp"
+            android:text="@string/mode_photo"
             android:layout_weight="1"
-            android:text="@string/mode_photo" />
-
+            android:layout_marginEnd="4dp"/>
         <Button
-            android:id="@+id/browser_button"
+            android:id="@+id/snaps_button"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
+            android:text="@string/snaps"
             android:layout_weight="1"
-            android:text="@string/choose_browser" />
+            android:layout_marginHorizontal="4dp"/>
+        <Button
+            android:id="@+id/screenshots_button"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:text="@string/screenshots"
+            android:layout_weight="1"
+            android:layout_marginStart="4dp"/>
     </LinearLayout>
-
     <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
         android:gravity="center"
         android:orientation="horizontal"
-        android:padding="16dp">
-
+        android:padding="16dp"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
         <Button
             android:id="@+id/folder_button"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="@string/choose_folder" />
-
+            android:text="@string/choose_folder"
+            android:layout_weight="1"/>
         <Button
             android:id="@+id/shutter_button"
             android:layout_width="0dp"
             android:layout_height="72dp"
-            android:layout_marginHorizontal="12dp"
+            android:text="@string/shutter"
             android:layout_weight="1.4"
-            android:text="@string/shutter" />
-
+            android:layout_marginHorizontal="12dp"/>
         <Button
             android:id="@+id/lens_button"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="@string/switch_lens" />
+            android:text="@string/switch_lens"
+            android:layout_weight="1"/>
     </LinearLayout>
 </LinearLayout>
