@@ -67,6 +67,7 @@
             android:textColor="@color/gray_light" />
     </FrameLayout>
     <include layout="@layout/audio_panel" />
+    <include layout="@layout/rec_timer" />
     <!-- Snap or save, with the list of snaps on the left and the screenshot folder on the right. -->
     <LinearLayout
         android:id="@+id/toggle_row"
@@ -101,7 +102,7 @@
                     android:gravity="center"
                     android:minWidth="18dp"
                     android:paddingHorizontal="4dp"
-                    android:textColor="@color/black"
+                    android:textColor="@color/gray_light"
                     android:textSize="11sp"
                     android:textStyle="bold"
                     android:visibility="gone" />
@@ -157,5 +158,4 @@
             android:text="@string/switch_lens"
             android:layout_weight="1"/>
     </LinearLayout>
-    <include layout="@layout/audio_controls" />
 </LinearLayout>

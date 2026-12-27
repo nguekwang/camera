@@ -76,7 +76,6 @@ class ModeStrip @JvmOverloads constructor(
 
     override fun setEnabled(enabled: Boolean) {
         super.setEnabled(enabled)
-        alpha = if (enabled) 1f else DISABLED_ALPHA
         icons.forEach { it.isEnabled = enabled }
     }
 
@@ -147,6 +146,5 @@ class ModeStrip @JvmOverloads constructor(
         const val ITEM_WIDTH_DP = 72
         const val ITEM_HEIGHT_DP = 40
         const val ITEM_GAP_DP = 16
-        const val DISABLED_ALPHA = 0.4f
     }
 }

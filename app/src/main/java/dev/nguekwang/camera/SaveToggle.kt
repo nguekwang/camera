@@ -31,9 +31,10 @@ class SaveToggle @JvmOverloads constructor(
     private var animator: ValueAnimator? = null
     private val density = resources.displayMetrics.density
     private val track = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ContextCompat.getColor(context, R.color.gray_dark) }
-    private val thumb = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ContextCompat.getColor(context, R.color.gray_light) }
-    private val onThumb = ContextCompat.getColor(context, R.color.black)
-    private val offThumb = ContextCompat.getColor(context, R.color.gray_light)
+    private val thumb = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ContextCompat.getColor(context, R.color.black) }
+    // Fills are black and dark gray only; light gray is for text and symbols.
+    private val onThumb = ContextCompat.getColor(context, R.color.gray_light)
+    private val offThumb = ContextCompat.getColor(context, R.color.black)
     private val snapIcon = icon(R.drawable.ic_mode_snap)
     private val saveIcon = icon(R.drawable.ic_save_folder)
     private val rect = RectF()
@@ -64,11 +65,6 @@ class SaveToggle @JvmOverloads constructor(
             invalidate()
         }
         describe()
-    }
-
-    override fun setEnabled(enabled: Boolean) {
-        super.setEnabled(enabled)
-        alpha = if (enabled) 1f else 0.4f
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
