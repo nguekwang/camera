@@ -18,19 +18,21 @@ class WaveformView @JvmOverloads constructor(
 ) : View(context, attrs) {
 
     private val density = resources.displayMetrics.density
-    private val barWidth = BAR_WIDTH_DP * density
-    private val step = (BAR_WIDTH_DP + BAR_GAP_DP) * density
+    // Whole pixels, so that the sides of the bars fall on pixel edges and are not
+    // blended with the background into colors outside the three.
+    private val barWidth = Math.round(BAR_WIDTH_DP * density).toFloat()
+    private val step = Math.round((BAR_WIDTH_DP + BAR_GAP_DP) * density).toFloat()
     private val levels = FloatArray(MAX_LEVELS)
     private var count = 0
     private var next = 0
 
     private val loud = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = ContextCompat.getColor(context, R.color.audio_wave)
+        color = ContextCompat.getColor(context, R.color.gray_dark)
         strokeWidth = barWidth
         strokeCap = Paint.Cap.ROUND
     }
     private val quiet = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = ContextCompat.getColor(context, R.color.audio_quiet)
+        color = ContextCompat.getColor(context, R.color.gray_dark)
         strokeWidth = barWidth
         strokeCap = Paint.Cap.ROUND
     }
@@ -52,7 +54,7 @@ class WaveformView @JvmOverloads constructor(
     override fun onDraw(canvas: Canvas) {
         val mid = height / 2f
         val maxHalf = height * MAX_HEIGHT / 2f
-        var x = width - paddingEnd - step / 2f
+        var x = (width - paddingEnd - step).toInt() + barWidth / 2f
         var i = 0
         while (i < count && x > paddingStart) {
             val level = levels[(next - 1 - i + MAX_LEVELS) % MAX_LEVELS]

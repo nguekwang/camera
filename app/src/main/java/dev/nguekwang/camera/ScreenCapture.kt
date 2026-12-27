@@ -133,9 +133,10 @@ class ScreenshotService : Service() {
             } finally {
                 image.close()
             }
-            val message = save(bitmap)
+            val problem = save(bitmap)
             main.post {
-                Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+                // Silent when it worked: only a failure is told.
+                if (problem != null) Toast.makeText(this, problem, Toast.LENGTH_SHORT).show()
                 finish()
             }
         }, Handler(worker.looper))
@@ -145,8 +146,8 @@ class ScreenshotService : Service() {
         )
     }
 
-    /** Saves the picture and returns what to tell the user. */
-    private fun save(bitmap: Bitmap): String {
+    /** Saves the picture; returns what went wrong, or null when it was saved. */
+    private fun save(bitmap: Bitmap): String? {
         val name = FileNaming.screenshotName()
         val parent: Uri = EventStore(this).current?.folder
             ?: SaveFolder(this, SaveFolder.SCREENSHOTS).uri?.let(SaveFolder::rootDocument)
@@ -163,7 +164,7 @@ class ScreenshotService : Service() {
             Docs.delete(this, doc)
             return getString(R.string.save_failed, name)
         }
-        return getString(R.string.saved, name)
+        return null
     }
 
     private fun finish() {

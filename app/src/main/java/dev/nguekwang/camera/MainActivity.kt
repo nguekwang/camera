@@ -13,15 +13,15 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
 import android.view.View
 import android.view.WindowManager
-import android.widget.ImageButton
-import android.widget.ImageView
 import android.widget.Button
+import android.widget.ImageButton
 import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
@@ -38,6 +38,7 @@ import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.video.FallbackStrategy
 import androidx.camera.video.FileDescriptorOutputOptions
+import androidx.camera.video.FileOutputOptions
 import androidx.camera.video.Quality
 import androidx.camera.video.QualitySelector
 import androidx.camera.video.Recorder
@@ -58,7 +59,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.Executors
 
 class MainActivity : AppCompatActivity() {
-    private enum class Mode { PHOTO, VIDEO, AUDIO, SNAP }
+    private enum class Mode { PHOTO, VIDEO, AUDIO }
 
     private class ModeIcon(val mode: Mode, val icon: Int, val label: Int)
 
@@ -68,61 +69,55 @@ class MainActivity : AppCompatActivity() {
     private lateinit var preview: PreviewView
     private lateinit var eventLabel: TextView
     private lateinit var folderLabel: TextView
-    private lateinit var eventButton: Button
-    private lateinit var shutter: Button
+    private lateinit var eventButton: ImageButton
+    private lateinit var shutter: ImageButton
     private lateinit var modeStrip: ModeStrip
-    private lateinit var lensButton: Button
-    private lateinit var snapsButton: Button
+    private lateinit var lensButton: ImageButton
+    private lateinit var snapsButton: View
+    private lateinit var snapsCount: TextView
+    private lateinit var saveToggle: SaveToggle
     private lateinit var zoomLabel: TextView
-    private lateinit var focusRing: View
-    private lateinit var header: View
     private lateinit var previewFrame: View
-    private lateinit var toolsRow: View
-    private lateinit var shutterRow: View
     private lateinit var audioPanel: View
-    private lateinit var audioControls: View
     private lateinit var audioTitleRow: View
     private lateinit var audioTitle: TextView
-    private lateinit var audioHint: View
     private lateinit var audioCard: View
     private lateinit var audioWave: WaveformView
-    private lateinit var audioTimerRow: View
-    private lateinit var audioDot: View
-    private lateinit var audioTimer: TextView
-    private lateinit var audioRecord: ImageButton
-    private lateinit var audioRunning: View
-    private lateinit var audioPauseIcon: ImageView
-    private lateinit var audioPauseLabel: TextView
+    private lateinit var audioDiscard: View
+    private lateinit var recTimerRow: View
+    private lateinit var recDot: View
+    private lateinit var recTimer: TextView
     private lateinit var analysisExecutor: ExecutorService
 
     private val uploader: Uploader = NotConfigured
     private var mode = Mode.PHOTO
+
+    /** Snap (kept in the app until it closes) instead of saving to the folder or the event. */
+    private var snapping = false
     private var lens = CameraSelector.DEFAULT_BACK_CAMERA
     private var imageCapture: ImageCapture? = null
     private var videoCapture: VideoCapture<Recorder>? = null
     private var recording: Recording? = null
     private var audio: AudioRecording? = null
     private var audioDoc: Uri? = null
+    private var audioFile: File? = null
     private var audioName = ""
 
-    /** When the audio recording started, as SystemClock.elapsedRealtime(). */
-    private var audioStartedAt = 0L
-
-    /** Time spent paused before the current pause, in ms. */
-    private var audioPausedFor = 0L
-
-    /** When the current pause started, or 0 if not paused. */
-    private var audioPausedAt = 0L
+    /** When the running video or audio recording started, as SystemClock.elapsedRealtime(). */
+    private var recStartedAt = 0L
     private val ticker = Handler(Looper.getMainLooper())
     private val tick = object : Runnable {
         override fun run() {
-            val rec = audio ?: return
-            if (audioPausedAt == 0L) audioWave.add(WaveformView.level(rec.amplitude()))
-            showAudioTime()
+            if (!busy) return
+            audio?.let { audioWave.add(WaveformView.level(it.amplitude())) }
+            showRecTime()
             ticker.postDelayed(this, TICK_MS)
         }
     }
     private var camera: Camera? = null
+
+    /** A photo or a snap is being saved: the shutter waits without changing its look. */
+    private var capturing = false
 
     /** Opened from the lock screen: anything that leaves the camera asks to unlock first. */
     private var secure = false
@@ -162,10 +157,8 @@ class MainActivity : AppCompatActivity() {
     ) { tree: Uri? ->
         if (tree == null) return@registerForActivityResult
         screenshotFolder.set(tree)
-        toast(getString(R.string.screenshots_set, SaveFolder.label(tree)))
         lifecycleScope.launch {
-            val purged = withContext(Dispatchers.IO) { Screenshots.purge(this@MainActivity) }
-            if (purged > 0) toast(getString(R.string.screenshots_purged, purged))
+            withContext(Dispatchers.IO) { Screenshots.purge(this@MainActivity) }
         }
     }
 
@@ -185,42 +178,41 @@ class MainActivity : AppCompatActivity() {
         modeStrip = findViewById(R.id.mode_strip)
         lensButton = findViewById(R.id.lens_button)
         snapsButton = findViewById(R.id.snaps_button)
+        snapsCount = findViewById(R.id.snaps_count)
+        saveToggle = findViewById(R.id.save_toggle)
         zoomLabel = findViewById(R.id.zoom_label)
-        focusRing = findViewById(R.id.focus_ring)
-        header = findViewById(R.id.header)
         previewFrame = findViewById(R.id.preview_frame)
-        toolsRow = findViewById(R.id.tools_row)
-        shutterRow = findViewById(R.id.shutter_row)
         audioPanel = findViewById(R.id.audio_panel)
-        audioControls = findViewById(R.id.audio_controls)
         audioTitleRow = findViewById(R.id.audio_title_row)
         audioTitle = findViewById(R.id.audio_title)
-        audioHint = findViewById(R.id.audio_hint)
         audioCard = findViewById(R.id.audio_card)
         audioWave = findViewById(R.id.audio_wave)
-        audioTimerRow = findViewById(R.id.audio_timer_row)
-        audioDot = findViewById(R.id.audio_dot)
-        audioTimer = findViewById(R.id.audio_timer)
-        audioRecord = findViewById(R.id.audio_record)
-        audioRunning = findViewById(R.id.audio_running)
-        audioPauseIcon = findViewById(R.id.audio_pause_icon)
-        audioPauseLabel = findViewById(R.id.audio_pause_label)
-        audioRecord.setOnClickListener { toggleAudio() }
-        findViewById<View>(R.id.audio_stop).setOnClickListener { stopAudio() }
-        findViewById<View>(R.id.audio_pause).setOnClickListener { togglePause() }
-        findViewById<View>(R.id.audio_discard).setOnClickListener { confirmDiscard() }
+        audioDiscard = findViewById(R.id.audio_discard)
+        recTimerRow = findViewById(R.id.rec_timer_row)
+        recDot = findViewById(R.id.rec_dot)
+        recTimer = findViewById(R.id.rec_timer)
+        audioDiscard.setOnClickListener { confirmDiscard() }
 
         eventButton.setOnClickListener {
             if (events.current == null) startEvent(null) else completeEvent()
         }
-        findViewById<Button>(R.id.folder_button).setOnClickListener {
+        findViewById<View>(R.id.folder_button).setOnClickListener {
             unlocked { openRootPicker(null) }
         }
-        findViewById<Button>(R.id.screenshots_button).setOnClickListener {
+        findViewById<View>(R.id.screenshots_button).setOnClickListener {
             unlocked { askScreenshotFolder() }
         }
         snapsButton.setOnClickListener {
             unlocked { startActivity(Intent(this, SnapViewerActivity::class.java)) }
+        }
+        snapping = getPreferences(MODE_PRIVATE).getBoolean(PREF_SNAP, false)
+        saveToggle.set(snapping)
+        saveToggle.onChanged = { snap ->
+            if (busy) saveToggle.set(snapping) else {
+                snapping = snap
+                getPreferences(MODE_PRIVATE).edit().putBoolean(PREF_SNAP, snap).apply()
+                showMode()
+            }
         }
         modeStrip.setItems(
             MODES.map { ModeStrip.Item(it.icon, it.label) }, MODES.indexOfFirst { it.mode == mode }
@@ -229,14 +221,15 @@ class MainActivity : AppCompatActivity() {
         lensButton.setOnClickListener { flipLens() }
         shutter.setOnClickListener {
             when (mode) {
-                Mode.PHOTO -> shoot()
+                Mode.PHOTO -> if (snapping) snap() else shoot()
                 Mode.VIDEO -> toggleRecording()
                 Mode.AUDIO -> toggleAudio()
-                Mode.SNAP -> snap()
             }
         }
         setUpGestures()
         zoomLabel.setOnClickListener { camera?.cameraControl?.setZoomRatio(1f) }
+
+        window.decorView.quiet()
 
         showLabels()
         showMode()
@@ -297,12 +290,13 @@ class MainActivity : AppCompatActivity() {
     private fun startEvent(then: (() -> Unit)?) {
         val tree = root.uri ?: return unlocked { openRootPicker { startEvent(then) } }
         val input = EditText(this).apply {
-            hint = getString(R.string.event_name_hint)
+            contentDescription = getString(R.string.start_event)
             setSingleLine(true)
         }
         dialogOpen = true
         AlertDialog.Builder(this)
-            .setTitle(R.string.event_name_title)
+            .setIcon(R.drawable.ic_event_start)
+            .setTitle(" ")
             .setView(input)
             .setPositiveButton(R.string.start) { _, _ ->
                 val name = FileNaming.eventName(input.text.toString())
@@ -311,7 +305,7 @@ class MainActivity : AppCompatActivity() {
             }
             .setNegativeButton(R.string.cancel, null)
             .setOnDismissListener { dialogOpen = false }
-            .show()
+            .showQuietly()
     }
 
     private fun createEvent(tree: Uri, folderName: String, then: (() -> Unit)?) {
@@ -327,7 +321,6 @@ class MainActivity : AppCompatActivity() {
             }
             events.current = Event(folderName, folder, System.currentTimeMillis())
             showLabels()
-            toast(getString(R.string.event_started, folderName))
             then?.invoke()
         }
     }
@@ -335,26 +328,22 @@ class MainActivity : AppCompatActivity() {
     private fun completeEvent() {
         val event = events.current ?: return
         AlertDialog.Builder(this)
-            .setTitle(R.string.complete_title)
-            .setMessage(getString(R.string.complete_message, event.folderName))
-            .setPositiveButton(R.string.complete_event) { _, _ -> finishEvent(event) }
+            .setIcon(R.drawable.ic_event_done)
+            .setTitle(event.folderName)
+            .setPositiveButton(R.string.ok) { _, _ -> finishEvent(event) }
             .setNegativeButton(R.string.cancel, null)
-            .show()
+            .showQuietly()
     }
 
     private fun finishEvent(event: Event) {
         eventButton.isEnabled = false
         lifecycleScope.launch {
             try {
-                val moved = withContext(Dispatchers.IO) { Screenshots.sweepInto(this@MainActivity, event) }
+                withContext(Dispatchers.IO) { Screenshots.sweepInto(this@MainActivity, event) }
                 events.current = null
                 showLabels()
-                toast(getString(R.string.event_completed, event.folderName, moved))
                 val problem = withContext(Dispatchers.IO) { uploader.upload(this@MainActivity, event) }
-                toast(
-                    if (problem == null) getString(R.string.uploaded, event.folderName)
-                    else getString(R.string.upload_skipped, problem)
-                )
+                if (problem != null) toast(getString(R.string.upload_skipped, problem))
             } finally {
                 eventButton.isEnabled = true
             }
@@ -376,7 +365,7 @@ class MainActivity : AppCompatActivity() {
             imageCapture = null
             videoCapture = null
             when (mode) {
-                Mode.PHOTO, Mode.SNAP -> {
+                Mode.PHOTO -> {
                     val capture = ImageCapture.Builder()
                         .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
                         .build()
@@ -463,28 +452,13 @@ class MainActivity : AppCompatActivity() {
             point, FocusMeteringAction.FLAG_AF or FocusMeteringAction.FLAG_AE
         ).setAutoCancelDuration(FOCUS_HOLD_S, TimeUnit.SECONDS).build()
         cam.cameraControl.startFocusAndMetering(action)
-        showFocusRing(x, y)
-    }
-
-    private fun showFocusRing(x: Float, y: Float) {
-        focusRing.animate().cancel()
-        focusRing.x = x - focusRing.width / 2f
-        focusRing.y = y - focusRing.height / 2f
-        focusRing.alpha = 1f
-        focusRing.scaleX = 1.3f
-        focusRing.scaleY = 1.3f
-        focusRing.visibility = View.VISIBLE
-        focusRing.animate().scaleX(1f).scaleY(1f).setDuration(200).withEndAction {
-            focusRing.animate().alpha(0f).setStartDelay(800).setDuration(300).withEndAction {
-                focusRing.visibility = View.INVISIBLE
-            }
-        }
     }
 
     // Photo
 
     private fun shoot() {
         val capture = imageCapture ?: return
+        if (capturing) return
         val event = events.current ?: return startEvent(::shoot)
         val name = FileNaming.photoName()
         val doc = newDocument(event, name, FileNaming.PHOTO_MIME) ?: return
@@ -492,20 +466,19 @@ class MainActivity : AppCompatActivity() {
             Docs.delete(this, doc)
             return toast(getString(R.string.save_failed, name))
         }
-        shutter.isEnabled = false
+        capturing = true
         val options = ImageCapture.OutputFileOptions.Builder(stream).build()
         capture.takePicture(options, ContextCompat.getMainExecutor(this),
             object : ImageCapture.OnImageSavedCallback {
                 override fun onImageSaved(result: ImageCapture.OutputFileResults) {
                     stream.close()
-                    shutter.isEnabled = true
-                    toast(getString(R.string.saved, name))
+                    capturing = false
                 }
 
                 override fun onError(e: ImageCaptureException) {
                     stream.close()
                     Docs.delete(this@MainActivity, doc)
-                    shutter.isEnabled = true
+                    capturing = false
                     toast(getString(R.string.save_failed, e.message ?: name))
                 }
             })
@@ -515,22 +488,22 @@ class MainActivity : AppCompatActivity() {
 
     private fun snap() {
         val capture = imageCapture ?: return
+        if (capturing) return
         val file = File(Snaps.dir(this), FileNaming.snapName())
-        shutter.isEnabled = false
+        capturing = true
         SnapCleaner.start(this)
         capture.takePicture(
             ImageCapture.OutputFileOptions.Builder(file).build(),
             ContextCompat.getMainExecutor(this),
             object : ImageCapture.OnImageSavedCallback {
                 override fun onImageSaved(result: ImageCapture.OutputFileResults) {
-                    shutter.isEnabled = true
+                    capturing = false
                     showSnapCount()
-                    toast(getString(R.string.snapped))
                 }
 
                 override fun onError(e: ImageCaptureException) {
                     file.delete()
-                    shutter.isEnabled = true
+                    capturing = false
                     toast(getString(R.string.save_failed, e.message ?: file.name))
                 }
             })
@@ -545,6 +518,7 @@ class MainActivity : AppCompatActivity() {
             return
         }
         val capture = videoCapture ?: return
+        if (snapping) return recordSnapVideo(capture)
         val event = events.current ?: return startEvent(::toggleRecording)
         val name = FileNaming.videoName()
         val doc = newDocument(event, name, FileNaming.VIDEO_MIME) ?: return
@@ -562,17 +536,13 @@ class MainActivity : AppCompatActivity() {
         if (granted(Manifest.permission.RECORD_AUDIO)) pending = pending.withAudioEnabled()
         recording = pending.start(ContextCompat.getMainExecutor(this)) { event ->
             when (event) {
-                is VideoRecordEvent.Start -> {
-                    showMode()
-                    toast(getString(R.string.recording, name))
-                }
+                is VideoRecordEvent.Start -> startRecTimer()
                 is VideoRecordEvent.Finalize -> {
                     fd.close()
                     recording = null
                     showMode()
                     when (event.error) {
-                        VideoRecordEvent.Finalize.ERROR_NONE ->
-                            toast(getString(R.string.saved, name))
+                        VideoRecordEvent.Finalize.ERROR_NONE -> Unit
                         VideoRecordEvent.Finalize.ERROR_NO_VALID_DATA -> {
                             Docs.delete(this, doc)
                             toast(getString(R.string.save_failed, name))
@@ -585,6 +555,28 @@ class MainActivity : AppCompatActivity() {
         showMode()
     }
 
+    /** Records a video into the app's snaps, without an event. */
+    @SuppressLint("MissingPermission")
+    private fun recordSnapVideo(capture: VideoCapture<Recorder>) {
+        val file = File(Snaps.dir(this), FileNaming.snapVideoName())
+        SnapCleaner.start(this)
+        var pending = capture.output.prepareRecording(this, FileOutputOptions.Builder(file).build())
+        if (granted(Manifest.permission.RECORD_AUDIO)) pending = pending.withAudioEnabled()
+        recording = pending.start(ContextCompat.getMainExecutor(this)) { event ->
+            if (event is VideoRecordEvent.Start) startRecTimer()
+            if (event is VideoRecordEvent.Finalize) {
+                recording = null
+                if (event.error != VideoRecordEvent.Finalize.ERROR_NONE) {
+                    if (event.error == VideoRecordEvent.Finalize.ERROR_NO_VALID_DATA) file.delete()
+                    toast(getString(R.string.save_failed, file.name))
+                }
+                showMode()
+                showSnapCount()
+            }
+        }
+        showMode()
+    }
+
     // Audio
 
     private fun toggleAudio() {
@@ -592,55 +584,52 @@ class MainActivity : AppCompatActivity() {
         if (!granted(Manifest.permission.RECORD_AUDIO)) {
             return askAudio.launch(Manifest.permission.RECORD_AUDIO)
         }
-        val event = events.current ?: return startEvent(::toggleAudio)
-        val name = FileNaming.audioName()
-        val doc = newDocument(event, name, FileNaming.AUDIO_MIME) ?: return
-        audio = try {
-            val fd = contentResolver.openFileDescriptor(doc, "rw") ?: throw IllegalStateException(name)
-            try {
-                AudioRecording.start(this, fd)
+        if (snapping) {
+            val file = File(Snaps.dir(this), FileNaming.snapAudioName())
+            audio = try {
+                AudioRecording.start(this, ParcelFileDescriptor.open(file, SNAP_FILE_MODE))
             } catch (e: Exception) {
-                fd.close()
-                throw e
+                file.delete()
+                return toast(getString(R.string.save_failed, e.message ?: file.name))
             }
-        } catch (e: Exception) {
-            Docs.delete(this, doc)
-            return toast(getString(R.string.save_failed, e.message ?: name))
+            SnapCleaner.start(this)
+            audioFile = file
+            audioDoc = null
+            audioName = file.name
+        } else {
+            val event = events.current ?: return startEvent(::toggleAudio)
+            val name = FileNaming.audioName()
+            val doc = newDocument(event, name, FileNaming.AUDIO_MIME) ?: return
+            audio = try {
+                val fd = contentResolver.openFileDescriptor(doc, "rw") ?: throw IllegalStateException(name)
+                try {
+                    AudioRecording.start(this, fd)
+                } catch (e: Exception) {
+                    fd.close()
+                    throw e
+                }
+            } catch (e: Exception) {
+                Docs.delete(this, doc)
+                return toast(getString(R.string.save_failed, e.message ?: name))
+            }
+            audioDoc = doc
+            audioFile = null
+            audioName = name
         }
-        audioDoc = doc
-        audioName = name
-        audioStartedAt = SystemClock.elapsedRealtime()
-        audioPausedFor = 0L
-        audioPausedAt = 0L
         audioTitle.text = getString(R.string.audio_title, dayLabel(Date()), timeLabel(Date()))
         audioWave.clear()
-        showMode()
-        ticker.post(tick)
-    }
-
-    private fun togglePause() {
-        val rec = audio ?: return
-        val now = SystemClock.elapsedRealtime()
-        if (audioPausedAt == 0L) {
-            rec.pause()
-            audioPausedAt = now
-        } else {
-            rec.resume()
-            audioPausedFor += now - audioPausedAt
-            audioPausedAt = 0L
-        }
-        showMode()
-        showAudioTime()
+        startRecTimer()
     }
 
     private fun confirmDiscard() {
         if (audio == null) return
         AlertDialog.Builder(this)
-            .setTitle(R.string.audio_discard_title)
-            .setMessage(getString(R.string.audio_discard_message, audioName))
+            .setIcon(R.drawable.ic_delete)
+            .setTitle(audioName)
+            .setMessage(R.string.audio_discard_message)
             .setPositiveButton(R.string.delete) { _, _ -> discardAudio() }
             .setNegativeButton(R.string.cancel, null)
-            .show()
+            .showQuietly()
     }
 
     private fun discardAudio() {
@@ -649,15 +638,23 @@ class MainActivity : AppCompatActivity() {
         ticker.removeCallbacks(tick)
         rec.stop()
         audioDoc?.let { Docs.delete(this, it) }
+        audioFile?.delete()
         audioDoc = null
-        toast(getString(R.string.audio_discarded, audioName))
+        audioFile = null
         showMode()
     }
 
-    private fun showAudioTime() {
-        val now = SystemClock.elapsedRealtime()
-        val pausedNow = if (audioPausedAt == 0L) 0L else now - audioPausedAt
-        audioTimer.text = formatDuration(now - audioStartedAt - audioPausedFor - pausedNow)
+    /** Starts the time shown under the preview (video) or the waveform (audio). */
+    private fun startRecTimer() {
+        recStartedAt = SystemClock.elapsedRealtime()
+        showMode()
+        ticker.removeCallbacks(tick)
+        ticker.post(tick)
+    }
+
+    private fun showRecTime() {
+        recTimer.text = if (busy) formatDuration(SystemClock.elapsedRealtime() - recStartedAt)
+        else getString(R.string.rec_timer_zero)
     }
 
     private fun dayLabel(date: Date): String {
@@ -673,14 +670,16 @@ class MainActivity : AppCompatActivity() {
         audio = null
         ticker.removeCallbacks(tick)
         val name = audioName
-        if (rec.stop()) {
-            toast(getString(R.string.saved, name))
-        } else {
+        val snap = audioFile
+        if (!rec.stop()) {
             audioDoc?.let { Docs.delete(this, it) }
+            snap?.delete()
             toast(getString(R.string.save_failed, name))
         }
         audioDoc = null
+        audioFile = null
         showMode()
+        showSnapCount()
     }
 
     // Codes
@@ -712,19 +711,22 @@ class MainActivity : AppCompatActivity() {
     private fun showScannedText(text: String) {
         dialogOpen = true
         AlertDialog.Builder(this)
-            .setTitle(R.string.scanned_title)
-            .setMessage(text)
-            .setPositiveButton(R.string.search) { _, _ ->
+            .setIcon(R.drawable.ic_qr)
+            .setTitle(text)
+            .setPositiveButton(" ") { _, _ ->
                 openInBrowser(Uri.parse(SEARCH_URL + Uri.encode(text)))
             }
-            .setNeutralButton(R.string.copy) { _, _ ->
+            .setNeutralButton(" ") { _, _ ->
                 val clip = getSystemService(ClipboardManager::class.java)
                 clip.setPrimaryClip(ClipData.newPlainText("code", text))
-                toast(getString(R.string.copied))
             }
             .setNegativeButton(R.string.close, null)
             .setOnDismissListener { dialogOpen = false; lastCodeAt = SystemClock.elapsedRealtime() }
-            .show()
+            .showQuietly()
+            .apply {
+                getButton(AlertDialog.BUTTON_POSITIVE).symbol(R.drawable.ic_search, R.string.search)
+                getButton(AlertDialog.BUTTON_NEUTRAL).symbol(R.drawable.ic_copy, R.string.copy)
+            }
     }
 
     // Folders and labels
@@ -736,13 +738,13 @@ class MainActivity : AppCompatActivity() {
 
     private fun askScreenshotFolder() {
         AlertDialog.Builder(this)
-            .setTitle(R.string.choose_screenshots_title)
-            .setMessage(R.string.choose_screenshots_message)
+            .setIcon(R.drawable.ic_screenshots)
+            .setTitle(R.string.screenshots)
             .setPositiveButton(R.string.pick) { _, _ ->
                 pickScreenshots.launch(screenshotFolder.uri?.let(SaveFolder::rootDocument))
             }
             .setNegativeButton(R.string.cancel, null)
-            .show()
+            .showQuietly()
     }
 
     private fun newDocument(event: Event, name: String, mime: String): Uri? {
@@ -758,16 +760,18 @@ class MainActivity : AppCompatActivity() {
     private fun showLabels() {
         val event = events.current
         eventLabel.text = event?.let { getString(R.string.event_label, it.folderName) }
-            ?: getString(R.string.no_event)
-        eventButton.setText(if (event == null) R.string.start_event else R.string.complete_event)
+        eventLabel.visible(event != null)
+        eventButton.setImageResource(if (event == null) R.drawable.ic_event_start else R.drawable.ic_event_done)
+        eventButton.contentDescription = getString(if (event == null) R.string.start_event else R.string.complete_event)
         folderLabel.text = root.uri?.let { getString(R.string.folder_label, SaveFolder.label(it)) }
-            ?: getString(R.string.no_folder)
+        folderLabel.visible(root.uri != null)
         showSnapCount()
     }
 
     private fun showSnapCount() {
         val n = Snaps.list(this).size
-        snapsButton.text = if (n == 0) getString(R.string.snaps) else getString(R.string.snaps_count, n)
+        snapsCount.text = n.toString()
+        snapsCount.visible(n > 0)
     }
 
     /** A video or an audio recording is running. */
@@ -775,43 +779,39 @@ class MainActivity : AppCompatActivity() {
 
     private fun showMode() {
         modeStrip.show(MODES.indexOfFirst { it.mode == mode })
-        shutter.setText(
-            when {
-                mode == Mode.PHOTO -> R.string.shutter
-                mode == Mode.SNAP -> R.string.snap_shutter
-                busy -> R.string.stop
-                else -> R.string.record
-            }
-        )
+        val (icon, label) = when {
+            mode == Mode.PHOTO && snapping -> R.drawable.ic_snap_shutter to R.string.snap_shutter
+            mode == Mode.PHOTO -> R.drawable.ic_shoot to R.string.shutter
+            busy -> R.drawable.ic_stop to R.string.stop
+            else -> R.drawable.ic_record to R.string.record
+        }
+        shutter.setImageResource(icon)
+        shutter.contentDescription = getString(label)
         modeStrip.isEnabled = !busy
-        lensButton.isEnabled = !busy
+        lensButton.isEnabled = !busy && mode != Mode.AUDIO
         eventButton.isEnabled = !busy
+        saveToggle.isEnabled = !busy
         showAudioScreen()
     }
 
-    /** In audio mode the preview and the shutter row give way to the recorder screen. */
+    /**
+     * In audio mode the waveform card takes the place of the preview. The shutter
+     * row and the time below the card work as in video mode.
+     */
     private fun showAudioScreen() {
         val audioMode = mode == Mode.AUDIO
         val running = audio != null
         previewFrame.visible(!audioMode)
-        toolsRow.visible(!audioMode)
-        shutterRow.visible(!audioMode)
         audioPanel.visible(audioMode)
-        audioControls.visible(audioMode)
-        header.visible(!running)
-        modeStrip.visible(!running)
-        audioTitleRow.visible(running)
-        audioTimerRow.visible(running)
-        audioWave.visible(running)
-        // Before recording, the hint sits on the plain background; the card appears with the waveform.
-        audioCard.setBackgroundResource(if (running) R.drawable.audio_card else 0)
-        audioHint.visible(!running)
-        audioRecord.visible(!running)
-        audioRunning.visible(running)
-        val paused = audioPausedAt != 0L
-        audioDot.alpha = if (paused) 0.3f else 1f
-        audioPauseIcon.setImageResource(if (paused) R.drawable.ic_audio_resume else R.drawable.ic_audio_pause)
-        audioPauseLabel.setText(if (paused) R.string.audio_resume else R.string.audio_pause)
+        if (audioMode && !running) {
+            audioTitle.text = getString(R.string.audio_title, dayLabel(Date()), timeLabel(Date()))
+            audioWave.clear()
+        }
+        audioDiscard.visibility = if (running) View.VISIBLE else View.INVISIBLE
+        // Photo mode keeps the time's space, so the mode strip does not move between modes.
+        recTimerRow.visibility = if (mode == Mode.PHOTO) View.INVISIBLE else View.VISIBLE
+        recDot.visibility = if (busy) View.VISIBLE else View.INVISIBLE
+        showRecTime()
     }
 
     private fun View.visible(show: Boolean) {
@@ -821,16 +821,25 @@ class MainActivity : AppCompatActivity() {
     private fun granted(permission: String) =
         ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
 
+    /** A dialog button that shows a symbol in place of its label. */
+    private fun Button.symbol(icon: Int, label: Int) {
+        text = ""
+        contentDescription = getString(label)
+        setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0)
+    }
+
     private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
 
     private companion object {
         /** The order of the icons in the mode strip, left to right. */
         val MODES = listOf(
             ModeIcon(Mode.PHOTO, R.drawable.ic_mode_photo, R.string.mode_photo),
-            ModeIcon(Mode.SNAP, R.drawable.ic_mode_snap, R.string.mode_snap),
             ModeIcon(Mode.VIDEO, R.drawable.ic_mode_video, R.string.mode_video),
             ModeIcon(Mode.AUDIO, R.drawable.ic_mode_audio, R.string.mode_audio),
         )
+        const val PREF_SNAP = "snap"
+        const val SNAP_FILE_MODE = ParcelFileDescriptor.MODE_READ_WRITE or
+            ParcelFileDescriptor.MODE_CREATE or ParcelFileDescriptor.MODE_TRUNCATE
         const val REPEAT_MS = 3000L
         const val TICK_MS = 100L
 

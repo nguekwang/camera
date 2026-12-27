@@ -28,8 +28,10 @@ class ModeStrip @JvmOverloads constructor(
     }
     private val icons = mutableListOf<ImageView>()
     private val density = resources.displayMetrics.density
-    private val itemWidth = (ITEM_WIDTH_DP * density).toInt()
-    private val itemHeight = (ITEM_HEIGHT_DP * density).toInt()
+    // Each icon is the size of the shared pill, so the selected one sits on a
+    // pill as large as the toggle and the buttons.
+    private val itemWidth = resources.getDimensionPixelSize(R.dimen.pill_width)
+    private val itemHeight = resources.getDimensionPixelSize(R.dimen.pill_height)
     private val itemGap = (ITEM_GAP_DP * density).toInt()
     private var flung = false
 
@@ -76,7 +78,6 @@ class ModeStrip @JvmOverloads constructor(
 
     override fun setEnabled(enabled: Boolean) {
         super.setEnabled(enabled)
-        alpha = if (enabled) 1f else DISABLED_ALPHA
         icons.forEach { it.isEnabled = enabled }
     }
 
@@ -130,7 +131,7 @@ class ModeStrip @JvmOverloads constructor(
     private fun paint() {
         icons.forEachIndexed { index, icon ->
             icon.background = if (index == selected)
-                ContextCompat.getDrawable(context, R.drawable.mode_selected) else null
+                ContextCompat.getDrawable(context, R.drawable.pill) else null
         }
     }
 
@@ -144,9 +145,6 @@ class ModeStrip @JvmOverloads constructor(
     }
 
     private companion object {
-        const val ITEM_WIDTH_DP = 72
-        const val ITEM_HEIGHT_DP = 40
         const val ITEM_GAP_DP = 16
-        const val DISABLED_ALPHA = 0.4f
     }
 }

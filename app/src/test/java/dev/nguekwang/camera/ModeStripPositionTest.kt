@@ -16,22 +16,24 @@ class ModeStripPositionTest {
     /** The mode strip stays at the same height on screen in audio mode and in the other modes. */
     @Test
     fun stripDoesNotMoveBetweenModes() {
-        assertEquals(stripTop(audio = false), stripTop(audio = true))
+        assertEquals(stripTop(audio = false, timer = false), stripTop(audio = true, timer = true))
+        assertEquals(stripTop(audio = false, timer = true), stripTop(audio = true, timer = true))
     }
 
     /** Lays out activity_main with the views MainActivity.showAudioScreen shows for the mode. */
-    private fun stripTop(audio: Boolean): Int {
+    private fun stripTop(audio: Boolean, timer: Boolean): Int {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         activity.setTheme(androidx.appcompat.R.style.Theme_AppCompat)
         activity.setContentView(R.layout.activity_main)
         fun show(id: Int, visible: Boolean) {
             activity.findViewById<View>(id).visibility = if (visible) View.VISIBLE else View.GONE
         }
+        // The photo mode keeps the timer's space (INVISIBLE), video and audio show it.
+        activity.findViewById<View>(R.id.rec_timer_row).visibility = if (timer) View.VISIBLE else View.INVISIBLE
         show(R.id.preview_frame, !audio)
-        show(R.id.tools_row, !audio)
-        show(R.id.shutter_row, !audio)
+        show(R.id.toggle_row, true)
+        show(R.id.shutter_row, true)
         show(R.id.audio_panel, audio)
-        show(R.id.audio_controls, audio)
         ShadowLooper.idleMainLooper()
         val location = IntArray(2)
         activity.findViewById<View>(R.id.mode_strip).getLocationInWindow(location)

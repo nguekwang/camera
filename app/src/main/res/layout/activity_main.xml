@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:orientation="vertical"
-    android:background="@android:color/black"
+    android:background="@color/black"
     android:fitsSystemWindows="true"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
@@ -20,27 +20,33 @@
             android:layout_weight="1">
             <TextView
                 android:textStyle="bold"
-                android:textColor="@android:color/white"
+                android:textColor="@color/gray_light"
                 android:ellipsize="end"
                 android:id="@+id/event_label"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/no_event"
+                android:drawableStart="@drawable/ic_event_small"
+                android:drawablePadding="6dp"
+                android:visibility="gone"
                 android:singleLine="true"/>
             <TextView
-                android:textColor="#b0ffffff"
+                android:drawableStart="@drawable/ic_folder_small"
+                android:drawablePadding="6dp"
+                android:visibility="gone"
+                android:textColor="@color/gray_dark"
                 android:ellipsize="start"
                 android:id="@+id/folder_label"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/no_folder"
                 android:singleLine="true"/>
         </LinearLayout>
-        <Button
+        <ImageButton
             android:id="@+id/event_button"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/start_event"/>
+            style="@style/Widget.Camera.IconButton"
+            android:layout_width="@dimen/pill_width"
+            android:layout_height="@dimen/pill_height"
+            android:contentDescription="@string/start_event"
+            android:src="@drawable/ic_event_start"/>
     </LinearLayout>
     <FrameLayout
         android:id="@+id/preview_frame"
@@ -54,13 +60,6 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent" />
 
-        <View
-            android:id="@+id/focus_ring"
-            android:layout_width="64dp"
-            android:layout_height="64dp"
-            android:background="@drawable/focus_ring"
-            android:visibility="invisible" />
-
         <TextView
             android:id="@+id/zoom_label"
             android:layout_width="wrap_content"
@@ -71,62 +70,117 @@
             android:paddingHorizontal="12dp"
             android:paddingVertical="6dp"
             android:text="@string/zoom_one"
-            android:textColor="@android:color/white" />
+            android:textColor="@color/gray_light" />
     </FrameLayout>
     <include layout="@layout/audio_panel" />
+    <include layout="@layout/rec_timer" />
+    <!-- Snap or save, with the list of snaps on the left and the screenshot folder on the right. -->
     <LinearLayout
-        android:id="@+id/tools_row"
+        android:id="@+id/toggle_row"
+        android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingTop="12dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:paddingHorizontal="16dp">
-        <Button
-            android:id="@+id/snaps_button"
+        <FrameLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:text="@string/snaps"
-            android:layout_weight="1"
-            android:layout_marginEnd="4dp"/>
-        <Button
-            android:id="@+id/screenshots_button"
+            android:layout_weight="1">
+            <FrameLayout
+                android:id="@+id/snaps_button"
+                android:layout_width="56dp"
+                android:layout_height="52dp"
+                android:layout_gravity="start|center_vertical"
+                android:contentDescription="@string/snaps">
+                <ImageView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_snaps" />
+                <TextView
+                    android:id="@+id/snaps_count"
+                    android:layout_width="wrap_content"
+                    android:layout_height="18dp"
+                    android:layout_gravity="top|end"
+                    android:background="@drawable/count_badge"
+                    android:gravity="center"
+                    android:minWidth="18dp"
+                    android:paddingHorizontal="4dp"
+                    android:textColor="@color/gray_light"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+            </FrameLayout>
+        </FrameLayout>
+        <dev.nguekwang.camera.SaveToggle
+            android:id="@+id/save_toggle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content" />
+        <FrameLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:text="@string/screenshots"
-            android:layout_weight="1"
-            android:layout_marginStart="4dp"/>
+            android:layout_weight="1">
+            <ImageButton
+                android:id="@+id/screenshots_button"
+                android:background="@null"
+                android:layout_width="56dp"
+                android:layout_height="52dp"
+                android:layout_gravity="end|center_vertical"
+                android:contentDescription="@string/screenshots"
+                android:src="@drawable/ic_screenshots" />
+        </FrameLayout>
     </LinearLayout>
     <dev.nguekwang.camera.ModeStrip
         android:id="@+id/mode_strip"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp" />
+    <!-- Three pills of the same size, spread evenly: the spaces take the rest. -->
     <LinearLayout
         android:id="@+id/shutter_row"
         android:gravity="center"
         android:orientation="horizontal"
-        android:padding="16dp"
+        android:paddingHorizontal="8dp"
         android:layout_width="match_parent"
         android:layout_height="@dimen/bottom_bar_height">
-        <Button
+        <Space
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+        <ImageButton
             android:id="@+id/folder_button"
+            style="@style/Widget.Camera.IconButton"
+            android:layout_width="@dimen/pill_width"
+            android:layout_height="@dimen/pill_height"
+            android:contentDescription="@string/choose_folder"
+            android:src="@drawable/ic_folder_open" />
+        <Space
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:text="@string/choose_folder"
-            android:layout_weight="1"/>
-        <Button
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+        <ImageButton
             android:id="@+id/shutter_button"
+            style="@style/Widget.Camera.IconButton"
+            android:layout_width="@dimen/pill_width"
+            android:layout_height="@dimen/pill_height"
+            android:contentDescription="@string/shutter"
+            android:src="@drawable/ic_shoot" />
+        <Space
             android:layout_width="0dp"
-            android:layout_height="72dp"
-            android:text="@string/shutter"
-            android:layout_weight="1.4"
-            android:layout_marginHorizontal="12dp"/>
-        <Button
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+        <ImageButton
             android:id="@+id/lens_button"
+            style="@style/Widget.Camera.IconButton"
+            android:layout_width="@dimen/pill_width"
+            android:layout_height="@dimen/pill_height"
+            android:contentDescription="@string/switch_lens"
+            android:src="@drawable/ic_flip" />
+        <Space
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:text="@string/switch_lens"
-            android:layout_weight="1"/>
+            android:layout_height="0dp"
+            android:layout_weight="1" />
     </LinearLayout>
-    <include layout="@layout/audio_controls" />
 </LinearLayout>

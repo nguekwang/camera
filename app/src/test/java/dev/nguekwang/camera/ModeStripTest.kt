@@ -22,7 +22,6 @@ class ModeStripTest {
         strip.setItems(
             listOf(
                 ModeStrip.Item(R.drawable.ic_mode_photo, R.string.mode_photo),
-                ModeStrip.Item(R.drawable.ic_mode_snap, R.string.mode_snap),
                 ModeStrip.Item(R.drawable.ic_mode_video, R.string.mode_video),
                 ModeStrip.Item(R.drawable.ic_mode_audio, R.string.mode_audio),
             ), 0
