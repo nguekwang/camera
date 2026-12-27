@@ -25,22 +25,28 @@
                 android:id="@+id/event_label"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/no_event"
+                android:drawableStart="@drawable/ic_event_small"
+                android:drawablePadding="6dp"
+                android:visibility="gone"
                 android:singleLine="true"/>
             <TextView
+                android:drawableStart="@drawable/ic_folder_small"
+                android:drawablePadding="6dp"
+                android:visibility="gone"
                 android:textColor="@color/gray_dark"
                 android:ellipsize="start"
                 android:id="@+id/folder_label"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/no_folder"
                 android:singleLine="true"/>
         </LinearLayout>
-        <Button
+        <ImageButton
             android:id="@+id/event_button"
+            style="@style/Widget.Camera.IconButton"
             android:layout_width="@dimen/pill_width"
             android:layout_height="@dimen/pill_height"
-            android:text="@string/start_event"/>
+            android:contentDescription="@string/start_event"
+            android:src="@drawable/ic_event_start"/>
     </LinearLayout>
     <FrameLayout
         android:id="@+id/preview_frame"
@@ -143,29 +149,35 @@
             android:layout_width="0dp"
             android:layout_height="0dp"
             android:layout_weight="1" />
-        <Button
+        <ImageButton
             android:id="@+id/folder_button"
+            style="@style/Widget.Camera.IconButton"
             android:layout_width="@dimen/pill_width"
             android:layout_height="@dimen/pill_height"
-            android:text="@string/choose_folder" />
+            android:contentDescription="@string/choose_folder"
+            android:src="@drawable/ic_folder_open" />
         <Space
             android:layout_width="0dp"
             android:layout_height="0dp"
             android:layout_weight="1" />
-        <Button
+        <ImageButton
             android:id="@+id/shutter_button"
+            style="@style/Widget.Camera.IconButton"
             android:layout_width="@dimen/pill_width"
             android:layout_height="@dimen/pill_height"
-            android:text="@string/shutter" />
+            android:contentDescription="@string/shutter"
+            android:src="@drawable/ic_shoot" />
         <Space
             android:layout_width="0dp"
             android:layout_height="0dp"
             android:layout_weight="1" />
-        <Button
+        <ImageButton
             android:id="@+id/lens_button"
+            style="@style/Widget.Camera.IconButton"
             android:layout_width="@dimen/pill_width"
             android:layout_height="@dimen/pill_height"
-            android:text="@string/switch_lens" />
+            android:contentDescription="@string/switch_lens"
+            android:src="@drawable/ic_flip" />
         <Space
             android:layout_width="0dp"
             android:layout_height="0dp"

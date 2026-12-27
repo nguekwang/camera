@@ -5,7 +5,6 @@ import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.os.Bundle
 import android.view.View
-import android.widget.Button
 import android.widget.ImageView
 import android.widget.MediaController
 import android.widget.TextView
@@ -34,10 +33,10 @@ class SnapViewerActivity : AppCompatActivity() {
         video.setMediaController(controls)
         // An audio snap covers the video view with its mark: a tap there brings up the controls too.
         image.setOnClickListener { if (video.visibility == View.VISIBLE) controls.show() }
-        findViewById<Button>(R.id.snap_prev).setOnClickListener { go(index - 1) }
-        findViewById<Button>(R.id.snap_next).setOnClickListener { go(index + 1) }
-        findViewById<Button>(R.id.snap_delete).setOnClickListener { deleteCurrent() }
-        findViewById<Button>(R.id.snap_close).setOnClickListener { finish() }
+        findViewById<View>(R.id.snap_prev).setOnClickListener { go(index - 1) }
+        findViewById<View>(R.id.snap_next).setOnClickListener { go(index + 1) }
+        findViewById<View>(R.id.snap_delete).setOnClickListener { deleteCurrent() }
+        findViewById<View>(R.id.snap_close).setOnClickListener { finish() }
         window.decorView.quiet()
         snaps = Snaps.list(this)
         go(snaps.lastIndex)

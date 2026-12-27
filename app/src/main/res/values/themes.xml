@@ -49,6 +49,18 @@
         <item name="android:stateListAnimator">@null</item>
     </style>
 
+    <!-- A pill with a symbol in place of a label: same background and size as Widget.Camera.Button. -->
+    <style name="Widget.Camera.IconButton" parent="Widget.AppCompat.ImageButton">
+        <item name="android:background">@drawable/pill</item>
+        <item name="backgroundTint">@null</item>
+        <item name="android:backgroundTint">@null</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">0dp</item>
+        <item name="android:padding">0dp</item>
+        <item name="android:scaleType">center</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
     <style name="Theme.Camera.Dialog" parent="Theme.AppCompat.Dialog.Alert">
         <item name="android:fontFamily">@font/noto_sans</item>
         <item name="fontFamily">@font/noto_sans</item>

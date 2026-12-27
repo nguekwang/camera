@@ -35,29 +35,37 @@
         android:padding="12dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
-        <Button
+        <ImageButton
             android:id="@+id/snap_prev"
+            android:background="@null"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:text="@string/prev"
+            android:layout_height="48dp"
+            android:contentDescription="@string/snap_prev"
+            android:src="@drawable/ic_prev"
             android:layout_weight="1"/>
-        <Button
+        <ImageButton
             android:id="@+id/snap_delete"
+            android:background="@null"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:text="@string/delete"
+            android:layout_height="48dp"
+            android:contentDescription="@string/snap_delete"
+            android:src="@drawable/ic_delete"
             android:layout_weight="1"/>
-        <Button
+        <ImageButton
             android:id="@+id/snap_close"
+            android:background="@null"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:text="@string/close"
+            android:layout_height="48dp"
+            android:contentDescription="@string/snap_close"
+            android:src="@drawable/ic_close"
             android:layout_weight="1"/>
-        <Button
+        <ImageButton
             android:id="@+id/snap_next"
+            android:background="@null"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:text="@string/next"
+            android:layout_height="48dp"
+            android:contentDescription="@string/snap_next"
+            android:src="@drawable/ic_next"
             android:layout_weight="1"/>
     </LinearLayout>
 </LinearLayout>

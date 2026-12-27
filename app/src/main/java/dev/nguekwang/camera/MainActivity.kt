@@ -21,6 +21,7 @@ import android.view.ScaleGestureDetector
 import android.view.View
 import android.view.WindowManager
 import android.widget.Button
+import android.widget.ImageButton
 import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
@@ -68,10 +69,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var preview: PreviewView
     private lateinit var eventLabel: TextView
     private lateinit var folderLabel: TextView
-    private lateinit var eventButton: Button
-    private lateinit var shutter: Button
+    private lateinit var eventButton: ImageButton
+    private lateinit var shutter: ImageButton
     private lateinit var modeStrip: ModeStrip
-    private lateinit var lensButton: Button
+    private lateinit var lensButton: ImageButton
     private lateinit var snapsButton: View
     private lateinit var snapsCount: TextView
     private lateinit var saveToggle: SaveToggle
@@ -156,10 +157,8 @@ class MainActivity : AppCompatActivity() {
     ) { tree: Uri? ->
         if (tree == null) return@registerForActivityResult
         screenshotFolder.set(tree)
-        toast(getString(R.string.screenshots_set, SaveFolder.label(tree)))
         lifecycleScope.launch {
-            val purged = withContext(Dispatchers.IO) { Screenshots.purge(this@MainActivity) }
-            if (purged > 0) toast(getString(R.string.screenshots_purged, purged))
+            withContext(Dispatchers.IO) { Screenshots.purge(this@MainActivity) }
         }
     }
 
@@ -197,7 +196,7 @@ class MainActivity : AppCompatActivity() {
         eventButton.setOnClickListener {
             if (events.current == null) startEvent(null) else completeEvent()
         }
-        findViewById<Button>(R.id.folder_button).setOnClickListener {
+        findViewById<View>(R.id.folder_button).setOnClickListener {
             unlocked { openRootPicker(null) }
         }
         findViewById<View>(R.id.screenshots_button).setOnClickListener {
@@ -291,12 +290,13 @@ class MainActivity : AppCompatActivity() {
     private fun startEvent(then: (() -> Unit)?) {
         val tree = root.uri ?: return unlocked { openRootPicker { startEvent(then) } }
         val input = EditText(this).apply {
-            hint = getString(R.string.event_name_hint)
+            contentDescription = getString(R.string.start_event)
             setSingleLine(true)
         }
         dialogOpen = true
         AlertDialog.Builder(this)
-            .setTitle(R.string.event_name_title)
+            .setIcon(R.drawable.ic_event_start)
+            .setTitle(" ")
             .setView(input)
             .setPositiveButton(R.string.start) { _, _ ->
                 val name = FileNaming.eventName(input.text.toString())
@@ -321,7 +321,6 @@ class MainActivity : AppCompatActivity() {
             }
             events.current = Event(folderName, folder, System.currentTimeMillis())
             showLabels()
-            toast(getString(R.string.event_started, folderName))
             then?.invoke()
         }
     }
@@ -329,9 +328,9 @@ class MainActivity : AppCompatActivity() {
     private fun completeEvent() {
         val event = events.current ?: return
         AlertDialog.Builder(this)
-            .setTitle(R.string.complete_title)
-            .setMessage(getString(R.string.complete_message, event.folderName))
-            .setPositiveButton(R.string.complete_event) { _, _ -> finishEvent(event) }
+            .setIcon(R.drawable.ic_event_done)
+            .setTitle(event.folderName)
+            .setPositiveButton(R.string.ok) { _, _ -> finishEvent(event) }
             .setNegativeButton(R.string.cancel, null)
             .showQuietly()
     }
@@ -340,15 +339,11 @@ class MainActivity : AppCompatActivity() {
         eventButton.isEnabled = false
         lifecycleScope.launch {
             try {
-                val moved = withContext(Dispatchers.IO) { Screenshots.sweepInto(this@MainActivity, event) }
+                withContext(Dispatchers.IO) { Screenshots.sweepInto(this@MainActivity, event) }
                 events.current = null
                 showLabels()
-                toast(getString(R.string.event_completed, event.folderName, moved))
                 val problem = withContext(Dispatchers.IO) { uploader.upload(this@MainActivity, event) }
-                toast(
-                    if (problem == null) getString(R.string.uploaded, event.folderName)
-                    else getString(R.string.upload_skipped, problem)
-                )
+                if (problem != null) toast(getString(R.string.upload_skipped, problem))
             } finally {
                 eventButton.isEnabled = true
             }
@@ -629,8 +624,9 @@ class MainActivity : AppCompatActivity() {
     private fun confirmDiscard() {
         if (audio == null) return
         AlertDialog.Builder(this)
-            .setTitle(R.string.audio_discard_title)
-            .setMessage(getString(R.string.audio_discard_message, audioName))
+            .setIcon(R.drawable.ic_delete)
+            .setTitle(audioName)
+            .setMessage(R.string.audio_discard_message)
             .setPositiveButton(R.string.delete) { _, _ -> discardAudio() }
             .setNegativeButton(R.string.cancel, null)
             .showQuietly()
@@ -715,19 +711,22 @@ class MainActivity : AppCompatActivity() {
     private fun showScannedText(text: String) {
         dialogOpen = true
         AlertDialog.Builder(this)
-            .setTitle(R.string.scanned_title)
-            .setMessage(text)
-            .setPositiveButton(R.string.search) { _, _ ->
+            .setIcon(R.drawable.ic_qr)
+            .setTitle(text)
+            .setPositiveButton(" ") { _, _ ->
                 openInBrowser(Uri.parse(SEARCH_URL + Uri.encode(text)))
             }
-            .setNeutralButton(R.string.copy) { _, _ ->
+            .setNeutralButton(" ") { _, _ ->
                 val clip = getSystemService(ClipboardManager::class.java)
                 clip.setPrimaryClip(ClipData.newPlainText("code", text))
-                toast(getString(R.string.copied))
             }
             .setNegativeButton(R.string.close, null)
             .setOnDismissListener { dialogOpen = false; lastCodeAt = SystemClock.elapsedRealtime() }
             .showQuietly()
+            .apply {
+                getButton(AlertDialog.BUTTON_POSITIVE).symbol(R.drawable.ic_search, R.string.search)
+                getButton(AlertDialog.BUTTON_NEUTRAL).symbol(R.drawable.ic_copy, R.string.copy)
+            }
     }
 
     // Folders and labels
@@ -739,8 +738,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun askScreenshotFolder() {
         AlertDialog.Builder(this)
-            .setTitle(R.string.choose_screenshots_title)
-            .setMessage(R.string.choose_screenshots_message)
+            .setIcon(R.drawable.ic_screenshots)
+            .setTitle(R.string.screenshots)
             .setPositiveButton(R.string.pick) { _, _ ->
                 pickScreenshots.launch(screenshotFolder.uri?.let(SaveFolder::rootDocument))
             }
@@ -761,10 +760,11 @@ class MainActivity : AppCompatActivity() {
     private fun showLabels() {
         val event = events.current
         eventLabel.text = event?.let { getString(R.string.event_label, it.folderName) }
-            ?: getString(R.string.no_event)
-        eventButton.setText(if (event == null) R.string.start_event else R.string.complete_event)
+        eventLabel.visible(event != null)
+        eventButton.setImageResource(if (event == null) R.drawable.ic_event_start else R.drawable.ic_event_done)
+        eventButton.contentDescription = getString(if (event == null) R.string.start_event else R.string.complete_event)
         folderLabel.text = root.uri?.let { getString(R.string.folder_label, SaveFolder.label(it)) }
-            ?: getString(R.string.no_folder)
+        folderLabel.visible(root.uri != null)
         showSnapCount()
     }
 
@@ -779,14 +779,14 @@ class MainActivity : AppCompatActivity() {
 
     private fun showMode() {
         modeStrip.show(MODES.indexOfFirst { it.mode == mode })
-        shutter.setText(
-            when {
-                mode == Mode.PHOTO && snapping -> R.string.snap_shutter
-                mode == Mode.PHOTO -> R.string.shutter
-                busy -> R.string.stop
-                else -> R.string.record
-            }
-        )
+        val (icon, label) = when {
+            mode == Mode.PHOTO && snapping -> R.drawable.ic_snap_shutter to R.string.snap_shutter
+            mode == Mode.PHOTO -> R.drawable.ic_shoot to R.string.shutter
+            busy -> R.drawable.ic_stop to R.string.stop
+            else -> R.drawable.ic_record to R.string.record
+        }
+        shutter.setImageResource(icon)
+        shutter.contentDescription = getString(label)
         modeStrip.isEnabled = !busy
         lensButton.isEnabled = !busy && mode != Mode.AUDIO
         eventButton.isEnabled = !busy
@@ -820,6 +820,13 @@ class MainActivity : AppCompatActivity() {
 
     private fun granted(permission: String) =
         ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
+
+    /** A dialog button that shows a symbol in place of its label. */
+    private fun Button.symbol(icon: Int, label: Int) {
+        text = ""
+        contentDescription = getString(label)
+        setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0)
+    }
 
     private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
 

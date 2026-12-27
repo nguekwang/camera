@@ -33,7 +33,7 @@ class PillSizeTest {
                 ModeStrip.Item(R.drawable.ic_mode_audio, R.string.mode_audio),
             ), 0
         )
-        activity.findViewById<android.widget.Button>(R.id.event_button).setText(R.string.complete_event)
+        activity.findViewById<android.widget.ImageButton>(R.id.event_button).setImageResource(R.drawable.ic_event_done)
         val root = activity.findViewById<View>(android.R.id.content)
         val w = (360 * activity.resources.displayMetrics.density).toInt()
         val h = (780 * activity.resources.displayMetrics.density).toInt()
