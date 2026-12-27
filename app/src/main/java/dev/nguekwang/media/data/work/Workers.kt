@@ -312,11 +312,16 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         val cr = applicationContext.contentResolver
         runCatching { setForeground(getForegroundInfo()) }
         try {
-            val size = cr.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { cur ->
+            // file:// comes from the device-files screen; content:// from the system file picker.
+            val size = if (uri.scheme == "file") {
+                java.io.File(uri.path ?: "").let { if (it.isFile) it.length() else -1L }
+            } else cr.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { cur ->
                 if (cur.moveToFirst() && !cur.isNull(0)) cur.getLong(0) else -1L
             } ?: -1L
             if (size < 0) return@withContext Result.failure(workDataOf("error" to "File size is unknown"))
-            val type = cr.getType(uri)
+            val type = if (uri.scheme == "file") {
+                android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(MediaTypes.extension(path))
+            } else cr.getType(uri)
             val body = object : RequestBody() {
                 override fun contentType() = type?.toMediaTypeOrNull()
                 override fun contentLength() = size

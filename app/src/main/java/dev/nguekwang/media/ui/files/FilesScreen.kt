@@ -191,6 +191,13 @@ fun FilesScreen(a: Actions) {
                     headlineContent = { Text("/") },
                 )
             }
+            item {
+                ListItem(
+                    modifier = Modifier.clickable { a.nav.navigate("local") },
+                    leadingContent = { Icon(Icons.Filled.PhoneAndroid, "Files on this phone") },
+                    headlineContent = { Text("/") },
+                )
+            }
         }
     }
 }

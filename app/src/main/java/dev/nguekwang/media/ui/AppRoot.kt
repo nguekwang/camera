@@ -39,6 +39,7 @@ import dev.nguekwang.media.data.settings.AppSettings
 import dev.nguekwang.media.ui.files.BrowseScreen
 import dev.nguekwang.media.ui.files.CleanupScreen
 import dev.nguekwang.media.ui.files.DownloadsScreen
+import dev.nguekwang.media.ui.local.LocalScreen
 import dev.nguekwang.media.ui.files.FilesScreen
 import dev.nguekwang.media.ui.files.ListScreen
 import dev.nguekwang.media.ui.home.HomeScreen
@@ -140,6 +141,7 @@ fun AppRoot(
                 composable("nowplaying") { NowPlayingScreen(actions) }
                 composable("cleanup/{mode}") { e -> CleanupScreen(actions, e.arguments?.getString("mode") ?: "dup") }
                 composable("downloads") { DownloadsScreen(actions) }
+                composable("local") { LocalScreen(actions) }
                 composable("list/{source}") { e -> ListScreen(actions, e.arguments?.getString("source") ?: "favorites") }
                 composable(
                     "browse?path={path}",
