@@ -1,0 +1,83 @@
+package dev.nguekwang.media.ui.video
+
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.media3.common.util.UnstableApi
+import androidx.paging.compose.collectAsLazyPagingItems
+import dev.nguekwang.media.core.Format
+import dev.nguekwang.media.core.MediaKind
+import dev.nguekwang.media.data.db.FileQuery
+import dev.nguekwang.media.data.db.SortOrder
+import dev.nguekwang.media.ui.Actions
+import dev.nguekwang.media.ui.QueryViewModel
+import dev.nguekwang.media.ui.common.EmptyState
+import dev.nguekwang.media.ui.common.SortMenu
+import dev.nguekwang.media.ui.common.Thumbnail
+import dev.nguekwang.media.ui.files.FileActionsSheet
+
+@OptIn(ExperimentalMaterial3Api::class)
+@UnstableApi
+@Composable
+fun VideoListScreen(a: Actions) {
+    var sort by rememberSaveable { mutableStateOf(SortOrder.NEWEST) }
+    val query = FileQuery(kinds = setOf(MediaKind.VIDEO), sort = sort)
+    val vm: QueryViewModel = viewModel(key = query.toString()) { QueryViewModel(a.c, query) }
+    val items = vm.items.collectAsLazyPagingItems()
+    var menuFor by rememberSaveable { mutableStateOf<String?>(null) }
+
+    Column(Modifier.fillMaxSize()) {
+        TopAppBar(
+            title = { Text("動画") },
+            actions = {
+                IconButton(onClick = { a.nav.navigate("search") }) { Icon(Icons.Filled.Search, "検索") }
+                SortMenu(sort) { sort = it }
+            },
+        )
+        if (items.itemCount == 0) {
+            EmptyState("動画がありません", "B2に mp4・mkv・mov などの動画を置くとここに出ます")
+            return@Column
+        }
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(170.dp),
+            contentPadding = PaddingValues(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            items(items.itemCount) { i ->
+                val f = items[i] ?: return@items
+                Column(Modifier.combinedClickable(onClick = { a.openVideo(f) }, onLongClick = { menuFor = f.path })) {
+                    Thumbnail(f, modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f), size = androidx.compose.ui.unit.Dp.Unspecified, corner = 10.dp)
+                    Text(f.name, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
+                    Text("${Format.size(f.size)}  ${f.ext.uppercase()}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+    menuFor?.let { path -> FileActionsSheet(a, listOf(path), onDismiss = { menuFor = null }) }
+}

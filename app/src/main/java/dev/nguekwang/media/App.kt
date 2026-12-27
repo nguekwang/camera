@@ -1,0 +1,37 @@
+package dev.nguekwang.media
+
+import android.app.Application
+import androidx.media3.common.util.UnstableApi
+import coil3.ImageLoader
+import coil3.PlatformContext
+import coil3.SingletonImageLoader
+import dev.nguekwang.media.data.work.WorkScheduler
+import dev.nguekwang.media.image.Images
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+
+@UnstableApi
+class App : Application(), SingletonImageLoader.Factory {
+    lateinit var container: AppContainer
+        private set
+
+    override fun onCreate() {
+        super.onCreate()
+        container = AppContainer(this)
+        WorkScheduler.ensureChannel(this)
+        container.appScope.launch {
+            container.settings.flow
+                .map { it.autoSync to it.syncIntervalHours }
+                .distinctUntilChanged()
+                .collect { (auto, hours) -> WorkScheduler.schedulePeriodic(this@App, auto, hours) }
+        }
+        container.appScope.launch {
+            container.settings.flow.map { it.mediaCacheMb }.distinctUntilChanged().collect {
+                container.mediaCacheEvictor.setMaxBytes(it.toLong() * 1024 * 1024)
+            }
+        }
+    }
+
+    override fun newImageLoader(context: PlatformContext): ImageLoader = Images.newLoader(this, container)
+}
