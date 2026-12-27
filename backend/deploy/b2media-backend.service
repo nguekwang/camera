@@ -1,0 +1,18 @@
+# /etc/systemd/system/b2media-backend.service
+[Unit]
+Description=B2 Media API server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+EnvironmentFile=/etc/b2media/backend.env
+ExecStart=/usr/local/bin/b2media-backend
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

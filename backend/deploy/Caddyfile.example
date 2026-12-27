@@ -1,0 +1,4 @@
+# HTTPS in front of the API server (certificates are obtained automatically).
+media-api.example.com {
+	reverse_proxy 127.0.0.1:8787
+}
