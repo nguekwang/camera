@@ -68,7 +68,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var events: EventStore
     private lateinit var preview: PreviewView
     private lateinit var eventLabel: TextView
-    private lateinit var folderLabel: TextView
     private lateinit var eventButton: ImageButton
     private lateinit var shutter: ImageButton
     private lateinit var modeStrip: ModeStrip
@@ -172,7 +171,6 @@ class MainActivity : AppCompatActivity() {
         analysisExecutor = Executors.newSingleThreadExecutor()
         preview = findViewById(R.id.preview)
         eventLabel = findViewById(R.id.event_label)
-        folderLabel = findViewById(R.id.folder_label)
         eventButton = findViewById(R.id.event_button)
         shutter = findViewById(R.id.shutter_button)
         modeStrip = findViewById(R.id.mode_strip)
@@ -759,12 +757,13 @@ class MainActivity : AppCompatActivity() {
 
     private fun showLabels() {
         val event = events.current
-        eventLabel.text = event?.let { getString(R.string.event_label, it.folderName) }
-        eventLabel.visible(event != null)
+        // One line: the folder the files go into, from the save folder down to the event.
+        eventLabel.text = event?.let { e ->
+            root.uri?.let { "${SaveFolder.label(it)}/${e.folderName}" } ?: e.folderName
+        }
+        eventLabel.visibility = if (event != null) View.VISIBLE else View.INVISIBLE
         eventButton.setImageResource(if (event == null) R.drawable.ic_event_start else R.drawable.ic_event_done)
         eventButton.contentDescription = getString(if (event == null) R.string.start_event else R.string.complete_event)
-        folderLabel.text = root.uri?.let { getString(R.string.folder_label, SaveFolder.label(it)) }
-        folderLabel.visible(root.uri != null)
         showSnapCount()
     }
 
