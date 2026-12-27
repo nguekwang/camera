@@ -1,5 +1,7 @@
 package dev.nguekwang.media.ui.common
 
+import androidx.compose.material.icons.automirrored.filled.*
+import androidx.compose.material.icons.filled.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -109,29 +111,29 @@ fun FileRow(
     }
 }
 
+/** An empty screen: one large icon, and an optional icon button under it. */
 @Composable
-fun EmptyState(title: String, body: String? = null, action: Pair<String, () -> Unit>? = null) {
+fun EmptyState(icon: ImageVector = Icons.Filled.Inbox, action: Pair<ImageVector, () -> Unit>? = null) {
     Column(
         Modifier.fillMaxSize().padding(32.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-        if (body != null) {
-            Spacer(Modifier.padding(4.dp))
-            Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-        }
+        Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(56.dp))
         if (action != null) {
             Spacer(Modifier.padding(8.dp))
-            OutlinedButton(onClick = action.second) { Text(action.first) }
+            OutlinedButton(onClick = action.second) { Icon(action.first, null) }
         }
     }
 }
 
+/** A section heading drawn as an icon; [text] is only for numbers (counts, sizes). */
 @Composable
-fun SectionHeader(text: String, modifier: Modifier = Modifier, trailing: @Composable (() -> Unit)? = null) {
+fun SectionHeader(icon: ImageVector, modifier: Modifier = Modifier, text: String? = null, trailing: @Composable (() -> Unit)? = null) {
     Row(modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 16.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+        Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(text ?: "", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
         trailing?.invoke()
     }
 }
@@ -143,7 +145,45 @@ fun ErrorBanner(message: String, onRetry: (() -> Unit)? = null) {
             .background(MaterialTheme.colorScheme.errorContainer).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // The reason stays as text: the warning sign alone would not say how to fix it.
+        Icon(Icons.Filled.Warning, null, tint = MaterialTheme.colorScheme.onErrorContainer)
+        Spacer(Modifier.width(10.dp))
         Text(message, color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        if (onRetry != null) OutlinedButton(onClick = onRetry) { Text("再試行") }
+        if (onRetry != null) OutlinedButton(onClick = onRetry) { Icon(Icons.Filled.Refresh, "再試行") }
+    }
+}
+
+/** Dialog buttons drawn as a check mark and a cross. */
+@Composable
+fun OkButton(onClick: () -> Unit, enabled: Boolean = true, danger: Boolean = false) {
+    androidx.compose.material3.TextButton(onClick = onClick, enabled = enabled) {
+        Icon(Icons.Filled.Check, "OK", tint = if (danger) MaterialTheme.colorScheme.error else androidx.compose.ui.graphics.Color.Unspecified)
+    }
+}
+
+@Composable
+fun CancelButton(onClick: () -> Unit) {
+    androidx.compose.material3.TextButton(onClick = onClick) { Icon(Icons.Filled.Close, "キャンセル") }
+}
+
+/** A dialog title: an icon, then an optional name or number. */
+@Composable
+fun DialogTitle(icon: ImageVector, text: String? = null) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, null)
+        if (text != null) {
+            Spacer(Modifier.width(10.dp))
+            Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** A detail line: an icon in place of the field name, then the value. */
+@Composable
+fun InfoLine(icon: ImageVector, value: String, label: String, color: androidx.compose.ui.graphics.Color? = null) {
+    Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, label, tint = color ?: MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(10.dp))
+        Text(value, style = MaterialTheme.typography.bodyMedium, color = color ?: androidx.compose.ui.graphics.Color.Unspecified)
     }
 }

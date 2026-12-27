@@ -1,5 +1,6 @@
 package dev.nguekwang.media.ui
 
+import dev.nguekwang.media.ui.common.NoticeSnackbar
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -106,7 +107,7 @@ fun AppRoot(
 
         val showBars = route != null && !route.startsWith("photo/") && route != "nowplaying"
         Scaffold(
-            snackbarHost = { SnackbarHost(snackbar) },
+            snackbarHost = { SnackbarHost(snackbar) { NoticeSnackbar(it) } },
             bottomBar = {
                 if (showBars) Column {
                     if (now.mediaId != null) MiniPlayer(now, player, onOpen = { nav.navigate("nowplaying") { launchSingleTop = true } })
@@ -121,8 +122,7 @@ fun AppRoot(
                                         restoreState = true
                                     }
                                 },
-                                icon = { Icon(t.icon, null) },
-                                label = { Text(t.label) },
+                                icon = { Icon(t.icon, t.label) },
                             )
                         }
                     }

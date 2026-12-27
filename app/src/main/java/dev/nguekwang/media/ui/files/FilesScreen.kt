@@ -1,5 +1,11 @@
 package dev.nguekwang.media.ui.files
 
+import dev.nguekwang.media.ui.common.icon
+import dev.nguekwang.media.ui.common.CancelButton
+import dev.nguekwang.media.ui.common.OkButton
+import dev.nguekwang.media.ui.common.DialogTitle
+import androidx.compose.material.icons.automirrored.filled.*
+import androidx.compose.material.icons.filled.*
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -106,15 +112,18 @@ fun FilesScreen(a: Actions) {
 
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
-            title = { Text("ファイル") },
+            title = {},
             actions = { IconButton(onClick = { a.nav.navigate("search") }) { Icon(Icons.Filled.Search, "検索") } },
         )
         LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
             item {
                 Card(Modifier.fillMaxWidth().padding(16.dp), shape = RoundedCornerShape(16.dp)) {
                     Column(Modifier.padding(16.dp)) {
-                        Text("B2の使用量", style = MaterialTheme.typography.titleMedium)
-                        Text("${Format.size(total)}  ${usage.sumOf { it.count }} 件", style = MaterialTheme.typography.headlineSmall)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.Cloud, "B2の使用量", tint = MaterialTheme.colorScheme.primary)
+                            Spacer(Modifier.width(10.dp))
+                            Text("${Format.size(total)}  ${usage.sumOf { it.count }}", style = MaterialTheme.typography.headlineSmall)
+                        }
                         Spacer(Modifier.height(10.dp))
                         Row(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
                             usage.sortedBy { it.kind }.forEach { u ->
@@ -130,34 +139,42 @@ fun FilesScreen(a: Actions) {
                             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
                                 Box(Modifier.size(10.dp).clip(RoundedCornerShape(5.dp)).background(kindColors[k] ?: Color.Gray))
                                 Spacer(Modifier.width(8.dp))
-                                Text(k.label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                                Text("${u.count} 件  ${Format.size(u.bytes)}", style = MaterialTheme.typography.bodyMedium)
+                                Icon(k.icon(), k.label, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.weight(1f))
+                                Text("${u.count}  ${Format.size(u.bytes)}", style = MaterialTheme.typography.bodyMedium)
                             }
                         }
                         Spacer(Modifier.height(8.dp))
-                        Text("この端末: ダウンロード ${Format.size(dlBytes)}  再生キャッシュ ${Format.size(cacheBytes)}",
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            val tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            Icon(Icons.Filled.PhoneAndroid, "この端末", tint = tint, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Icon(Icons.Filled.Download, "ダウンロード", tint = tint, modifier = Modifier.size(16.dp))
+                            Text(" ${Format.size(dlBytes)}   ", style = MaterialTheme.typography.bodySmall, color = tint)
+                            Icon(Icons.Filled.Cached, "再生キャッシュ", tint = tint, modifier = Modifier.size(16.dp))
+                            Text(" ${Format.size(cacheBytes)}", style = MaterialTheme.typography.bodySmall, color = tint)
+                        }
                     }
                 }
             }
-            item { SectionHeader("整理") }
+            item { SectionHeader(Icons.Filled.CleaningServices) }
             item {
                 CleanCard(Icons.Filled.ContentCopy, "重複ファイル",
-                    if (dups.isEmpty()) "中身が同じファイルは見つかりません" else "${dups.size} 組  削除すると ${Format.size(dupBytes)} 空きます",
+                    if (dups.isEmpty()) "0" else "${dups.size}  \u2212${Format.size(dupBytes)}",
                     enabled = dups.isNotEmpty()) { a.nav.navigate("cleanup/dup") }
             }
             item {
                 CleanCard(Icons.Filled.SdStorage, "大きいファイル",
-                    large.firstOrNull()?.let { "いちばん大きいのは ${it.name} (${Format.size(it.size)})" } ?: "ファイルがありません",
+                    large.firstOrNull()?.let { "${it.name}  ${Format.size(it.size)}" } ?: "0",
                     enabled = large.isNotEmpty()) { a.nav.navigate("cleanup/large") }
             }
             item {
-                CleanCard(Icons.Filled.Download, "ダウンロード済み", "端末の ${Format.size(dlBytes)} を使用中。不要なものを端末から消せます") { a.nav.navigate("downloads") }
+                CleanCard(Icons.Filled.DownloadDone, "ダウンロード済み", Format.size(dlBytes)) { a.nav.navigate("downloads") }
             }
             item {
-                CleanCard(Icons.Filled.CleaningServices, "キャッシュ", "再生・画像のキャッシュ ${Format.size(cacheBytes)}。設定画面で消せます") { a.nav.navigate("settings") }
+                CleanCard(Icons.Filled.Cached, "キャッシュ", Format.size(cacheBytes)) { a.nav.navigate("settings") }
             }
-            item { SectionHeader("カテゴリ") }
+            item { SectionHeader(Icons.Filled.Category) }
             item {
                 Row(Modifier.padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     KindTile(Icons.Filled.Videocam, "動画", Modifier.weight(1f)) { a.nav.navigate("videos") }
@@ -166,29 +183,26 @@ fun FilesScreen(a: Actions) {
                     KindTile(Icons.AutoMirrored.Filled.InsertDriveFile, "その他", Modifier.weight(1f)) { a.nav.navigate("list/other") }
                 }
             }
-            item { SectionHeader("フォルダ") }
+            item { SectionHeader(Icons.Filled.Folder) }
             item {
                 ListItem(
                     modifier = Modifier.clickable { a.nav.navigate("browse?path=") },
-                    leadingContent = { Icon(Icons.Filled.Folder, null) },
-                    headlineContent = { Text("B2のフォルダを見る") },
-                    supportingContent = { Text("フォルダ階層をそのまま表示。アップロード・新しいフォルダ・移動・名前の変更・削除") },
+                    leadingContent = { Icon(Icons.Filled.Folder, "B2のフォルダを見る") },
+                    headlineContent = { Text("/") },
                 )
             }
         }
     }
 }
 
+/** A cleanup entry: its icon ([label] is for TalkBack only) and a number or size. */
 @Composable
-private fun CleanCard(icon: ImageVector, title: String, body: String, enabled: Boolean = true, onClick: () -> Unit) {
+private fun CleanCard(icon: ImageVector, label: String, value: String, enabled: Boolean = true, onClick: () -> Unit) {
     Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clickable(enabled = enabled, onClick = onClick), shape = RoundedCornerShape(14.dp)) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
+            Icon(icon, label, tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleSmall)
-                Text(body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            Text(value, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         }
     }
 }
@@ -197,8 +211,7 @@ private fun CleanCard(icon: ImageVector, title: String, body: String, enabled: B
 private fun KindTile(icon: ImageVector, label: String, modifier: Modifier, onClick: () -> Unit) {
     Card(modifier.clickable(onClick = onClick), shape = RoundedCornerShape(14.dp)) {
         Column(Modifier.fillMaxWidth().padding(vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
-            Text(label, style = MaterialTheme.typography.labelMedium)
+            Icon(icon, label, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
         }
     }
 }
@@ -229,7 +242,7 @@ fun BrowseScreen(a: Actions, path: String) {
             TopAppBar(
                 title = {
                     Column {
-                        Text(if (selected.isNotEmpty()) "${selected.size} 件を選択" else path.trimEnd('/').substringAfterLast('/').ifEmpty { "B2" }, maxLines = 1)
+                        Text(if (selected.isNotEmpty()) "${selected.size}" else path.trimEnd('/').substringAfterLast('/').ifEmpty { "B2" }, maxLines = 1)
                         if (selected.isEmpty()) Text("/" + path, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 },
@@ -240,7 +253,7 @@ fun BrowseScreen(a: Actions, path: String) {
                 },
                 actions = {
                     if (selected.isNotEmpty()) {
-                        TextButton(onClick = { menu = selected.toList() }) { Text("操作") }
+                        IconButton(onClick = { menu = selected.toList() }) { Icon(Icons.Filled.MoreVert, "操作") }
                     } else {
                         IconButton(onClick = { newFolder = true }) { Icon(Icons.Filled.CreateNewFolder, "新しいフォルダ") }
                         SortMenu(sort) { sort = it }
@@ -270,7 +283,7 @@ fun BrowseScreen(a: Actions, path: String) {
                         downloaded = f.path in dls,
                     )
                 }
-                if (folders.isEmpty() && items.itemCount == 0) item { EmptyState("このフォルダは空です", "右下のボタンから端末のファイルをアップロードできます") }
+                if (folders.isEmpty() && items.itemCount == 0) item { EmptyState(Icons.Filled.FolderOpen) }
             }
         }
         if (selected.isEmpty()) FloatingActionButton(
@@ -279,9 +292,9 @@ fun BrowseScreen(a: Actions, path: String) {
         ) { Icon(Icons.Filled.Upload, "アップロード") }
     }
     menu?.let { FileActionsSheet(a, it, onDismiss = { menu = null }, onChanged = { selected = emptySet() }) }
-    if (newFolder) NameDialog("新しいフォルダ", "", onDismiss = { newFolder = false }) { name ->
+    if (newFolder) NameDialog(Icons.Filled.CreateNewFolder, "", onDismiss = { newFolder = false }) { name ->
         newFolder = false
-        a.run("フォルダを作りました") { a.c.repository.makeFolder(path, name) }
+        a.run { a.c.repository.makeFolder(path, name) }
     }
 }
 
@@ -300,22 +313,22 @@ fun CleanupScreen(a: Actions, mode: String) {
     val large by a.c.db.files().largest(200).collectAsState(initial = emptyList())
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
-            title = { Text(if (mode == "dup") "重複ファイル" else "大きいファイル") },
+            title = { Icon(if (mode == "dup") Icons.Filled.ContentCopy else Icons.Filled.SdStorage, null) },
             navigationIcon = { IconButton(onClick = { a.nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "戻る") } },
             actions = {
                 if (mode == "dup" && dupFiles.isNotEmpty()) TextButton(onClick = {
                     // Keep the oldest copy of each group, select the rest.
                     selected = dupFiles.flatMap { g -> g.drop(1).map { it.path } }.toSet()
-                }) { Text("古い1件を残して選択") }
+                }) { Icon(Icons.Filled.Rule, "古い1件を残して選択") }
                 if (selected.isNotEmpty()) IconButton(onClick = { confirm = true }) { Icon(Icons.Filled.Delete, "選択したファイルを削除") }
             },
         )
         val toggle = { p: String -> selected = if (p in selected) selected - p else selected + p }
         LazyColumn {
             if (mode == "dup") {
-                if (dupFiles.isEmpty()) item { EmptyState("重複ファイルはありません", "B2が記録している SHA-1 とサイズが同じものを重複とみなします") }
+                if (dupFiles.isEmpty()) item { EmptyState(Icons.Filled.ContentCopy) }
                 dupFiles.forEach { g ->
-                    item { SectionHeader("${g.size} 件  各 ${Format.size(g.first().size)}") }
+                    item { SectionHeader(Icons.Filled.ContentCopy, text = "${g.size} \u00d7 ${Format.size(g.first().size)}") }
                     g.forEach { f ->
                         item(key = f.path) {
                             FileRow(f, onClick = { toggle(f.path) }, selected = f.path in selected, subtitle = "/${f.parent}  ${Format.date(f.modified)}")
@@ -332,20 +345,21 @@ fun CleanupScreen(a: Actions, mode: String) {
     }
     if (confirm) AlertDialog(
         onDismissRequest = { confirm = false },
-        title = { Text("B2から削除しますか") },
-        text = { Text("${selected.size} 件をB2から削除します。元に戻せません。") },
+        title = { DialogTitle(Icons.Filled.CloudOff, "${selected.size}") },
+        // Kept as text: deleting from B2 cannot be undone.
+        text = { Text("元に戻せません") },
         confirmButton = {
-            TextButton(onClick = {
+            OkButton(danger = true, onClick = {
                 confirm = false
                 val paths = selected.toList()
-                a.run("${paths.size} 件を削除しました") {
+                a.run {
                     a.c.db.files().getMany(paths).forEach { a.c.repository.delete(it) }
                     selected = emptySet()
                     reload++
                 }
-            }) { Text("削除", color = MaterialTheme.colorScheme.error) }
+            })
         },
-        dismissButton = { TextButton(onClick = { confirm = false }) { Text("キャンセル") } },
+        dismissButton = { CancelButton { confirm = false } },
     )
 }
 
@@ -358,10 +372,10 @@ fun DownloadsScreen(a: Actions) {
     val context = LocalContext.current
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
-            title = { Text("ダウンロード") },
+            title = { Icon(Icons.Filled.DownloadDone, null) },
             navigationIcon = { IconButton(onClick = { a.nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "戻る") } },
         )
-        if (downloads.isEmpty()) return@Column EmptyState("ダウンロードしたファイルはありません", "ファイルを長押しして「ダウンロード」を選ぶと、オフラインで再生できます")
+        if (downloads.isEmpty()) return@Column EmptyState(Icons.Filled.Download)
         LazyColumn {
             items(downloads.size) { i ->
                 val d = downloads[i]
@@ -373,8 +387,14 @@ fun DownloadsScreen(a: Actions) {
                     supportingContent = {
                         Column {
                             when (d.status) {
-                                DownloadStatus.DONE -> Text("完了  ${Format.size(File(d.localPath).length())}")
-                                DownloadStatus.FAILED -> Text("失敗: ${d.error ?: ""}", color = MaterialTheme.colorScheme.error)
+                                DownloadStatus.DONE -> Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Filled.Check, "完了", modifier = Modifier.size(16.dp))
+                                    Text("  ${Format.size(File(d.localPath).length())}")
+                                }
+                                DownloadStatus.FAILED -> Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Filled.Warning, "失敗", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(16.dp))
+                                    Text("  ${d.error ?: ""}", color = MaterialTheme.colorScheme.error)
+                                }
                                 else -> {
                                     Text("${Format.size(d.bytes)} / ${Format.size(d.total)}")
                                     LinearProgressIndicator(progress = { if (d.total > 0) d.bytes.toFloat() / d.total else 0f }, modifier = Modifier.fillMaxWidth())
@@ -384,7 +404,7 @@ fun DownloadsScreen(a: Actions) {
                     },
                     trailingContent = {
                         Row {
-                            if (d.status == DownloadStatus.FAILED) OutlinedButton(onClick = { WorkScheduler.download(context, d.path) }) { Text("再試行") }
+                            if (d.status == DownloadStatus.FAILED) IconButton(onClick = { WorkScheduler.download(context, d.path) }) { Icon(Icons.Filled.Refresh, "再試行") }
                             IconButton(onClick = {
                                 WorkScheduler.cancelDownload(context, d.path)
                                 a.run { a.c.repository.deleteDownload(d.path) }
@@ -403,10 +423,10 @@ fun DownloadsScreen(a: Actions) {
 @Composable
 fun ListScreen(a: Actions, source: String) {
     val (title, query) = when (source) {
-        "recent" -> "最近再生したファイル" to FileQuery(source = Source.RECENT_PLAYED)
-        "added" -> "最近追加したファイル" to FileQuery(sort = SortOrder.NEWEST, kinds = setOf(MediaKind.VIDEO, MediaKind.AUDIO, MediaKind.IMAGE))
-        "other" -> "その他のファイル" to FileQuery(kinds = setOf(MediaKind.OTHER))
-        else -> "お気に入り" to FileQuery(source = Source.FAVORITES)
+        "recent" -> Icons.Filled.History to FileQuery(source = Source.RECENT_PLAYED)
+        "added" -> Icons.Filled.Update to FileQuery(sort = SortOrder.NEWEST, kinds = setOf(MediaKind.VIDEO, MediaKind.AUDIO, MediaKind.IMAGE))
+        "other" -> Icons.AutoMirrored.Filled.InsertDriveFile to FileQuery(kinds = setOf(MediaKind.OTHER))
+        else -> Icons.Filled.Star to FileQuery(source = Source.FAVORITES)
     }
     val vm: QueryViewModel = viewModel(key = query.toString()) { QueryViewModel(a.c, query) }
     val items = vm.items.collectAsLazyPagingItems()
@@ -414,11 +434,11 @@ fun ListScreen(a: Actions, source: String) {
     var clearHistory by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
-            title = { Text(title) },
+            title = { Icon(title, null) },
             navigationIcon = { IconButton(onClick = { a.nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "戻る") } },
-            actions = { if (source == "recent") TextButton(onClick = { clearHistory = true }) { Text("履歴を消す") } },
+            actions = { if (source == "recent") IconButton(onClick = { clearHistory = true }) { Icon(Icons.Filled.DeleteSweep, "履歴を消す") } },
         )
-        if (items.itemCount == 0) return@Column EmptyState("ファイルはありません")
+        if (items.itemCount == 0) return@Column EmptyState()
         LazyColumn {
             items(items.itemCount) { i ->
                 val f = items[i] ?: return@items
@@ -429,8 +449,8 @@ fun ListScreen(a: Actions, source: String) {
     menu?.let { FileActionsSheet(a, listOf(it), onDismiss = { menu = null }) }
     if (clearHistory) AlertDialog(
         onDismissRequest = { clearHistory = false },
-        title = { Text("再生履歴を消しますか") },
-        confirmButton = { TextButton(onClick = { clearHistory = false; a.run { a.c.db.userData().clearHistory() } }) { Text("消す") } },
-        dismissButton = { TextButton(onClick = { clearHistory = false }) { Text("キャンセル") } },
+        title = { DialogTitle(Icons.Filled.DeleteSweep) },
+        confirmButton = { OkButton({ clearHistory = false; a.run { a.c.db.userData().clearHistory() } }) },
+        dismissButton = { CancelButton { clearHistory = false } },
     )
 }

@@ -1,5 +1,6 @@
 package dev.nguekwang.media.ui
 
+import dev.nguekwang.media.ui.common.Notices
 import android.content.Context
 import android.content.Intent
 import androidx.compose.material3.SnackbarHostState
@@ -30,12 +31,11 @@ class Actions(
         scope.launch { snackbar.showSnackbar(text) }
     }
 
-    /** Runs a suspending action and shows its error, if any, in plain words. */
-    fun run(done: String? = null, block: suspend () -> Unit) {
+    /** Runs a suspending action and shows its error, if any, in plain words. Success shows nothing. */
+    fun run(block: suspend () -> Unit) {
         scope.launch {
             try {
                 block()
-                if (done != null) snackbar.showSnackbar(done)
             } catch (e: Exception) {
                 snackbar.showSnackbar(ErrorText.of(e))
             }
@@ -51,7 +51,7 @@ class Actions(
                 val id = QueryHolder.put(query ?: FileQuery(kinds = setOf(MediaKind.IMAGE), parent = file.parent))
                 nav.navigate("photo/$id/${if (query != null) index else -1}?path=${android.net.Uri.encode(file.path)}")
             }
-            MediaKind.OTHER -> message("このファイルはプレビューできません。長押しでダウンロードなどができます")
+            MediaKind.OTHER -> message(Notices.NO_PREVIEW)
         }
     }
 
@@ -81,7 +81,7 @@ class Actions(
     private suspend fun startQueue(tracks: List<MediaFile>, index: Int, shuffle: Boolean) {
         if (tracks.isEmpty()) return
         if (player.controller.value == null) {
-            message("再生サービスに接続中です。もう一度お試しください")
+            message(Notices.CONNECTING)
             return
         }
         val items = tracks.map { MediaItems.playable(c, it) }
@@ -93,11 +93,9 @@ class Actions(
 
     fun download(files: List<MediaFile>) {
         files.forEach { WorkScheduler.download(context, it.path) }
-        message("${files.size}件のダウンロードを始めました")
     }
 
     fun syncNow() {
         WorkScheduler.syncNow(context)
-        message("B2の一覧を更新しています")
     }
 }

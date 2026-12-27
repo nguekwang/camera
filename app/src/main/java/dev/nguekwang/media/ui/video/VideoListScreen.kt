@@ -1,5 +1,6 @@
 package dev.nguekwang.media.ui.video
 
+import androidx.compose.material.icons.filled.*
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -53,14 +54,14 @@ fun VideoListScreen(a: Actions) {
 
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
-            title = { Text("動画") },
+            title = {},
             actions = {
                 IconButton(onClick = { a.nav.navigate("search") }) { Icon(Icons.Filled.Search, "検索") }
                 SortMenu(sort) { sort = it }
             },
         )
         if (items.itemCount == 0) {
-            EmptyState("動画がありません", "B2に mp4・mkv・mov などの動画を置くとここに出ます")
+            EmptyState(Icons.Filled.VideocamOff)
             return@Column
         }
         LazyVerticalGrid(

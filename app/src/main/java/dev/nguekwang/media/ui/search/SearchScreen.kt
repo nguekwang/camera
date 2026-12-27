@@ -1,5 +1,10 @@
 package dev.nguekwang.media.ui.search
 
+import dev.nguekwang.media.ui.common.icon
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material.icons.automirrored.filled.*
+import androidx.compose.material.icons.filled.*
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -49,14 +54,15 @@ import dev.nguekwang.media.ui.common.FileRow
 import dev.nguekwang.media.ui.files.FileActionsSheet
 import kotlinx.coroutines.delay
 
-private enum class DateRange(val label: String, val days: Int?) { ANY("いつでも", null), WEEK("1週間以内", 7), MONTH("1か月以内", 30), YEAR("1年以内", 365) }
+/** [label] is drawn on the chip; null means "any", drawn as the chip's icon alone. */
+private enum class DateRange(val label: String?, val days: Int?) { ANY(null, null), WEEK("1w", 7), MONTH("1m", 30), YEAR("1y", 365) }
 
-private enum class SizeRange(val label: String, val min: Long?, val max: Long?) {
-    ANY("すべてのサイズ", null, null),
-    SMALL("10MB未満", null, 10L shl 20),
-    MEDIUM("10MB〜100MB", 10L shl 20, 100L shl 20),
-    LARGE("100MB〜1GB", 100L shl 20, 1L shl 30),
-    HUGE("1GB以上", 1L shl 30, null),
+private enum class SizeRange(val label: String?, val min: Long?, val max: Long?) {
+    ANY(null, null, null),
+    SMALL("<10MB", null, 10L shl 20),
+    MEDIUM("10\u2013100MB", 10L shl 20, 100L shl 20),
+    LARGE("100MB\u20131GB", 100L shl 20, 1L shl 30),
+    HUGE("\u22651GB", 1L shl 30, null),
 }
 
 /** Search by file name, title, artist, album or folder, with filters and sort. */
@@ -94,14 +100,14 @@ fun SearchScreen(a: Actions) {
             IconButton(onClick = { a.nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "戻る") }
             OutlinedTextField(
                 value = text, onValueChange = { text = it }, singleLine = true,
-                placeholder = { Text("ファイル名・曲名・アーティスト・アルバム・フォルダ") },
+                leadingIcon = { Icon(Icons.Filled.Search, null) },
                 trailingIcon = { if (text.isNotEmpty()) IconButton(onClick = { text = "" }) { Icon(Icons.Filled.Close, "消す") } },
                 modifier = Modifier.weight(1f).focusRequester(focus),
             )
         }
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf(MediaKind.VIDEO, MediaKind.AUDIO, MediaKind.IMAGE).forEach { k ->
-                FilterChip(selected = k in kinds, onClick = { kinds = if (k in kinds) kinds - k else kinds + k; ext = null }, label = { Text(k.label) })
+                FilterChip(selected = k in kinds, onClick = { kinds = if (k in kinds) kinds - k else kinds + k; ext = null }, label = { Icon(k.icon(), k.label, Modifier.size(18.dp)) })
             }
             val exts = (if (kinds.isEmpty()) MediaTypes.VIDEO_EXT + MediaTypes.AUDIO_EXT + MediaTypes.IMAGE_EXT else kinds.flatMap {
                 when (it) {
@@ -111,16 +117,16 @@ fun SearchScreen(a: Actions) {
                     else -> emptySet()
                 }
             }).sorted()
-            ChipMenu(ext?.uppercase() ?: "形式", ext != null, listOf("すべての形式" to null) + exts.map { it.uppercase() to it }) { ext = it }
-            ChipMenu(date.label, date != DateRange.ANY, DateRange.entries.map { it.label to it }) { date = it ?: DateRange.ANY }
-            ChipMenu(size.label, size != SizeRange.ANY, SizeRange.entries.map { it.label to it }) { size = it ?: SizeRange.ANY }
-            ChipMenu(sort.label, sort != SortOrder.NAME, SortOrder.entries.map { it.label to it }) { sort = it ?: SortOrder.NAME }
+            ChipMenu(Icons.AutoMirrored.Filled.InsertDriveFile, ext?.uppercase(), listOf(null to null) + exts.map { Option(it.uppercase()) to it }) { ext = it }
+            ChipMenu(Icons.Filled.CalendarMonth, date.label, DateRange.entries.map { (it.label?.let(::Option)) to it }) { date = it ?: DateRange.ANY }
+            ChipMenu(Icons.Filled.Straighten, size.label, SizeRange.entries.map { (it.label?.let(::Option)) to it }) { size = it ?: SizeRange.ANY }
+            ChipMenu(sort.icon, null, SortOrder.entries.map { Option(icon = it.icon) to it }, selected = sort != SortOrder.NAME) { sort = it ?: SortOrder.NAME }
         }
         if (!hasFilter) {
-            EmptyState("検索", "言葉を入れるか、種類・形式・更新日時・サイズで絞り込みます")
+            EmptyState(Icons.Filled.Search)
             return@Column
         }
-        Text("${items.itemCount} 件", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+        Text("${items.itemCount}", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         LazyColumn {
             items(items.itemCount) { i ->
                 val f = items[i] ?: return@items
@@ -135,14 +141,34 @@ fun SearchScreen(a: Actions) {
     menu?.let { FileActionsSheet(a, listOf(it), onDismiss = { menu = null }) }
 }
 
+/** One menu entry: a short value (a format, "1w", "<10MB") or an icon. A null option means "any". */
+private data class Option(val text: String? = null, val icon: ImageVector? = null)
+
+/** A filter chip drawn as [icon] plus the chosen value; its menu lists the values, "any" first. */
 @Composable
-private fun <T> ChipMenu(label: String, selected: Boolean, options: List<Pair<String, T?>>, onPick: (T?) -> Unit) {
+private fun <T> ChipMenu(
+    icon: ImageVector, value: String?, options: List<Pair<Option?, T?>>,
+    selected: Boolean = value != null, onPick: (T?) -> Unit,
+) {
     var open by remember { mutableStateOf(false) }
     Box {
-        FilterChip(selected = selected, onClick = { open = true }, label = { Text(label) })
+        FilterChip(
+            selected = selected, onClick = { open = true },
+            leadingIcon = { Icon(icon, null, Modifier.size(18.dp)) },
+            label = { Text(value ?: "") },
+        )
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            options.forEach { (text, value) ->
-                DropdownMenuItem(text = { Text(text) }, onClick = { onPick(value); open = false })
+            options.forEach { (option, v) ->
+                DropdownMenuItem(
+                    text = {
+                        when {
+                            option == null -> Icon(Icons.Filled.AllInclusive, null)
+                            option.icon != null -> Icon(option.icon, null)
+                            else -> Text(option.text ?: "")
+                        }
+                    },
+                    onClick = { onPick(v); open = false },
+                )
             }
         }
     }

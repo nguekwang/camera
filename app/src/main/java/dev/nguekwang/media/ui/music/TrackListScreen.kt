@@ -1,5 +1,6 @@
 package dev.nguekwang.media.ui.music
 
+import androidx.compose.material.icons.filled.*
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -49,8 +50,8 @@ fun TrackListScreen(a: Actions, type: String, key: String) {
     }
     val title by produceState(key, type, key) {
         value = when (type) {
-            "playlist" -> a.c.db.playlists().playlists().first().firstOrNull { it.id.toString() == key }?.name ?: "プレイリスト"
-            "artist" -> if (key == UNKNOWN_ARTIST_KEY) "不明なアーティスト" else key
+            "playlist" -> a.c.db.playlists().playlists().first().firstOrNull { it.id.toString() == key }?.name ?: ""
+            "artist" -> if (key == UNKNOWN_ARTIST_KEY) "?" else key
             else -> key
         }
     }
@@ -62,10 +63,10 @@ fun TrackListScreen(a: Actions, type: String, key: String) {
             navigationIcon = { IconButton(onClick = { a.nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "戻る") } },
         )
         val list = tracks ?: return@Column
-        if (list.isEmpty()) return@Column EmptyState("曲がありません")
+        if (list.isEmpty()) return@Column EmptyState(Icons.Filled.MusicOff)
         Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-            Button(onClick = { a.playTracks(list, 0) }) { Text("すべて再生") }
-            OutlinedButton(onClick = { a.playTracks(list, 0, shuffle = true) }, modifier = Modifier.padding(start = 8.dp)) { Text("シャッフル") }
+            Button(onClick = { a.playTracks(list, 0) }) { Icon(Icons.Filled.PlayArrow, "すべて再生") }
+            OutlinedButton(onClick = { a.playTracks(list, 0, shuffle = true) }, modifier = Modifier.padding(start = 8.dp)) { Icon(Icons.Filled.Shuffle, "シャッフル") }
         }
         LazyColumn {
             items(list.size) { i ->
@@ -78,7 +79,7 @@ fun TrackListScreen(a: Actions, type: String, key: String) {
                     subtitle = listOfNotNull(f.trackNo?.let { "$it." }, f.artist, f.durationMs?.let { Format.duration(it) }).joinToString("  "),
                     trailing = if (type == "playlist") ({
                         IconButton(onClick = { a.run { a.c.repository.removeFromPlaylist(key.toLong(), f.path); reload++ } }) {
-                            Icon(Icons.Filled.Close, "プレイリストから外す")
+                            Icon(Icons.Filled.Remove, "プレイリストから外す")
                         }
                     }) else null,
                 )

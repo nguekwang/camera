@@ -1,5 +1,12 @@
 package dev.nguekwang.media.ui.music
 
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.automirrored.filled.*
+import androidx.compose.material.icons.filled.*
+import androidx.compose.ui.graphics.vector.ImageVector
+import dev.nguekwang.media.ui.common.CancelButton
+import dev.nguekwang.media.ui.common.OkButton
+import dev.nguekwang.media.ui.common.DialogTitle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -85,20 +92,22 @@ fun MusicScreen(a: Actions) {
     val pending by a.c.db.files().pendingMetadataCount().collectAsState(initial = 0)
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
-            title = { Text("音楽") },
+            title = {},
             actions = { IconButton(onClick = { a.nav.navigate("search") }) { Icon(Icons.Filled.Search, "検索") } },
         )
         PrimaryTabRow(selectedTabIndex = tab) {
-            listOf("曲", "アルバム", "アーティスト", "プレイリスト").forEachIndexed { i, t ->
-                Tab(selected = tab == i, onClick = { tab = i }, text = { Text(t) })
+            listOf(
+                Icons.Filled.MusicNote to "曲", Icons.Filled.Album to "アルバム",
+                Icons.Filled.Person to "アーティスト", Icons.AutoMirrored.Filled.QueueMusic to "プレイリスト",
+            ).forEachIndexed { i, (icon, label) ->
+                Tab(selected = tab == i, onClick = { tab = i }, icon = { Icon(icon, label) })
             }
         }
         if (pending > 0) {
-            Text(
-                "曲名・アルバム情報を読み込み中(残り $pending 曲)",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-            )
+            Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
+                Text("  $pending", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
         when (tab) {
             0 -> SongsTab(a)
@@ -122,18 +131,18 @@ private fun SongsTab(a: Actions) {
     var menuFor by remember { mutableStateOf<String?>(null) }
     val now by a.player.state.collectAsState()
     Row(Modifier.fillMaxWidth().padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("${items.itemCount} 曲", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-        TextButton(onClick = { a.playMusic(query, 0) }) { Text("すべて再生") }
-        TextButton(onClick = {
+        Text("${items.itemCount}", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+        IconButton(onClick = { a.playMusic(query, 0) }) { Icon(Icons.Filled.PlayArrow, "すべて再生") }
+        IconButton(onClick = {
             a.run {
                 val list = a.c.repository.list(query.copy(limit = 1000))
                 a.playTracks(list, 0, shuffle = true)
             }
-        }) { Text("シャッフル") }
+        }) { Icon(Icons.Filled.Shuffle, "シャッフル") }
         SortMenu(sort) { sort = it }
     }
     if (items.itemCount == 0) {
-        EmptyState("曲がありません", "B2に mp3・m4a・flac などを置くとここに出ます")
+        EmptyState(Icons.Filled.MusicOff)
         return
     }
     LazyColumn {
@@ -158,15 +167,15 @@ private fun SongsTab(a: Actions) {
 private fun AlbumsTab(a: Actions) {
     val vm: MusicGroupsViewModel = viewModel { MusicGroupsViewModel(a.c) }
     val albums = vm.albums.collectAsLazyPagingItems()
-    if (albums.itemCount == 0) return EmptyState("アルバムがありません")
+    if (albums.itemCount == 0) return EmptyState(Icons.Filled.Album)
     LazyColumn {
         items(albums.itemCount) { i ->
             val al = albums[i] ?: return@items
             ListItem(
                 modifier = Modifier.clickable { a.nav.navigate("tracks/album/${android.net.Uri.encode(al.albumKey)}") },
                 leadingContent = { Art(al.artPath) },
-                headlineContent = { Text(al.albumKey.ifEmpty { "(不明なアルバム)" }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                supportingContent = { Text(listOf(al.artistKey.ifEmpty { "不明なアーティスト" }, "${al.count} 曲").joinToString("  "), maxLines = 1) },
+                headlineContent = { Text(al.albumKey.ifEmpty { "?" }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                supportingContent = { Text(listOf(al.artistKey.ifEmpty { "?" }, "${al.count}").joinToString("  "), maxLines = 1) },
             )
         }
     }
@@ -177,15 +186,22 @@ private fun AlbumsTab(a: Actions) {
 private fun ArtistsTab(a: Actions) {
     val vm: MusicGroupsViewModel = viewModel { MusicGroupsViewModel(a.c) }
     val artists = vm.artists.collectAsLazyPagingItems()
-    if (artists.itemCount == 0) return EmptyState("アーティストがありません")
+    if (artists.itemCount == 0) return EmptyState(Icons.Filled.Person)
     LazyColumn {
         items(artists.itemCount) { i ->
             val ar = artists[i] ?: return@items
             ListItem(
                 modifier = Modifier.clickable { a.nav.navigate("tracks/artist/${android.net.Uri.encode(ar.artistKey.ifEmpty { UNKNOWN_ARTIST_KEY })}") },
                 leadingContent = { Icon(Icons.Filled.Person, null) },
-                headlineContent = { Text(ar.artistKey.ifEmpty { "不明なアーティスト" }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                supportingContent = { Text("${ar.albums} アルバム  ${ar.count} 曲") },
+                headlineContent = { Text(ar.artistKey.ifEmpty { "?" }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                supportingContent = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.Album, "アルバム", Modifier.size(14.dp))
+                        Text(" ${ar.albums}   ")
+                        Icon(Icons.Filled.MusicNote, "曲", Modifier.size(14.dp))
+                        Text(" ${ar.count}")
+                    }
+                },
             )
         }
     }
@@ -201,9 +217,8 @@ private fun PlaylistsTab(a: Actions) {
         item {
             ListItem(
                 modifier = Modifier.clickable { creating = true },
-                leadingContent = { Icon(Icons.AutoMirrored.Filled.PlaylistAdd, null) },
-                headlineContent = { Text("新しいプレイリスト") },
-                supportingContent = { Text("曲を長押しして「プレイリストに追加」で曲を入れます") },
+                leadingContent = { Icon(Icons.AutoMirrored.Filled.PlaylistAdd, "新しいプレイリスト") },
+                headlineContent = { Icon(Icons.Filled.Add, null) },
             )
         }
         items(lists.size) { i ->
@@ -212,22 +227,21 @@ private fun PlaylistsTab(a: Actions) {
                 modifier = Modifier.clickable { a.nav.navigate("tracks/playlist/${p.id}") },
                 leadingContent = { Icon(Icons.AutoMirrored.Filled.QueueMusic, null) },
                 headlineContent = { Text(p.name) },
-                supportingContent = { Text("${p.count} 曲") },
+                supportingContent = { Text("${p.count}") },
                 trailingContent = { IconButton(onClick = { deleting = p.id }) { Icon(Icons.Filled.Delete, "削除") } },
             )
         }
     }
-    if (creating) NameDialog("新しいプレイリスト", "", onDismiss = { creating = false }) { name ->
+    if (creating) NameDialog(Icons.AutoMirrored.Filled.PlaylistAdd, "", onDismiss = { creating = false }) { name ->
         creating = false
-        a.run("プレイリストを作りました") { a.c.repository.createPlaylist(name) }
+        a.run { a.c.repository.createPlaylist(name) }
     }
     deleting?.let { id ->
         AlertDialog(
             onDismissRequest = { deleting = null },
-            title = { Text("プレイリストを削除しますか") },
-            text = { Text("曲のファイルは消えません") },
-            confirmButton = { TextButton(onClick = { deleting = null; a.run { a.c.repository.deletePlaylist(id) } }) { Text("削除") } },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text("キャンセル") } },
+            title = { DialogTitle(Icons.Filled.Delete, lists.firstOrNull { it.id == id }?.name) },
+            confirmButton = { OkButton({ deleting = null; a.run { a.c.repository.deletePlaylist(id) } }) },
+            dismissButton = { CancelButton { deleting = null } },
         )
     }
 }
@@ -241,14 +255,14 @@ fun Art(path: String?, size: androidx.compose.ui.unit.Dp = 48.dp) {
 }
 
 @Composable
-fun NameDialog(title: String, initial: String, onDismiss: () -> Unit, onOk: (String) -> Unit) {
+fun NameDialog(icon: ImageVector, initial: String, onDismiss: () -> Unit, onOk: (String) -> Unit) {
     var text by remember { mutableStateOf(initial) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
+        title = { DialogTitle(icon) },
         text = { OutlinedTextField(value = text, onValueChange = { text = it }, singleLine = true) },
-        confirmButton = { TextButton(onClick = { onOk(text.trim()) }, enabled = text.isNotBlank()) { Text("OK") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("キャンセル") } },
+        confirmButton = { OkButton({ onOk(text.trim()) }, enabled = text.isNotBlank()) },
+        dismissButton = { CancelButton(onDismiss) },
     )
 }
 

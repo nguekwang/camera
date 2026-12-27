@@ -3,6 +3,7 @@ package dev.nguekwang.media.data.db
 import androidx.sqlite.db.SimpleSQLiteQuery
 import dev.nguekwang.media.core.MediaKind
 
+/** [label] is read out by TalkBack; the screen shows the icon set in ui/common/Icons.kt. */
 enum class SortOrder(val label: String, val sql: String) {
     NAME("名前順", "name COLLATE NOCASE ASC"),
     NEWEST("新しい順", "modified DESC"),

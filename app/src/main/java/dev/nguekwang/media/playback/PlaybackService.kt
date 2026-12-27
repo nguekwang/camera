@@ -245,9 +245,9 @@ class PlaybackService : MediaLibraryService() {
         ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = scope.future {
             val children: List<MediaItem> = when (parentId) {
                 ROOT -> listOf(
-                    MediaItems.folderItem(NODE_RECENT, "最近再生した曲"),
-                    MediaItems.folderItem(NODE_FAVORITES, "お気に入り"),
-                    MediaItems.folderItem(NODE_ALL, "すべての曲"),
+                    MediaItems.folderItem(NODE_RECENT, "\u25F7"),
+                    MediaItems.folderItem(NODE_FAVORITES, "\u2605"),
+                    MediaItems.folderItem(NODE_ALL, "\u266A"),
                 )
                 NODE_RECENT, NODE_FAVORITES, NODE_ALL -> {
                     val source = when (parentId) {

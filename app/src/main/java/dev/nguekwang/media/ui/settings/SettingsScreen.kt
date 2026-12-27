@@ -1,5 +1,16 @@
 package dev.nguekwang.media.ui.settings
 
+import dev.nguekwang.media.ui.common.icon
+import dev.nguekwang.media.ui.common.CancelButton
+import dev.nguekwang.media.ui.common.OkButton
+import dev.nguekwang.media.ui.common.DialogTitle
+import dev.nguekwang.media.ui.common.InfoLine
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material.icons.automirrored.filled.*
+import androidx.compose.material.icons.filled.*
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -67,7 +78,7 @@ fun SettingsScreen(a: Actions) {
     val context = LocalContext.current
     var url by remember { mutableStateOf("") }
     var token by remember { mutableStateOf("") }
-    var testResult by remember { mutableStateOf<String?>(null) }
+    var testResult by remember { mutableStateOf<TestResult?>(null) }
     var testing by remember { mutableStateOf(false) }
     var confirmBtOff by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
@@ -84,35 +95,33 @@ fun SettingsScreen(a: Actions) {
     suspend fun refreshCacheInfo() {
         val img = withContext(Dispatchers.IO) { File(context.cacheDir, "image_cache").walkTopDown().filter { it.isFile }.sumOf { it.length() } }
         val vth = withContext(Dispatchers.IO) { a.c.videoThumbDir.walkTopDown().filter { it.isFile }.sumOf { it.length() } }
-        cacheInfo = "再生 ${Format.size(a.c.mediaCacheEvictor.sizeBytes)}  画像 ${Format.size(img + vth)}"
+        cacheInfo = Format.size(a.c.mediaCacheEvictor.sizeBytes + img + vth)
     }
     LaunchedEffect(Unit) { refreshCacheInfo() }
 
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
-            title = { Text("設定") },
+            title = { Icon(Icons.Filled.Settings, null) },
             navigationIcon = { IconButton(onClick = { a.nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "戻る") } },
         )
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
-            SectionHeader("APIサーバーとB2の接続")
+            SectionHeader(Icons.Filled.Cloud)
             Column(Modifier.padding(horizontal = 16.dp)) {
-                Text(
-                    "B2の鍵はアプリに入れず、APIサーバーに置きます。アプリはサーバーから期限付きのダウンロード用トークンを受け取ってB2から直接読み込みます。",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
                 OutlinedTextField(
-                    value = url, onValueChange = { url = it }, singleLine = true, label = { Text("APIサーバーのURL (https://...)") },
+                    value = url, onValueChange = { url = it }, singleLine = true,
+                    leadingIcon = { Icon(Icons.Filled.Link, "APIサーバーのURL") }, placeholder = { Text("https://") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 )
                 OutlinedTextField(
-                    value = token, onValueChange = { token = it }, singleLine = true, label = { Text("アプリのトークン") },
+                    value = token, onValueChange = { token = it }, singleLine = true,
+                    leadingIcon = { Icon(Icons.Filled.Key, "アプリのトークン") },
                     visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 )
-                Row(Modifier.padding(top = 8.dp)) {
+                Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Button(enabled = !testing, onClick = {
                         val u = url.trim().trimEnd('/')
                         if (!u.startsWith("https://")) {
-                            testResult = "URLは https:// で始めてください(トークンを暗号化せずに送らないため)"
+                            testResult = TestResult.Failed("https://")
                             return@Button
                         }
                         testing = true
@@ -123,93 +132,109 @@ fun SettingsScreen(a: Actions) {
                             testResult = try {
                                 val info = a.c.api().info()
                                 a.c.downloadAuth.current(forceRefresh = true)
-                                "接続できました\nバケット: ${info.bucket}${if (info.prefix.isNotEmpty()) "  フォルダ: ${info.prefix}" else ""}\n" +
-                                    "権限: ${if (info.role == "write") "読み書き" else "読み取りのみ"}\nダウンロード先: ${info.downloadHost}"
+                                TestResult.Ok(info)
                             } catch (e: Exception) {
-                                "接続できませんでした: ${ErrorText.of(e)}"
+                                TestResult.Failed(ErrorText.of(e))
                             }
                             testing = false
                         }
-                    }) { Text(if (testing) "確認中" else "保存して接続テスト") }
-                    OutlinedButton(onClick = { a.syncNow() }, modifier = Modifier.padding(start = 8.dp)) { Text("今すぐ同期") }
+                    }) {
+                        if (testing) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                        else Icon(Icons.Filled.CloudSync, "保存して接続テスト")
+                    }
+                    OutlinedButton(onClick = { a.syncNow() }, modifier = Modifier.padding(start = 8.dp)) { Icon(Icons.Filled.Refresh, "今すぐ同期") }
                 }
-                testResult?.let { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp)) }
-                Text(
-                    "最終同期: " + (if (s.lastSyncAt > 0) Format.date(s.lastSyncAt) else "まだ") + (if (s.lastSyncError.isNotEmpty()) "  (前回の失敗: ${s.lastSyncError})" else ""),
-                    style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp),
-                )
+                when (val r = testResult) {
+                    is TestResult.Ok -> Column(Modifier.padding(top = 8.dp)) {
+                        InfoLine(Icons.Filled.CheckCircle, r.info.bucket, "接続できました。バケット")
+                        if (r.info.prefix.isNotEmpty()) InfoLine(Icons.Filled.Folder, r.info.prefix, "フォルダ")
+                        InfoLine(if (r.info.role == "write") Icons.Filled.Edit else Icons.Filled.Visibility, "", if (r.info.role == "write") "読み書き" else "読み取りのみ")
+                        if (r.info.downloadHost.isNotEmpty()) InfoLine(Icons.Filled.Dns, r.info.downloadHost, "ダウンロード先")
+                    }
+                    // The reason stays as text: the warning sign alone would not say how to fix it.
+                    is TestResult.Failed -> InfoLine(Icons.Filled.Warning, r.reason, "接続できませんでした", MaterialTheme.colorScheme.error)
+                    null -> {}
+                }
+                Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.Sync, "最終同期", Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("  " + (if (s.lastSyncAt > 0) Format.date(s.lastSyncAt) else "\u2014"), style = MaterialTheme.typography.bodySmall)
+                }
+                if (s.lastSyncError.isNotEmpty()) InfoLine(Icons.Filled.Warning, s.lastSyncError, "前回の失敗", MaterialTheme.colorScheme.error)
             }
 
-            SectionHeader("同期")
-            SwitchRow("自動同期", "B2の変更を定期的に取り込みます", s.autoSync) { v -> scope.launch { a.c.settings.setAutoSync(v) } }
-            ChoiceRow("同期の間隔", "${s.syncIntervalHours} 時間ごと", listOf(1, 3, 6, 12, 24).map { "$it 時間ごと" to it }, enabled = s.autoSync) { v ->
+            SectionHeader(Icons.Filled.Sync)
+            SwitchRow(Icons.Filled.Autorenew, "自動同期", s.autoSync) { v -> scope.launch { a.c.settings.setAutoSync(v) } }
+            ChoiceRow(Icons.Filled.Schedule, "同期の間隔", Opt("${s.syncIntervalHours}h"), listOf(1, 3, 6, 12, 24).map { Opt("${it}h") to it }, enabled = s.autoSync) { v ->
                 scope.launch { a.c.settings.setSyncIntervalHours(v) }
             }
             ListItem(
                 modifier = Modifier.clickable {
-                    scope.launch { a.c.db.files().resetFailedMetadata(); WorkScheduler.readMetadata(context); a.message("曲の情報を読み直しています") }
+                    scope.launch { a.c.db.files().resetFailedMetadata(); WorkScheduler.readMetadata(context) }
                 },
-                headlineContent = { Text("曲の情報を読み直す") },
-                supportingContent = { Text("読めなかった曲名・アルバム・アートをもう一度読みます") },
+                leadingContent = { Icon(Icons.Filled.LibraryMusic, "曲の情報を読み直す") },
+                headlineContent = { Icon(Icons.Filled.Refresh, null) },
             )
 
-            SectionHeader("キャッシュ")
-            ChoiceRow("再生キャッシュの上限", Format.size(s.mediaCacheMb.toLong() shl 20), listOf(256, 512, 1024, 2048, 4096, 8192).map { Format.size(it.toLong() shl 20) to it }) { v ->
+            SectionHeader(Icons.Filled.Cached)
+            ChoiceRow(Icons.Filled.MusicVideo, "再生キャッシュの上限", Opt(Format.size(s.mediaCacheMb.toLong() shl 20)), listOf(256, 512, 1024, 2048, 4096, 8192).map { Opt(Format.size(it.toLong() shl 20)) to it }) { v ->
                 scope.launch { a.c.settings.setMediaCacheMb(v) }
             }
-            ChoiceRow("画像キャッシュの上限", Format.size(s.imageCacheMb.toLong() shl 20) + "(次回起動から)", listOf(128, 256, 512, 1024, 2048).map { Format.size(it.toLong() shl 20) to it }) { v ->
+            // The new image cache size takes effect at the next start.
+            ChoiceRow(Icons.Filled.Image, "画像キャッシュの上限", Opt(Format.size(s.imageCacheMb.toLong() shl 20)), listOf(128, 256, 512, 1024, 2048).map { Opt(Format.size(it.toLong() shl 20)) to it }) { v ->
                 scope.launch { a.c.settings.setImageCacheMb(v) }
             }
             ListItem(
                 modifier = Modifier.clickable { confirmClear = true },
-                headlineContent = { Text("キャッシュを削除") },
-                supportingContent = { Text("使用中: $cacheInfo  (ダウンロードしたファイルは消えません)") },
+                leadingContent = { Icon(Icons.Filled.DeleteSweep, "キャッシュを削除") },
+                headlineContent = { Text(cacheInfo) },
             )
 
-            SectionHeader("再生")
+            SectionHeader(Icons.Filled.PlayCircle)
             SwitchRow(
-                "Bluetooth接続必須モード",
-                "音楽はBluetoothイヤホンに出力しているときだけ再生します。外れたら即一時停止し、再接続しても自動では再生しません。今の出力: ${output.route.label}${output.deviceName?.let { " ($it)" } ?: ""}",
-                s.bluetoothRequired,
+                Icons.Filled.BluetoothAudio, "Bluetooth接続必須モード", s.bluetoothRequired,
+                extra = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(output.route.icon, output.route.label, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        output.deviceName?.let { Text("  $it", style = MaterialTheme.typography.bodySmall) }
+                    }
+                },
             ) { v -> if (v) scope.launch { a.c.settings.setBluetoothRequired(true) } else confirmBtOff = true }
-            SwitchRow("再生位置を保存", "動画・音楽を前回の続きから再生します", s.savePosition) { v -> scope.launch { a.c.settings.setSavePosition(v) } }
-            ChoiceRow("動画の再生速度(初期値)", "${s.videoSpeed}x", listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f).map { "${it}x" to it }) { v ->
+            SwitchRow(Icons.Filled.Bookmark, "再生位置を保存", s.savePosition) { v -> scope.launch { a.c.settings.setSavePosition(v) } }
+            ChoiceRow(Icons.Filled.Speed, "動画の再生速度(初期値)", Opt("${s.videoSpeed}x"), listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f).map { Opt("${it}x") to it }) { v ->
                 scope.launch { a.c.settings.setVideoSpeed(v) }
             }
-            SwitchRow("音楽をシャッフル再生", "新しく再生するときの初期値", s.shuffle) { v ->
+            SwitchRow(Icons.Filled.Shuffle, "音楽をシャッフル再生", s.shuffle) { v ->
                 scope.launch { a.c.settings.setShuffle(v) }
                 a.player.controller.value?.shuffleModeEnabled = v
             }
             ChoiceRow(
-                "リピート", repeatLabel(s.repeatMode),
-                listOf(Player.REPEAT_MODE_OFF, Player.REPEAT_MODE_ALL, Player.REPEAT_MODE_ONE).map { repeatLabel(it) to it },
+                Icons.Filled.Repeat, "リピート", Opt(icon = repeatIcon(s.repeatMode)),
+                listOf(Player.REPEAT_MODE_OFF, Player.REPEAT_MODE_ALL, Player.REPEAT_MODE_ONE).map { Opt(icon = repeatIcon(it)) to it },
             ) { v ->
                 scope.launch { a.c.settings.setRepeatMode(v) }
                 a.player.controller.value?.repeatMode = v
             }
 
-            SectionHeader("表示")
-            ChoiceRow("テーマ", themeLabel(s.theme), ThemeMode.entries.map { themeLabel(it) to it }) { v -> scope.launch { a.c.settings.setTheme(v) } }
+            SectionHeader(Icons.Filled.Palette)
+            ChoiceRow(Icons.Filled.Contrast, "テーマ", Opt(icon = themeIcon(s.theme)), ThemeMode.entries.map { Opt(icon = themeIcon(it)) to it }) { v -> scope.launch { a.c.settings.setTheme(v) } }
 
-            SectionHeader("アプリ情報")
-            ListItem(headlineContent = { Text("B2メディア") }, supportingContent = { Text("バージョン ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})  ${if (BuildConfig.DEBUG) "Debug" else "Release"}") })
+            SectionHeader(Icons.Filled.Info)
+            ListItem(headlineContent = { Text("v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})") })
             HorizontalDivider()
         }
     }
 
     if (confirmBtOff) AlertDialog(
         onDismissRequest = { confirmBtOff = false },
-        title = { Text("Bluetooth接続必須モードをオフにしますか") },
-        text = { Text("オフにすると、本体スピーカーや有線イヤホンからも音楽が流れるようになります。") },
-        confirmButton = { TextButton(onClick = { confirmBtOff = false; scope.launch { a.c.settings.setBluetoothRequired(false) } }) { Text("オフにする") } },
-        dismissButton = { TextButton(onClick = { confirmBtOff = false }) { Text("キャンセル") } },
+        title = { DialogTitle(Icons.Filled.BluetoothDisabled) },
+        confirmButton = { OkButton({ confirmBtOff = false; scope.launch { a.c.settings.setBluetoothRequired(false) } }) },
+        dismissButton = { CancelButton { confirmBtOff = false } },
     )
     if (confirmClear) AlertDialog(
         onDismissRequest = { confirmClear = false },
-        title = { Text("キャッシュを削除しますか") },
-        text = { Text("再生キャッシュ・画像キャッシュ・動画のサムネイルを消します。次に開くときはB2から読み直します。") },
+        title = { DialogTitle(Icons.Filled.DeleteSweep, cacheInfo) },
         confirmButton = {
-            TextButton(onClick = {
+            OkButton({
                 confirmClear = false
                 scope.launch {
                     withContext(Dispatchers.IO) {
@@ -219,48 +244,61 @@ fun SettingsScreen(a: Actions) {
                         a.c.videoThumbDir.listFiles()?.forEach { it.delete() }
                     }
                     refreshCacheInfo()
-                    a.message("キャッシュを削除しました")
                 }
-            }) { Text("削除") }
+            })
         },
-        dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("キャンセル") } },
+        dismissButton = { CancelButton { confirmClear = false } },
     )
 }
 
 private const val TOKEN_MASK = "********"
 
-private fun repeatLabel(m: Int) = when (m) {
-    Player.REPEAT_MODE_ALL -> "全曲リピート"
-    Player.REPEAT_MODE_ONE -> "1曲リピート"
-    else -> "リピートしない"
+private sealed interface TestResult {
+    data class Ok(val info: dev.nguekwang.media.data.api.InfoDto) : TestResult
+    data class Failed(val reason: String) : TestResult
 }
 
-private fun themeLabel(t: ThemeMode) = when (t) {
-    ThemeMode.DARK -> "ダーク"
-    ThemeMode.LIGHT -> "ライト"
-    ThemeMode.SYSTEM -> "端末の設定に合わせる"
-}
+/** A choice value: a short value (a size, "3h", "1.5x") or an icon. */
+private data class Opt(val text: String? = null, val icon: ImageVector? = null)
 
 @Composable
-private fun SwitchRow(title: String, body: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+private fun OptView(o: Opt) {
+    if (o.icon != null) Icon(o.icon, null) else Text(o.text ?: "")
+}
+
+private fun repeatIcon(m: Int) = when (m) {
+    Player.REPEAT_MODE_ALL -> Icons.Filled.Repeat
+    Player.REPEAT_MODE_ONE -> Icons.Filled.RepeatOne
+    else -> Icons.AutoMirrored.Filled.ArrowRightAlt
+}
+
+private fun themeIcon(t: ThemeMode) = when (t) {
+    ThemeMode.DARK -> Icons.Filled.DarkMode
+    ThemeMode.LIGHT -> Icons.Filled.LightMode
+    ThemeMode.SYSTEM -> Icons.Filled.BrightnessAuto
+}
+
+/** A switch row: the icon says what it turns on ([label] is for TalkBack only). */
+@Composable
+private fun SwitchRow(icon: ImageVector, label: String, checked: Boolean, extra: (@Composable () -> Unit)? = null, onChange: (Boolean) -> Unit) {
     ListItem(
         modifier = Modifier.clickable { onChange(!checked) },
-        headlineContent = { Text(title) },
-        supportingContent = { Text(body) },
+        leadingContent = { Icon(icon, label) },
+        headlineContent = { extra?.invoke() },
         trailingContent = { Switch(checked = checked, onCheckedChange = onChange) },
     )
 }
 
 @Composable
-private fun <T> ChoiceRow(title: String, value: String, options: List<Pair<String, T>>, enabled: Boolean = true, onPick: (T) -> Unit) {
+private fun <T> ChoiceRow(icon: ImageVector, label: String, value: Opt, options: List<Pair<Opt, T>>, enabled: Boolean = true, onPick: (T) -> Unit) {
     var open by remember { mutableStateOf(false) }
     ListItem(
         modifier = Modifier.clickable(enabled = enabled) { open = true },
-        headlineContent = { Text(title) },
-        supportingContent = { Text(value) },
+        leadingContent = { Icon(icon, label) },
+        headlineContent = { OptView(value) },
         trailingContent = {
             DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-                options.forEach { (label, v) -> DropdownMenuItem(text = { Text(label) }, onClick = { onPick(v); open = false }) }
+                options.forEach { (o, v) -> DropdownMenuItem(text = { OptView(o) }, onClick = { onPick(v); open = false }) }
             }
         },
     )

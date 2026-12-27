@@ -1,5 +1,8 @@
 package dev.nguekwang.media.ui.photo
 
+import androidx.compose.foundation.layout.size
+import dev.nguekwang.media.ui.common.InfoLine
+import androidx.compose.material.icons.filled.*
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -96,7 +99,7 @@ fun PhotoGridScreen(a: Actions) {
     var folder by rememberSaveable { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
-            title = { Text(folder?.let { it.trimEnd('/').substringAfterLast('/').ifEmpty { "(ルート)" } } ?: "写真") },
+            title = { folder?.let { Text("/" + it) } },
             navigationIcon = { if (folder != null) IconButton(onClick = { folder = null }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "戻る") } },
             actions = {
                 IconButton(onClick = { byFolder = !byFolder; folder = null }) {
@@ -113,8 +116,8 @@ fun PhotoGridScreen(a: Actions) {
                     ListItem(
                         modifier = Modifier.clickable { folder = f.parent },
                         leadingContent = { Icon(Icons.Filled.Folder, null) },
-                        headlineContent = { Text(f.parent.ifEmpty { "(ルート)" }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        supportingContent = { Text("${f.count} 枚") },
+                        headlineContent = { Text("/" + f.parent, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        supportingContent = { Text("${f.count}") },
                     )
                 }
             }
@@ -132,7 +135,7 @@ fun PhotoGrid(a: Actions, query: FileQuery) {
     val vm: QueryViewModel = viewModel(key = query.toString()) { QueryViewModel(a.c, query) }
     val items = vm.items.collectAsLazyPagingItems()
     var menuFor by remember { mutableStateOf<String?>(null) }
-    if (items.itemCount == 0) return EmptyState("写真がありません", "B2に jpg・png・heic などを置くとここに出ます")
+    if (items.itemCount == 0) return EmptyState(Icons.Filled.HideImage)
     LazyVerticalGrid(
         columns = GridCells.Adaptive(110.dp),
         contentPadding = PaddingValues(2.dp),
@@ -240,10 +243,10 @@ private fun PhotoInfo(a: Actions, f: MediaFile, modifier: Modifier) {
     val taken by produceState(f.takenAt, f.path) { value = f.takenAt ?: PhotoExif.takenAt(a.c, f) }
     Column(modifier.fillMaxWidth().background(Color(0xCC000000)).navigationBarsPadding().padding(16.dp)) {
         Text(f.name, color = Color.White, style = MaterialTheme.typography.titleSmall)
-        Text("撮影日時: " + (taken?.let { Format.date(it) } ?: "不明"), color = Color.White, style = MaterialTheme.typography.bodySmall)
-        Text("更新日時: " + Format.date(f.modified), color = Color.White, style = MaterialTheme.typography.bodySmall)
-        Text("サイズ: " + Format.size(f.size), color = Color.White, style = MaterialTheme.typography.bodySmall)
-        Text("場所: " + f.parent.ifEmpty { "(ルート)" }, color = Color.White, style = MaterialTheme.typography.bodySmall)
+        InfoLine(Icons.Filled.PhotoCamera, taken?.let { Format.date(it) } ?: "?", "撮影日時", Color.White)
+        InfoLine(Icons.Filled.Update, Format.date(f.modified), "更新日時", Color.White)
+        InfoLine(Icons.Filled.Straighten, Format.size(f.size), "サイズ", Color.White)
+        InfoLine(Icons.Filled.Folder, "/" + f.parent, "場所", Color.White)
     }
 }
 
@@ -302,7 +305,7 @@ private fun ZoomableImage(file: MediaFile, onTap: () -> Unit, onZoomChanged: (Bo
             loading = { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() } },
             error = {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("この写真を表示できません(形式に未対応か、取得に失敗しました)", color = Color.White, modifier = Modifier.padding(24.dp))
+                    Icon(Icons.Filled.BrokenImage, "この写真を表示できません", tint = Color.White, modifier = Modifier.size(56.dp))
                 }
             },
         )

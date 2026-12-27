@@ -1,5 +1,8 @@
 package dev.nguekwang.media.ui.music
 
+import dev.nguekwang.media.ui.common.EmptyState
+import dev.nguekwang.media.ui.common.icon
+import androidx.compose.material.icons.filled.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -138,11 +141,11 @@ fun NowPlayingScreen(a: Actions) {
 
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
-            title = { Text("再生中") },
+            title = { Icon(Icons.Filled.GraphicEq, null) },
             navigationIcon = { IconButton(onClick = { a.nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "戻る") } },
         )
         if (now.mediaId == null) {
-            Text("再生中の曲はありません", modifier = Modifier.padding(24.dp))
+            EmptyState(Icons.Filled.MusicOff)
             return@Column
         }
         Column(Modifier.fillMaxWidth().padding(horizontal = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -202,20 +205,26 @@ fun NowPlayingScreen(a: Actions) {
                 }
             }
             now.error?.let { err ->
-                Text(err, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
-                OutlinedButton(onClick = { a.player.retry() }) { Text("再試行") }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.Warning, null, tint = MaterialTheme.colorScheme.error)
+                    Spacer(Modifier.width(8.dp))
+                    Text(err, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
+                }
+                OutlinedButton(onClick = { a.player.retry() }) { Icon(Icons.Filled.Refresh, "再試行") }
             }
             Spacer(Modifier.height(8.dp))
             val bt = output.route == OutputRoute.BLUETOOTH
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(if (bt) Icons.Filled.Bluetooth else Icons.Filled.BluetoothDisabled, null,
+                Icon(output.route.icon, output.route.label,
                     tint = if (bt) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    "出力: " + output.route.label + (output.deviceName?.let { " ($it)" } ?: "") +
-                        if (settings.bluetoothRequired && !bt) "  Bluetoothイヤホンをつなぐと再生できます" else "",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                output.deviceName?.let {
+                    Spacer(Modifier.width(6.dp))
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (settings.bluetoothRequired && !bt) {
+                    Spacer(Modifier.width(10.dp))
+                    Icon(Icons.Filled.BluetoothDisabled, "Bluetoothイヤホンをつなぐと再生できます", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
+                }
             }
         }
     }

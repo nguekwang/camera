@@ -1,5 +1,7 @@
 package dev.nguekwang.media.ui.common
 
+import androidx.compose.material.icons.automirrored.filled.*
+import androidx.compose.material.icons.filled.*
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
@@ -24,7 +26,7 @@ fun SortMenu(current: SortOrder, onChange: (SortOrder) -> Unit) {
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             SortOrder.entries.forEach { s ->
                 DropdownMenuItem(
-                    text = { Text(s.label) },
+                    text = { Icon(s.icon, s.label) },
                     onClick = { onChange(s); open = false },
                     trailingIcon = { if (s == current) Icon(Icons.Filled.Check, null) },
                 )

@@ -226,7 +226,7 @@ class MetadataWorker(context: Context, params: WorkerParameters) : CoroutineWork
 /** Downloads one file into app storage for offline use. Resumes with Range. */
 @UnstableApi
 class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
-    override suspend fun getForegroundInfo(): ForegroundInfo = foreground("ダウンロード中", 0, 0)
+    override suspend fun getForegroundInfo(): ForegroundInfo = foreground("\u2193", 0, 0)
 
     private fun foreground(title: String, done: Long, total: Long): ForegroundInfo {
         WorkScheduler.ensureChannel(applicationContext)
@@ -248,7 +248,7 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val target = File(c.downloadDir, MediaTypes.encodePath(path).replace('/', '_').takeLast(200))
         val part = File(target.path + ".part")
         dao.upsert(Download(path, target.absolutePath, DownloadStatus.RUNNING, part.length(), file.size, null, System.currentTimeMillis()))
-        runCatching { setForeground(foreground(file.name, part.length(), file.size)) }
+        runCatching { setForeground(foreground("\u2193 " + file.name, part.length(), file.size)) }
         try {
             val free = StatFs(c.downloadDir.path).availableBytes
             val need = file.size - part.length()
@@ -275,7 +275,7 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
                         if (now - lastReport > 700) {
                             lastReport = now
                             dao.update(path, DownloadStatus.RUNNING, done, file.size, null)
-                            runCatching { setForeground(foreground(file.name, done, file.size)) }
+                            runCatching { setForeground(foreground("\u2193 " + file.name, done, file.size)) }
                         }
                     }
                 }
@@ -297,7 +297,7 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         WorkScheduler.ensureChannel(applicationContext)
         val n = NotificationCompat.Builder(applicationContext, WorkScheduler.TRANSFER_CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_transfer)
-            .setContentTitle("アップロード中: " + MediaTypes.nameOf(inputData.getString("path") ?: ""))
+            .setContentTitle("\u2191 " + MediaTypes.nameOf(inputData.getString("path") ?: ""))
             .setOngoing(true)
             .setProgress(0, 0, true)
             .build()
@@ -331,7 +331,7 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             if (MediaTypes.kindOf(dto.name).code == 2) WorkScheduler.readMetadata(applicationContext)
             Result.success()
         } catch (e: Exception) {
-            c.notices.post("アップロードに失敗しました: ${ErrorText.of(e)}")
+            c.notices.post(ErrorText.of(e))
             Result.failure(workDataOf("error" to ErrorText.of(e)))
         }
     }

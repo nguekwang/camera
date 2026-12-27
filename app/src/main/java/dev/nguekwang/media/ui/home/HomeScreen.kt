@@ -1,5 +1,8 @@
 package dev.nguekwang.media.ui.home
 
+import dev.nguekwang.media.ui.common.icon
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.filled.*
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -71,7 +74,7 @@ private val categories = listOf(
     Category("フォルダ", Icons.Filled.Folder, "browse?path="),
     Category("お気に入り", Icons.Filled.Star, "list/favorites"),
     Category("最近再生", Icons.Filled.History, "list/recent"),
-    Category("最近追加", Icons.Filled.NewReleases, "list/added"),
+    Category("最近追加", Icons.Filled.Update, "list/added"),
     Category("ダウンロード", Icons.Filled.Download, "downloads"),
 )
 
@@ -96,7 +99,7 @@ fun HomeScreen(a: Actions) {
 
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
-            title = { Text("B2メディア") },
+            title = {},
             actions = {
                 IconButton(onClick = { a.syncNow() }) { Icon(Icons.Filled.Refresh, "B2の一覧を更新") }
                 IconButton(onClick = { a.nav.navigate("search") }) { Icon(Icons.Filled.Search, "検索") }
@@ -104,25 +107,25 @@ fun HomeScreen(a: Actions) {
             },
         )
         if (settings.apiBaseUrl.isBlank()) {
-            EmptyState(
-                "APIサーバーが設定されていません",
-                "B2の鍵はアプリに入れず、サーバー経由で接続します。設定画面でAPIサーバーのURLとトークンを入力してください。",
-                "設定を開く" to { a.nav.navigate("settings") },
-            )
+            EmptyState(Icons.Filled.CloudOff, Icons.Filled.Settings to { a.nav.navigate("settings") })
             return@Column
         }
         LazyColumn(contentPadding = PaddingValues(bottom = 16.dp)) {
             item {
-                val status = when {
-                    syncing -> "B2の一覧を更新中"
-                    settings.lastSyncAt > 0 -> "$count 件  最終更新 ${Format.date(settings.lastSyncAt)}"
-                    else -> "まだ一覧を取得していません"
+                Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    when {
+                        syncing -> CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                        settings.lastSyncAt > 0 -> Text(
+                            "$count  ${Format.date(settings.lastSyncAt)}",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        else -> Icon(Icons.Filled.CloudOff, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                    }
                 }
-                Text(status, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp))
             }
-            if (settings.lastSyncError.isNotEmpty()) item { ErrorBanner("一覧の更新に失敗しました: ${settings.lastSyncError}") { a.syncNow() } }
+            if (settings.lastSyncError.isNotEmpty()) item { ErrorBanner(settings.lastSyncError) { a.syncNow() } }
             if (count == 0 && !syncing) item {
-                ErrorBanner("ファイルがまだありません。B2の一覧を取得してください") { a.syncNow() }
+                EmptyState(Icons.Filled.CloudSync, Icons.Filled.Refresh to { a.syncNow() })
             }
             item {
                 Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -134,9 +137,7 @@ fun HomeScreen(a: Actions) {
                                     modifier = Modifier.weight(1f).clickable { a.nav.navigate(cat.route) },
                                 ) {
                                     Column(Modifier.fillMaxWidth().padding(vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Icon(cat.icon, null, tint = MaterialTheme.colorScheme.primary)
-                                        Spacer(Modifier.height(6.dp))
-                                        Text(cat.label, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                                        Icon(cat.icon, cat.label, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
                                     }
                                 }
                             }
@@ -145,11 +146,11 @@ fun HomeScreen(a: Actions) {
                 }
             }
             if (recentPlayed.isNotEmpty()) {
-                item { SectionHeader("最近再生したファイル") }
+                item { SectionHeader(Icons.Filled.History) }
                 item { ThumbRow(recentPlayed) { f, i -> a.open(f, FileQuery(source = Source.RECENT_PLAYED), i) } }
             }
             if (recentAdded.isNotEmpty()) {
-                item { SectionHeader("最近追加したファイル") }
+                item { SectionHeader(Icons.Filled.Update) }
                 item {
                     ThumbRow(recentAdded) { f, _ -> a.open(f, FileQuery(kinds = setOf(f.mediaKind), sort = SortOrder.NEWEST), -1) }
                 }
@@ -166,7 +167,7 @@ private fun ThumbRow(files: List<MediaFile>, onClick: (MediaFile, Int) -> Unit) 
             Column(Modifier.width(120.dp).clickable { onClick(f, i) }) {
                 Thumbnail(f, size = 120.dp, corner = 12.dp)
                 Text(f.displayTitle, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
-                Text(f.mediaKind.label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(f.mediaKind.icon(), f.mediaKind.label, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
             }
         }
     }

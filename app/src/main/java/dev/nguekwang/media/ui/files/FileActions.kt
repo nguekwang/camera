@@ -1,5 +1,17 @@
 package dev.nguekwang.media.ui.files
 
+import dev.nguekwang.media.ui.common.icon
+import dev.nguekwang.media.ui.common.InfoLine
+import dev.nguekwang.media.ui.common.CancelButton
+import dev.nguekwang.media.ui.common.OkButton
+import dev.nguekwang.media.ui.common.DialogTitle
+import androidx.compose.material3.IconButton
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material.icons.automirrored.filled.*
+import androidx.compose.material.icons.filled.*
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -71,19 +83,21 @@ fun FileActionsSheet(a: Actions, paths: List<String>, onDismiss: () -> Unit, onC
         ModalBottomSheet(onDismissRequest = onDismiss) {
             Column(Modifier.navigationBarsPadding()) {
                 Text(
-                    single?.name ?: "${files.size} 件を選択中",
+                    single?.name ?: "${files.size}",
                     style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
                 )
+                val items = mutableListOf<Triple<ImageVector, String, () -> Unit>>()
+                fun Item(icon: ImageVector, label: String, onClick: () -> Unit) { items += Triple(icon, label, onClick) }
                 if (single != null && single.mediaKind != MediaKind.OTHER) {
                     Item(Icons.Filled.PlayArrow, "開く") { onDismiss(); a.open(single, null, 0) }
                 }
                 Item(if (allFav) Icons.Filled.Star else Icons.Filled.StarBorder, if (allFav) "お気に入りから外す" else "お気に入りに追加") {
-                    a.run(if (allFav) "お気に入りから外しました" else "お気に入りに追加しました") { files.forEach { a.c.repository.setFavorite(it.path, !allFav) } }
+                    a.run { files.forEach { a.c.repository.setFavorite(it.path, !allFav) } }
                     onDismiss()
                 }
                 if (allDownloaded) {
                     Item(Icons.Filled.RemoveCircleOutline, "端末からダウンロードを削除") {
-                        a.run("端末から削除しました") { files.forEach { a.c.repository.deleteDownload(it.path) } }
+                        a.run { files.forEach { a.c.repository.deleteDownload(it.path) } }
                         onDismiss()
                     }
                 } else {
@@ -105,7 +119,8 @@ fun FileActionsSheet(a: Actions, paths: List<String>, onDismiss: () -> Unit, onC
                 if (single != null) Item(Icons.Filled.DriveFileRenameOutline, "名前を変更") { dialog = Dialog.RENAME }
                 Item(Icons.AutoMirrored.Filled.DriveFileMove, "移動") { dialog = Dialog.MOVE }
                 if (single != null) Item(Icons.Filled.Info, "詳細") { dialog = Dialog.INFO }
-                Item(Icons.Filled.Delete, "B2から削除") { dialog = Dialog.DELETE }
+                Item(Icons.Filled.CloudOff, "B2から削除") { dialog = Dialog.DELETE }
+                ActionGrid(items)
             }
         }
     }
@@ -114,65 +129,72 @@ fun FileActionsSheet(a: Actions, paths: List<String>, onDismiss: () -> Unit, onC
         Dialog.INFO -> single?.let { f ->
             AlertDialog(
                 onDismissRequest = onDismiss,
-                title = { Text("詳細") },
+                title = { DialogTitle(Icons.Filled.Info) },
                 text = {
                     Column {
-                        Text("名前: ${f.name}")
-                        Text("場所: ${f.parent.ifEmpty { "(ルート)" }}")
-                        Text("種類: ${f.mediaKind.label} (${f.ext.uppercase()}${if (f.contentType.isNotBlank()) ", " + f.contentType else ""})")
-                        Text("サイズ: ${Format.size(f.size)} (${f.size} バイト)")
-                        Text("更新日時: ${Format.date(f.modified)}")
-                        f.durationMs?.let { Text("長さ: ${Format.duration(it)}") }
-                        f.title?.let { Text("曲名: $it") }
-                        f.artist?.let { Text("アーティスト: $it") }
-                        f.album?.let { Text("アルバム: $it") }
-                        f.sha1?.let { Text("SHA-1: $it", style = MaterialTheme.typography.bodySmall) }
+                        InfoLine(Icons.AutoMirrored.Filled.InsertDriveFile, f.name, "名前")
+                        InfoLine(Icons.Filled.Folder, "/" + f.parent, "場所")
+                        InfoLine(f.mediaKind.icon(), f.ext.uppercase() + if (f.contentType.isNotBlank()) "  " + f.contentType else "", "種類")
+                        InfoLine(Icons.Filled.Straighten, "${Format.size(f.size)} (${f.size} B)", "サイズ")
+                        InfoLine(Icons.Filled.Update, Format.date(f.modified), "更新日時")
+                        f.durationMs?.let { InfoLine(Icons.Filled.Timer, Format.duration(it), "長さ") }
+                        f.title?.let { InfoLine(Icons.Filled.MusicNote, it, "曲名") }
+                        f.artist?.let { InfoLine(Icons.Filled.Person, it, "アーティスト") }
+                        f.album?.let { InfoLine(Icons.Filled.Album, it, "アルバム") }
+                        f.sha1?.let { InfoLine(Icons.Filled.Fingerprint, it, "SHA-1") }
                     }
                 },
-                confirmButton = { TextButton(onClick = onDismiss) { Text("閉じる") } },
+                confirmButton = { CancelButton(onDismiss) },
             )
         }
         Dialog.RENAME -> single?.let { f ->
-            NameDialog("名前を変更", f.name, onDismiss = onDismiss) { name ->
+            NameDialog(Icons.Filled.DriveFileRenameOutline, f.name, onDismiss = onDismiss) { name ->
                 onDismiss()
-                if (name.contains('/')) a.message("名前に / は使えません。場所を変えるときは「移動」を使ってください")
-                else a.run("名前を変更しました") { a.c.repository.rename(f, f.parent + name); onChanged() }
+                if (name.contains('/')) a.message("名前に / は使えません")
+                else a.run { a.c.repository.rename(f, f.parent + name); onChanged() }
             }
         }
         Dialog.MOVE -> MoveDialog(a, files.first().parent, onDismiss) { dest ->
             onDismiss()
-            a.run("${files.size} 件を移動しました") {
+            a.run {
                 files.forEach { f -> a.c.repository.rename(f, dest + f.name) }
                 onChanged()
             }
         }
         Dialog.DELETE -> AlertDialog(
             onDismissRequest = onDismiss,
-            title = { Text("B2から削除しますか") },
-            text = { Text("${files.size} 件のファイルをB2から削除します。元に戻せません。") },
+            title = { DialogTitle(Icons.Filled.CloudOff, "${files.size}") },
+            // Kept as text: deleting from B2 cannot be undone.
+            text = { Text("元に戻せません") },
             confirmButton = {
-                TextButton(onClick = {
+                OkButton({
                     onDismiss()
-                    a.run("削除しました") {
+                    a.run {
                         files.forEach { a.c.repository.delete(it) }
                         onChanged()
                     }
-                }) { Text("削除", color = MaterialTheme.colorScheme.error) }
+                }, danger = true)
             },
-            dismissButton = { TextButton(onClick = onDismiss) { Text("キャンセル") } },
+            dismissButton = { CancelButton(onDismiss) },
         )
         Dialog.PLAYLIST -> PlaylistPicker(a, files.map { it.path }, onDismiss)
         Dialog.NONE -> {}
     }
 }
 
+/** The actions of the sheet as a grid of icons, four to a row; [label]s are for TalkBack only. */
 @Composable
-private fun Item(icon: ImageVector, label: String, onClick: () -> Unit) {
-    ListItem(
-        modifier = Modifier.clickable(onClick = onClick),
-        leadingContent = { Icon(icon, null) },
-        headlineContent = { Text(label) },
-    )
+private fun ActionGrid(items: List<Triple<ImageVector, String, () -> Unit>>) {
+    Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+        items.chunked(4).forEach { row ->
+            Row(Modifier.fillMaxWidth()) {
+                row.forEach { (icon, label, onClick) ->
+                    IconButton(onClick = onClick, modifier = Modifier.weight(1f).height(64.dp)) { Icon(icon, label) }
+                }
+                repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
 }
 
 @UnstableApi
@@ -182,17 +204,26 @@ fun MoveDialog(a: Actions, start: String, onDismiss: () -> Unit, onMove: (String
     val children by a.c.repository.subfolders(dest).collectAsState(initial = emptyList())
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("移動先のフォルダ") },
+        title = { DialogTitle(Icons.AutoMirrored.Filled.DriveFileMove) },
         text = {
             Column {
-                OutlinedTextField(value = dest, onValueChange = { dest = it }, singleLine = true, label = { Text("フォルダ(末尾は /、ルートは空)") })
+                OutlinedTextField(
+                    value = dest, onValueChange = { dest = it }, singleLine = true,
+                    leadingIcon = { Icon(Icons.Filled.Folder, null) }, prefix = { Text("/") },
+                )
                 LazyColumn(Modifier.padding(top = 8.dp)) {
                     if (dest.isNotEmpty()) item {
-                        ListItem(modifier = Modifier.clickable { dest = MediaTypes.parentOf(dest) }, headlineContent = { Text(".. (上のフォルダ)") })
+                        ListItem(
+                            modifier = Modifier.clickable { dest = MediaTypes.parentOf(dest) },
+                            leadingContent = { Icon(Icons.Filled.ArrowUpward, "上のフォルダ") }, headlineContent = { Text("..") },
+                        )
                     }
                     items(children.size) { i ->
                         val f = children[i]
-                        ListItem(modifier = Modifier.clickable { dest = f.path }, headlineContent = { Text(f.name + "/") })
+                        ListItem(
+                            modifier = Modifier.clickable { dest = f.path },
+                            leadingContent = { Icon(Icons.Filled.Folder, null) }, headlineContent = { Text(f.name) },
+                        )
                     }
                 }
             }
@@ -201,9 +232,9 @@ fun MoveDialog(a: Actions, start: String, onDismiss: () -> Unit, onMove: (String
             TextButton(onClick = {
                 val d = dest.trim().trimStart('/')
                 onMove(if (d.isEmpty() || d.endsWith("/")) d else "$d/")
-            }) { Text("ここに移動") }
+            }) { Icon(Icons.Filled.Check, "ここに移動") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("キャンセル") } },
+        dismissButton = { CancelButton(onDismiss) },
     )
 }
 
@@ -213,9 +244,9 @@ private fun PlaylistPicker(a: Actions, paths: List<String>, onDismiss: () -> Uni
     val lists by a.c.repository.playlists().collectAsState(initial = emptyList())
     var creating by remember { mutableStateOf(false) }
     if (creating) {
-        NameDialog("新しいプレイリスト", "", onDismiss = onDismiss) { name ->
+        NameDialog(Icons.AutoMirrored.Filled.PlaylistAdd, "", onDismiss = onDismiss) { name ->
             onDismiss()
-            a.run("プレイリストに追加しました") {
+            a.run {
                 val id = a.c.repository.createPlaylist(name)
                 a.c.repository.addToPlaylist(id, paths)
             }
@@ -224,24 +255,24 @@ private fun PlaylistPicker(a: Actions, paths: List<String>, onDismiss: () -> Uni
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("プレイリストに追加") },
+        title = { DialogTitle(Icons.AutoMirrored.Filled.PlaylistAdd) },
         text = {
             LazyColumn {
-                item { ListItem(modifier = Modifier.clickable { creating = true }, headlineContent = { Text("新しいプレイリスト") }) }
+                item { ListItem(modifier = Modifier.clickable { creating = true }, headlineContent = { Icon(Icons.Filled.Add, "新しいプレイリスト") }) }
                 items(lists.size) { i ->
                     val p = lists[i]
                     ListItem(
                         modifier = Modifier.clickable {
                             onDismiss()
-                            a.run("「${p.name}」に追加しました") { a.c.repository.addToPlaylist(p.id, paths) }
+                            a.run { a.c.repository.addToPlaylist(p.id, paths) }
                         },
                         headlineContent = { Text(p.name) },
-                        supportingContent = { Text("${p.count} 曲") },
+                        supportingContent = { Text("${p.count}") },
                     )
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("キャンセル") } },
+        confirmButton = { CancelButton(onDismiss) },
     )
 }
 
@@ -256,5 +287,4 @@ fun uploadAll(a: Actions, context: android.content.Context, uris: List<android.n
         } ?: uri.lastPathSegment?.substringAfterLast('/') ?: continue
         WorkScheduler.upload(context, uri, folder + name.replace('/', '_'))
     }
-    if (uris.isNotEmpty()) a.message("${uris.size} 件のアップロードを始めました")
 }

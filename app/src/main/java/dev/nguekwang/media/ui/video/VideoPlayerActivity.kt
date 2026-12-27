@@ -1,5 +1,6 @@
 package dev.nguekwang.media.ui.video
 
+import androidx.compose.material.icons.filled.*
 import android.content.pm.ActivityInfo
 import android.os.Bundle
 import android.view.WindowManager
@@ -162,12 +163,13 @@ class VideoPlayerActivity : ComponentActivity() {
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
+                            Icon(Icons.Filled.Warning, null, tint = Color.White)
                             Text(msg, color = Color.White)
                             Button(onClick = {
                                 error = null
                                 player.prepare()
                                 player.play()
-                            }) { Text("再試行") }
+                            }) { Icon(Icons.Filled.Refresh, "再試行") }
                         }
                     }
                 }
