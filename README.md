@@ -23,5 +23,7 @@ echo "sdk.dir=/path/to/android-sdk" > local.properties
 ./gradlew assembleDebug
 ```
 
+テストは `./gradlew testDebugUnitTest` (Robolectric)。
+
 Maven Central が 429 を返すときは `--max-workers=1` を付けて再実行する。
 署名の鍵はリポジトリに入れない。
