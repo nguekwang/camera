@@ -24,7 +24,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var player: PlayerConnection
     /** Set when the notification or lock screen asked to open the player. */
     val openPlayerRequest = MutableStateFlow(false)
-    /** Voice search ("play ... on B2 Media"): songs matching this text are played. */
+    /** Voice search ("play ... on Promus"): songs matching this text are played. */
     val playFromSearch = MutableStateFlow<String?>(null)
 
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}

@@ -228,7 +228,7 @@ class PlaybackService : MediaLibraryService() {
             session: MediaLibrarySession, browser: MediaSession.ControllerInfo, params: LibraryParams?,
         ): ListenableFuture<LibraryResult<MediaItem>> =
             com.google.common.util.concurrent.Futures.immediateFuture(
-                LibraryResult.ofItem(MediaItems.folderItem(ROOT, "B2 Media"), params)
+                LibraryResult.ofItem(MediaItems.folderItem(ROOT, "Promus"), params)
             )
 
         override fun onGetItem(
