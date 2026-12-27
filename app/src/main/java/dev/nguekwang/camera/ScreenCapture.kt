@@ -47,6 +47,8 @@ class ScreenshotTile : TileService() {
 
 /** Invisible: asks Android for permission to capture the screen, then hands over to [ScreenshotService]. */
 class ScreenshotActivity : Activity() {
+    override fun attachBaseContext(base: Context) = super.attachBaseContext(Fixed.wrap(base))
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val manager = getSystemService(MediaProjectionManager::class.java)
