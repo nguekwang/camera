@@ -5,7 +5,7 @@
     <string name="snap_delete">Delete</string>
     <string name="snap_close">Close</string>
     <string name="copy_label">Copy</string>
-    <string name="app_name">Camera</string>
+    <string name="app_name">fons</string>
     <string name="audio_denied">\u26A0 mic</string>
     <string name="camera_denied">\u26A0 camera</string>
     <string name="cancel">\u2715</string>
