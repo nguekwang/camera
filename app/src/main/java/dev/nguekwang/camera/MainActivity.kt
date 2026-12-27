@@ -74,7 +74,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var lensButton: Button
     private lateinit var snapsButton: Button
     private lateinit var zoomLabel: TextView
-    private lateinit var focusRing: View
     private lateinit var header: View
     private lateinit var previewFrame: View
     private lateinit var toolsRow: View
@@ -123,6 +122,9 @@ class MainActivity : AppCompatActivity() {
         }
     }
     private var camera: Camera? = null
+
+    /** A photo or a snap is being saved: the shutter waits without changing its look. */
+    private var capturing = false
 
     /** Opened from the lock screen: anything that leaves the camera asks to unlock first. */
     private var secure = false
@@ -186,7 +188,6 @@ class MainActivity : AppCompatActivity() {
         lensButton = findViewById(R.id.lens_button)
         snapsButton = findViewById(R.id.snaps_button)
         zoomLabel = findViewById(R.id.zoom_label)
-        focusRing = findViewById(R.id.focus_ring)
         header = findViewById(R.id.header)
         previewFrame = findViewById(R.id.preview_frame)
         toolsRow = findViewById(R.id.tools_row)
@@ -237,6 +238,8 @@ class MainActivity : AppCompatActivity() {
         }
         setUpGestures()
         zoomLabel.setOnClickListener { camera?.cameraControl?.setZoomRatio(1f) }
+
+        window.decorView.quiet()
 
         showLabels()
         showMode()
@@ -311,7 +314,7 @@ class MainActivity : AppCompatActivity() {
             }
             .setNegativeButton(R.string.cancel, null)
             .setOnDismissListener { dialogOpen = false }
-            .show()
+            .showQuietly()
     }
 
     private fun createEvent(tree: Uri, folderName: String, then: (() -> Unit)?) {
@@ -339,7 +342,7 @@ class MainActivity : AppCompatActivity() {
             .setMessage(getString(R.string.complete_message, event.folderName))
             .setPositiveButton(R.string.complete_event) { _, _ -> finishEvent(event) }
             .setNegativeButton(R.string.cancel, null)
-            .show()
+            .showQuietly()
     }
 
     private fun finishEvent(event: Event) {
@@ -463,28 +466,13 @@ class MainActivity : AppCompatActivity() {
             point, FocusMeteringAction.FLAG_AF or FocusMeteringAction.FLAG_AE
         ).setAutoCancelDuration(FOCUS_HOLD_S, TimeUnit.SECONDS).build()
         cam.cameraControl.startFocusAndMetering(action)
-        showFocusRing(x, y)
-    }
-
-    private fun showFocusRing(x: Float, y: Float) {
-        focusRing.animate().cancel()
-        focusRing.x = x - focusRing.width / 2f
-        focusRing.y = y - focusRing.height / 2f
-        focusRing.alpha = 1f
-        focusRing.scaleX = 1.3f
-        focusRing.scaleY = 1.3f
-        focusRing.visibility = View.VISIBLE
-        focusRing.animate().scaleX(1f).scaleY(1f).setDuration(200).withEndAction {
-            focusRing.animate().alpha(0f).setStartDelay(800).setDuration(300).withEndAction {
-                focusRing.visibility = View.INVISIBLE
-            }
-        }
     }
 
     // Photo
 
     private fun shoot() {
         val capture = imageCapture ?: return
+        if (capturing) return
         val event = events.current ?: return startEvent(::shoot)
         val name = FileNaming.photoName()
         val doc = newDocument(event, name, FileNaming.PHOTO_MIME) ?: return
@@ -492,20 +480,19 @@ class MainActivity : AppCompatActivity() {
             Docs.delete(this, doc)
             return toast(getString(R.string.save_failed, name))
         }
-        shutter.isEnabled = false
+        capturing = true
         val options = ImageCapture.OutputFileOptions.Builder(stream).build()
         capture.takePicture(options, ContextCompat.getMainExecutor(this),
             object : ImageCapture.OnImageSavedCallback {
                 override fun onImageSaved(result: ImageCapture.OutputFileResults) {
                     stream.close()
-                    shutter.isEnabled = true
-                    toast(getString(R.string.saved, name))
+                    capturing = false
                 }
 
                 override fun onError(e: ImageCaptureException) {
                     stream.close()
                     Docs.delete(this@MainActivity, doc)
-                    shutter.isEnabled = true
+                    capturing = false
                     toast(getString(R.string.save_failed, e.message ?: name))
                 }
             })
@@ -515,22 +502,22 @@ class MainActivity : AppCompatActivity() {
 
     private fun snap() {
         val capture = imageCapture ?: return
+        if (capturing) return
         val file = File(Snaps.dir(this), FileNaming.snapName())
-        shutter.isEnabled = false
+        capturing = true
         SnapCleaner.start(this)
         capture.takePicture(
             ImageCapture.OutputFileOptions.Builder(file).build(),
             ContextCompat.getMainExecutor(this),
             object : ImageCapture.OnImageSavedCallback {
                 override fun onImageSaved(result: ImageCapture.OutputFileResults) {
-                    shutter.isEnabled = true
+                    capturing = false
                     showSnapCount()
-                    toast(getString(R.string.snapped))
                 }
 
                 override fun onError(e: ImageCaptureException) {
                     file.delete()
-                    shutter.isEnabled = true
+                    capturing = false
                     toast(getString(R.string.save_failed, e.message ?: file.name))
                 }
             })
@@ -562,17 +549,13 @@ class MainActivity : AppCompatActivity() {
         if (granted(Manifest.permission.RECORD_AUDIO)) pending = pending.withAudioEnabled()
         recording = pending.start(ContextCompat.getMainExecutor(this)) { event ->
             when (event) {
-                is VideoRecordEvent.Start -> {
-                    showMode()
-                    toast(getString(R.string.recording, name))
-                }
+                is VideoRecordEvent.Start -> showMode()
                 is VideoRecordEvent.Finalize -> {
                     fd.close()
                     recording = null
                     showMode()
                     when (event.error) {
-                        VideoRecordEvent.Finalize.ERROR_NONE ->
-                            toast(getString(R.string.saved, name))
+                        VideoRecordEvent.Finalize.ERROR_NONE -> Unit
                         VideoRecordEvent.Finalize.ERROR_NO_VALID_DATA -> {
                             Docs.delete(this, doc)
                             toast(getString(R.string.save_failed, name))
@@ -640,7 +623,7 @@ class MainActivity : AppCompatActivity() {
             .setMessage(getString(R.string.audio_discard_message, audioName))
             .setPositiveButton(R.string.delete) { _, _ -> discardAudio() }
             .setNegativeButton(R.string.cancel, null)
-            .show()
+            .showQuietly()
     }
 
     private fun discardAudio() {
@@ -650,7 +633,6 @@ class MainActivity : AppCompatActivity() {
         rec.stop()
         audioDoc?.let { Docs.delete(this, it) }
         audioDoc = null
-        toast(getString(R.string.audio_discarded, audioName))
         showMode()
     }
 
@@ -673,9 +655,7 @@ class MainActivity : AppCompatActivity() {
         audio = null
         ticker.removeCallbacks(tick)
         val name = audioName
-        if (rec.stop()) {
-            toast(getString(R.string.saved, name))
-        } else {
+        if (!rec.stop()) {
             audioDoc?.let { Docs.delete(this, it) }
             toast(getString(R.string.save_failed, name))
         }
@@ -724,7 +704,7 @@ class MainActivity : AppCompatActivity() {
             }
             .setNegativeButton(R.string.close, null)
             .setOnDismissListener { dialogOpen = false; lastCodeAt = SystemClock.elapsedRealtime() }
-            .show()
+            .showQuietly()
     }
 
     // Folders and labels
@@ -742,7 +722,7 @@ class MainActivity : AppCompatActivity() {
                 pickScreenshots.launch(screenshotFolder.uri?.let(SaveFolder::rootDocument))
             }
             .setNegativeButton(R.string.cancel, null)
-            .show()
+            .showQuietly()
     }
 
     private fun newDocument(event: Event, name: String, mime: String): Uri? {

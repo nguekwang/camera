@@ -26,6 +26,7 @@ class SnapViewerActivity : AppCompatActivity() {
         findViewById<Button>(R.id.snap_next).setOnClickListener { go(index + 1) }
         findViewById<Button>(R.id.snap_delete).setOnClickListener { deleteCurrent() }
         findViewById<Button>(R.id.snap_close).setOnClickListener { finish() }
+        window.decorView.quiet()
         snaps = Snaps.list(this)
         go(snaps.lastIndex)
     }

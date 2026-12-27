@@ -33,7 +33,7 @@
             android:id="@+id/audio_discard"
             android:layout_width="48dp"
             android:layout_height="48dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
+            android:background="@null"
             android:contentDescription="@string/audio_discard"
             android:src="@drawable/ic_audio_delete" />
     </LinearLayout>

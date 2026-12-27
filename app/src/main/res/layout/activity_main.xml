@@ -54,13 +54,6 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent" />
 
-        <View
-            android:id="@+id/focus_ring"
-            android:layout_width="64dp"
-            android:layout_height="64dp"
-            android:background="@drawable/focus_ring"
-            android:visibility="invisible" />
-
         <TextView
             android:id="@+id/zoom_label"
             android:layout_width="wrap_content"
