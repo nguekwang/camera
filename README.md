@@ -4,7 +4,7 @@ Android のカメラアプリ (Kotlin + CameraX)。対応: Android 8.0 以上。
 
 ## 機能
 
-- モードは Photo (写真)・Video (動画)・Audio (録音)・Snap (アプリを閉じると消える写真) の4つ。Mode ボタンで順に切り替える
+- モードは Photo (写真)・Snap (アプリを閉じると消える写真)・Video (動画)・Audio (録音) の4つ。シャッターの上のアイコンの帯を横にスワイプするか、アイコンをタップして切り替える (録画中・録音中は切り替えない)
 - ズーム: プレビューを2本指でつまむ。下の倍率表示をタップすると 1.0x に戻る
 - ピント合わせ: プレビューをタップした場所にピントと明るさを合わせる (5秒後に自動に戻る)
 - イベント: Start event で名前を入れると `yyyymmdd_{名前}` のフォルダを作り、写真・動画・録音はそこに入る
@@ -22,6 +22,8 @@ Android のカメラアプリ (Kotlin + CameraX)。対応: Android 8.0 以上。
 echo "sdk.dir=/path/to/android-sdk" > local.properties
 ./gradlew assembleDebug
 ```
+
+テストは `./gradlew testDebugUnitTest` (Robolectric)。
 
 Maven Central が 429 を返すときは `--max-workers=1` を付けて再実行する。
 署名の鍵はリポジトリに入れない。

@@ -23,9 +23,9 @@
     <string name="folder_label">Folder: %1$s</string>
     <string name="folder_lost">The event folder is no longer available. Choose the folder again.</string>
     <string name="locked">Unlock the phone to do this.</string>
-    <string name="mode_photo">Mode: Photo</string>
-    <string name="mode_snap">Mode: Snap</string>
-    <string name="mode_video">Mode: Video</string>
+    <string name="mode_photo">Photo</string>
+    <string name="mode_snap">Snap</string>
+    <string name="mode_video">Video</string>
     <string name="need_event">Start an event first.</string>
     <string name="next">Next</string>
     <string name="no_browsers">No browser is installed.</string>
@@ -56,7 +56,7 @@
     <string name="switch_lens">Flip</string>
     <string name="upload_skipped">Not uploaded: %1$s. Files stay in the event folder.</string>
     <string name="uploaded">Uploaded: %1$s</string>
-    <string name="mode_audio">Mode: Audio</string>
+    <string name="mode_audio">Audio</string>
     <string name="audio_needs_mic">Microphone permission is required to record audio.</string>
     <string name="zoom_ratio">%1$.1fx</string>
     <string name="zoom_one">1.0x</string>
