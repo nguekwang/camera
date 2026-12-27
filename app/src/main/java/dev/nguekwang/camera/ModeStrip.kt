@@ -80,12 +80,19 @@ class ModeStrip @JvmOverloads constructor(
         icons.forEach { it.isEnabled = enabled }
     }
 
-    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-        super.onSizeChanged(w, h, oldw, oldh)
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         // Room on both sides so that the first and the last icon can sit in the middle.
-        val side = (w - itemWidth - itemGap) / 2
-        row.setPadding(side, 0, side, 0)
-        post { scrollTo(centerOf(selected), 0) }
+        // It is set before the row is measured: set later (in onSizeChanged), the row
+        // kept its old width and was cut off in the middle until the first scroll.
+        val side = ((MeasureSpec.getSize(widthMeasureSpec) - itemWidth - itemGap) / 2).coerceAtLeast(0)
+        if (row.paddingLeft != side || row.paddingRight != side) row.setPadding(side, 0, side, 0)
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    }
+
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        super.onLayout(changed, l, t, r, b)
+        // Keep the selected icon in the middle when the strip gets its size.
+        if (changed) scrollTo(centerOf(selected), 0)
     }
 
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean =
