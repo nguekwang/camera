@@ -54,6 +54,8 @@ import java.util.concurrent.Executors
 class MainActivity : AppCompatActivity() {
     private enum class Mode { PHOTO, VIDEO, AUDIO, SNAP }
 
+    private class ModeIcon(val mode: Mode, val icon: Int, val label: Int)
+
     private lateinit var root: SaveFolder
     private lateinit var screenshotFolder: SaveFolder
     private lateinit var events: EventStore
@@ -62,7 +64,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var folderLabel: TextView
     private lateinit var eventButton: Button
     private lateinit var shutter: Button
-    private lateinit var modeButton: Button
+    private lateinit var modeStrip: ModeStrip
     private lateinit var lensButton: Button
     private lateinit var snapsButton: Button
     private lateinit var zoomLabel: TextView
@@ -138,7 +140,7 @@ class MainActivity : AppCompatActivity() {
         folderLabel = findViewById(R.id.folder_label)
         eventButton = findViewById(R.id.event_button)
         shutter = findViewById(R.id.shutter_button)
-        modeButton = findViewById(R.id.mode_button)
+        modeStrip = findViewById(R.id.mode_strip)
         lensButton = findViewById(R.id.lens_button)
         snapsButton = findViewById(R.id.snaps_button)
         zoomLabel = findViewById(R.id.zoom_label)
@@ -156,7 +158,10 @@ class MainActivity : AppCompatActivity() {
         snapsButton.setOnClickListener {
             unlocked { startActivity(Intent(this, SnapViewerActivity::class.java)) }
         }
-        modeButton.setOnClickListener { switchMode() }
+        modeStrip.setItems(
+            MODES.map { ModeStrip.Item(it.icon, it.label) }, MODES.indexOfFirst { it.mode == mode }
+        )
+        modeStrip.onSelected = { switchMode(MODES[it].mode) }
         lensButton.setOnClickListener { flipLens() }
         shutter.setOnClickListener {
             when (mode) {
@@ -341,14 +346,9 @@ class MainActivity : AppCompatActivity() {
         }, ContextCompat.getMainExecutor(this))
     }
 
-    private fun switchMode() {
-        if (busy) return
-        mode = when (mode) {
-            Mode.PHOTO -> Mode.VIDEO
-            Mode.VIDEO -> Mode.AUDIO
-            Mode.AUDIO -> Mode.SNAP
-            Mode.SNAP -> Mode.PHOTO
-        }
+    private fun switchMode(next: Mode) {
+        if (busy || next == mode) return showMode()
+        mode = next
         showMode()
         if ((mode == Mode.VIDEO || mode == Mode.AUDIO) && !granted(Manifest.permission.RECORD_AUDIO)) {
             askAudio.launch(Manifest.permission.RECORD_AUDIO)
@@ -653,14 +653,7 @@ class MainActivity : AppCompatActivity() {
     private val busy get() = recording != null || audio != null
 
     private fun showMode() {
-        modeButton.setText(
-            when (mode) {
-                Mode.PHOTO -> R.string.mode_photo
-                Mode.VIDEO -> R.string.mode_video
-                Mode.AUDIO -> R.string.mode_audio
-                Mode.SNAP -> R.string.mode_snap
-            }
-        )
+        modeStrip.show(MODES.indexOfFirst { it.mode == mode })
         shutter.setText(
             when {
                 mode == Mode.PHOTO -> R.string.shutter
@@ -669,7 +662,7 @@ class MainActivity : AppCompatActivity() {
                 else -> R.string.record
             }
         )
-        modeButton.isEnabled = !busy
+        modeStrip.isEnabled = !busy
         lensButton.isEnabled = !busy
         eventButton.isEnabled = !busy
     }
@@ -680,6 +673,13 @@ class MainActivity : AppCompatActivity() {
     private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
 
     private companion object {
+        /** The order of the icons in the mode strip, left to right. */
+        val MODES = listOf(
+            ModeIcon(Mode.PHOTO, R.drawable.ic_mode_photo, R.string.mode_photo),
+            ModeIcon(Mode.SNAP, R.drawable.ic_mode_snap, R.string.mode_snap),
+            ModeIcon(Mode.VIDEO, R.drawable.ic_mode_video, R.string.mode_video),
+            ModeIcon(Mode.AUDIO, R.drawable.ic_mode_audio, R.string.mode_audio),
+        )
         const val REPEAT_MS = 3000L
         const val FOCUS_HOLD_S = 5L
         const val SEARCH_URL = "https://www.google.com/search?q="

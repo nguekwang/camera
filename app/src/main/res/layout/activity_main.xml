@@ -78,19 +78,12 @@
         android:layout_height="wrap_content"
         android:paddingHorizontal="16dp">
         <Button
-            android:id="@+id/mode_button"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:text="@string/mode_photo"
-            android:layout_weight="1"
-            android:layout_marginEnd="4dp"/>
-        <Button
             android:id="@+id/snaps_button"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:text="@string/snaps"
             android:layout_weight="1"
-            android:layout_marginHorizontal="4dp"/>
+            android:layout_marginEnd="4dp"/>
         <Button
             android:id="@+id/screenshots_button"
             android:layout_width="0dp"
@@ -99,6 +92,11 @@
             android:layout_weight="1"
             android:layout_marginStart="4dp"/>
     </LinearLayout>
+    <dev.nguekwang.camera.ModeStrip
+        android:id="@+id/mode_strip"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp" />
     <LinearLayout
         android:gravity="center"
         android:orientation="horizontal"
