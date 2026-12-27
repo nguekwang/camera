@@ -54,13 +54,6 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent" />
 
-        <View
-            android:id="@+id/focus_ring"
-            android:layout_width="64dp"
-            android:layout_height="64dp"
-            android:background="@drawable/focus_ring"
-            android:visibility="invisible" />
-
         <TextView
             android:id="@+id/zoom_label"
             android:layout_width="wrap_content"
@@ -92,7 +85,6 @@
                 android:layout_width="56dp"
                 android:layout_height="52dp"
                 android:layout_gravity="start|center_vertical"
-                android:background="?android:attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/snaps">
                 <ImageView
                     android:layout_width="wrap_content"
@@ -125,10 +117,10 @@
             android:layout_weight="1">
             <ImageButton
                 android:id="@+id/screenshots_button"
+                android:background="@null"
                 android:layout_width="56dp"
                 android:layout_height="52dp"
                 android:layout_gravity="end|center_vertical"
-                android:background="?android:attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/screenshots"
                 android:src="@drawable/ic_screenshots" />
         </FrameLayout>

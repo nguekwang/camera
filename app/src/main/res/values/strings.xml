@@ -35,9 +35,7 @@
     <string name="pick">Pick</string>
     <string name="prev">Prev</string>
     <string name="record">Rec</string>
-    <string name="recording">Recording: %1$s</string>
     <string name="save_failed">Could not save: %1$s</string>
-    <string name="saved">Saved: %1$s</string>
     <string name="scanned_title">Scanned code</string>
     <string name="screenshots">Shots</string>
     <string name="screenshots_purged">Old screenshots deleted: %1$d</string>
@@ -46,7 +44,6 @@
     <string name="shutter">Shoot</string>
     <string name="snap_counter">%1$d / %2$d</string>
     <string name="snap_shutter">Snap</string>
-    <string name="snapped">Snap taken. It is deleted when the app is closed.</string>
     <string name="snaps">Snaps</string>
     <string name="snaps_count">Snaps (%1$d)</string>
     <string name="start">Start</string>
@@ -71,8 +68,6 @@
     <string name="audio_discard">Delete recording</string>
     <string name="audio_discard_title">Delete this recording?</string>
     <string name="audio_discard_message">%1$s is stopped and deleted.</string>
-    <string name="audio_discarded">Deleted: %1$s</string>
     <string name="toggle_snap">Snap: deleted when the app is closed. Tap to save instead.</string>
     <string name="toggle_save">Save to the folder. Tap to snap instead.</string>
-    <string name="snap_recorded">Snap recorded. It is deleted when the app is closed.</string>
 </resources>
