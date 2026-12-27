@@ -24,7 +24,6 @@
     <string name="folder_lost">The event folder is no longer available. Choose the folder again.</string>
     <string name="locked">Unlock the phone to do this.</string>
     <string name="mode_photo">Photo</string>
-    <string name="mode_snap">Snap</string>
     <string name="mode_video">Video</string>
     <string name="need_event">Start an event first.</string>
     <string name="next">Next</string>
@@ -73,4 +72,7 @@
     <string name="audio_discard_title">Delete this recording?</string>
     <string name="audio_discard_message">%1$s is stopped and deleted.</string>
     <string name="audio_discarded">Deleted: %1$s</string>
+    <string name="toggle_snap">Snap: deleted when the app is closed. Tap to save instead.</string>
+    <string name="toggle_save">Save to the folder. Tap to snap instead.</string>
+    <string name="snap_recorded">Snap recorded. It is deleted when the app is closed.</string>
 </resources>

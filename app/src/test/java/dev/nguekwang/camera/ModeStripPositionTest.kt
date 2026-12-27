@@ -28,7 +28,7 @@ class ModeStripPositionTest {
             activity.findViewById<View>(id).visibility = if (visible) View.VISIBLE else View.GONE
         }
         show(R.id.preview_frame, !audio)
-        show(R.id.tools_row, !audio)
+        show(R.id.toggle_row, true)
         show(R.id.shutter_row, !audio)
         show(R.id.audio_panel, audio)
         show(R.id.audio_controls, audio)

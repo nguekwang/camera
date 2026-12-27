@@ -40,4 +40,10 @@ object FileNaming {
 
     fun snapName(now: LocalDateTime = LocalDateTime.now()): String =
         "SNAP_${stamp.format(now)}.jpg"
+
+    fun snapVideoName(now: LocalDateTime = LocalDateTime.now()): String =
+        "SNAP_${stamp.format(now)}.mp4"
+
+    fun snapAudioName(now: LocalDateTime = LocalDateTime.now()): String =
+        "SNAP_${stamp.format(now)}.m4a"
 }

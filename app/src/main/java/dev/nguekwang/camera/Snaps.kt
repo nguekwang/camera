@@ -6,13 +6,19 @@ import android.content.Intent
 import android.os.IBinder
 import java.io.File
 
-/** Snaps live in app-private storage and are deleted when the app is closed. */
+/** Snaps (photos, videos and audio) live in app-private storage and are deleted when the app is closed. */
 object Snaps {
+    private val kinds = setOf("jpg", "mp4", "m4a")
+
     fun dir(context: Context): File = File(context.filesDir, "snaps").apply { mkdirs() }
 
     fun list(context: Context): List<File> =
-        dir(context).listFiles { f -> f.isFile && f.name.endsWith(".jpg") }
+        dir(context).listFiles { f -> f.isFile && f.extension in kinds }
             ?.sortedBy { it.name } ?: emptyList()
+
+    fun isPhoto(file: File) = file.extension == "jpg"
+
+    fun isAudio(file: File) = file.extension == "m4a"
 
     fun clear(context: Context) {
         dir(context).listFiles()?.forEach { it.delete() }

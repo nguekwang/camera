@@ -4,15 +4,21 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.os.Bundle
+import android.view.View
 import android.widget.Button
 import android.widget.ImageView
+import android.widget.MediaController
 import android.widget.TextView
+import android.widget.VideoView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.exifinterface.media.ExifInterface
 import java.io.File
 
+/** Shows the snaps one by one: photos as pictures, videos and audio with play controls. */
 class SnapViewerActivity : AppCompatActivity() {
     private lateinit var image: ImageView
+    private lateinit var video: VideoView
+    private lateinit var controls: MediaController
     private lateinit var counter: TextView
     private var snaps: List<File> = emptyList()
     private var index = 0
@@ -21,7 +27,13 @@ class SnapViewerActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_snaps)
         image = findViewById(R.id.snap_image)
+        video = findViewById(R.id.snap_video)
         counter = findViewById(R.id.snap_counter)
+        val frame = findViewById<View>(R.id.snap_frame)
+        controls = MediaController(this).apply { setAnchorView(frame) }
+        video.setMediaController(controls)
+        // An audio snap covers the video view with its mark: a tap there brings up the controls too.
+        image.setOnClickListener { if (video.visibility == View.VISIBLE) controls.show() }
         findViewById<Button>(R.id.snap_prev).setOnClickListener { go(index - 1) }
         findViewById<Button>(R.id.snap_next).setOnClickListener { go(index + 1) }
         findViewById<Button>(R.id.snap_delete).setOnClickListener { deleteCurrent() }
@@ -30,19 +42,48 @@ class SnapViewerActivity : AppCompatActivity() {
         go(snaps.lastIndex)
     }
 
+    override fun onPause() {
+        super.onPause()
+        video.pause()
+    }
+
     private fun go(next: Int) {
+        video.stopPlayback()
+        video.visibility = View.GONE
+        controls.hide()
         if (snaps.isEmpty()) {
             image.setImageDrawable(null)
             counter.setText(R.string.no_snaps)
             return
         }
         index = next.coerceIn(0, snaps.lastIndex)
-        image.setImageBitmap(load(snaps[index]))
+        val file = snaps[index]
+        when {
+            Snaps.isPhoto(file) -> {
+                image.scaleType = ImageView.ScaleType.FIT_CENTER
+                image.setImageBitmap(load(file))
+            }
+            else -> {
+                if (Snaps.isAudio(file)) {
+                    image.scaleType = ImageView.ScaleType.CENTER
+                    image.setImageResource(R.drawable.ic_snap_audio)
+                } else {
+                    image.setImageDrawable(null)
+                }
+                image.visibility = if (Snaps.isAudio(file)) View.VISIBLE else View.GONE
+                video.visibility = View.VISIBLE
+                video.setVideoPath(file.path)
+                video.setOnPreparedListener { controls.show(0) }
+                video.start()
+            }
+        }
+        if (Snaps.isPhoto(file)) image.visibility = View.VISIBLE
         counter.text = getString(R.string.snap_counter, index + 1, snaps.size)
     }
 
     private fun deleteCurrent() {
         if (snaps.isEmpty()) return
+        video.stopPlayback()
         snaps[index].delete()
         snaps = Snaps.list(this)
         go(index)
