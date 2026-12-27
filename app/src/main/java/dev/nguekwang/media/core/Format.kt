@@ -26,5 +26,6 @@ object Format {
         return if (h > 0) String.format(Locale.US, "%d:%02d:%02d", h, m, s) else String.format(Locale.US, "%d:%02d", m, s)
     }
 
-    fun date(ms: Long): String = SimpleDateFormat("yyyy/MM/dd HH:mm", Locale.JAPAN).format(Date(ms))
+    /** Every date and time in the app: YYYY/MM/DD HH:MM:SS, 24-hour. */
+    fun date(ms: Long): String = SimpleDateFormat("yyyy/MM/dd HH:mm:ss", Locale.US).format(Date(ms))
 }

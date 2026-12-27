@@ -68,14 +68,14 @@ import dev.nguekwang.media.ui.common.Thumbnail
 private data class Category(val label: String, val icon: ImageVector, val route: String)
 
 private val categories = listOf(
-    Category("動画", Icons.Filled.Videocam, "videos"),
-    Category("音楽", Icons.Filled.MusicNote, "music"),
-    Category("写真", Icons.Filled.Image, "photos"),
-    Category("フォルダ", Icons.Filled.Folder, "browse?path="),
-    Category("お気に入り", Icons.Filled.Star, "list/favorites"),
-    Category("最近再生", Icons.Filled.History, "list/recent"),
-    Category("最近追加", Icons.Filled.Update, "list/added"),
-    Category("ダウンロード", Icons.Filled.Download, "downloads"),
+    Category("Videos", Icons.Filled.Videocam, "videos"),
+    Category("Music", Icons.Filled.MusicNote, "music"),
+    Category("Photos", Icons.Filled.Image, "photos"),
+    Category("Folder", Icons.Filled.Folder, "browse?path="),
+    Category("Favorites", Icons.Filled.Star, "list/favorites"),
+    Category("Recently played", Icons.Filled.History, "list/recent"),
+    Category("Recently added", Icons.Filled.Update, "list/added"),
+    Category("Downloads", Icons.Filled.Download, "downloads"),
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -101,9 +101,9 @@ fun HomeScreen(a: Actions) {
         TopAppBar(
             title = {},
             actions = {
-                IconButton(onClick = { a.syncNow() }) { Icon(Icons.Filled.Refresh, "B2の一覧を更新") }
-                IconButton(onClick = { a.nav.navigate("search") }) { Icon(Icons.Filled.Search, "検索") }
-                IconButton(onClick = { a.nav.navigate("settings") }) { Icon(Icons.Filled.Settings, "設定") }
+                IconButton(onClick = { a.syncNow() }) { Icon(Icons.Filled.Refresh, "Refresh B2 list") }
+                IconButton(onClick = { a.nav.navigate("search") }) { Icon(Icons.Filled.Search, "Search") }
+                IconButton(onClick = { a.nav.navigate("settings") }) { Icon(Icons.Filled.Settings, "Settings") }
             },
         )
         if (settings.apiBaseUrl.isBlank()) {

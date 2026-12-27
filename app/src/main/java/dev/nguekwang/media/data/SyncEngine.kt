@@ -94,7 +94,7 @@ class SyncEngine(
                 modified = dto.uploaded,
                 sha1 = dto.sha1,
                 syncGen = gen,
-                albumKey = MediaTypes.nameOf(parent).ifEmpty { "(ルート)" },
+                albumKey = MediaTypes.nameOf(parent).ifEmpty { "(root)" },
                 artistKey = "",
             )
         }

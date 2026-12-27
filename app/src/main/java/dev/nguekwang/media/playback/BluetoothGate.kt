@@ -14,8 +14,8 @@ object PlaybackRules {
     fun mustPause(route: OutputRoute, bluetoothRequired: Boolean, playWhenReady: Boolean): Boolean =
         playWhenReady && bluetoothRequired && route != OutputRoute.BLUETOOTH
 
-    const val BLOCKED_MESSAGE = "Bluetoothイヤホンに接続されていないため再生できません"
-    const val PAUSED_MESSAGE = "Bluetoothの出力が切れたため一時停止しました"
+    const val BLOCKED_MESSAGE = "Cannot play: no Bluetooth earphones connected"
+    const val PAUSED_MESSAGE = "Paused: Bluetooth output disconnected"
 }
 
 /**

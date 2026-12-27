@@ -104,11 +104,11 @@ fun MiniPlayer(now: NowPlaying, player: PlayerConnection, onOpen: () -> Unit) {
                     Text(now.error ?: now.artist, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall,
                         color = if (now.error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                IconButton(onClick = { controller?.seekToPreviousMediaItem() }, enabled = now.hasPrevious) { Icon(Icons.Filled.SkipPrevious, "前の曲") }
+                IconButton(onClick = { controller?.seekToPreviousMediaItem() }, enabled = now.hasPrevious) { Icon(Icons.Filled.SkipPrevious, "Previous") }
                 IconButton(onClick = { player.togglePlay() }) {
-                    Icon(if (now.playWhenReady) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (now.playWhenReady) "一時停止" else "再生")
+                    Icon(if (now.playWhenReady) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (now.playWhenReady) "Pause" else "Play")
                 }
-                IconButton(onClick = { controller?.seekToNextMediaItem() }, enabled = now.hasNext) { Icon(Icons.Filled.SkipNext, "次の曲") }
+                IconButton(onClick = { controller?.seekToNextMediaItem() }, enabled = now.hasNext) { Icon(Icons.Filled.SkipNext, "Next") }
             }
         }
     }
@@ -142,7 +142,7 @@ fun NowPlayingScreen(a: Actions) {
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
             title = { Icon(Icons.Filled.GraphicEq, null) },
-            navigationIcon = { IconButton(onClick = { a.nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "戻る") } },
+            navigationIcon = { IconButton(onClick = { a.nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
         )
         if (now.mediaId == null) {
             EmptyState(Icons.Filled.MusicOff)
@@ -164,7 +164,7 @@ fun NowPlayingScreen(a: Actions) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 IconButton(onClick = { now.mediaId?.let { id -> a.run { a.c.repository.setFavorite(id, !fav) } } }) {
-                    Icon(if (fav) Icons.Filled.Star else Icons.Filled.StarBorder, "お気に入り")
+                    Icon(if (fav) Icons.Filled.Star else Icons.Filled.StarBorder, "Favorites")
                 }
             }
             Spacer(Modifier.height(8.dp))
@@ -184,13 +184,13 @@ fun NowPlayingScreen(a: Actions) {
             }
             Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { controller?.shuffleModeEnabled = !now.shuffle }) {
-                    Icon(Icons.Filled.Shuffle, "シャッフル", tint = if (now.shuffle) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(Icons.Filled.Shuffle, "Shuffle", tint = if (now.shuffle) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                IconButton(onClick = { controller?.seekToPrevious() }) { Icon(Icons.Filled.SkipPrevious, "前の曲", modifier = Modifier.size(36.dp)) }
+                IconButton(onClick = { controller?.seekToPrevious() }) { Icon(Icons.Filled.SkipPrevious, "Previous", modifier = Modifier.size(36.dp)) }
                 FilledIconButton(onClick = { a.player.togglePlay() }, modifier = Modifier.size(68.dp), colors = IconButtonDefaults.filledIconButtonColors()) {
-                    Icon(if (now.playWhenReady) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (now.playWhenReady) "一時停止" else "再生", modifier = Modifier.size(40.dp))
+                    Icon(if (now.playWhenReady) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (now.playWhenReady) "Pause" else "Play", modifier = Modifier.size(40.dp))
                 }
-                IconButton(onClick = { controller?.seekToNext() }, enabled = now.hasNext) { Icon(Icons.Filled.SkipNext, "次の曲", modifier = Modifier.size(36.dp)) }
+                IconButton(onClick = { controller?.seekToNext() }, enabled = now.hasNext) { Icon(Icons.Filled.SkipNext, "Next", modifier = Modifier.size(36.dp)) }
                 IconButton(onClick = {
                     controller?.repeatMode = when (now.repeatMode) {
                         Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
@@ -199,7 +199,7 @@ fun NowPlayingScreen(a: Actions) {
                     }
                 }) {
                     Icon(
-                        if (now.repeatMode == Player.REPEAT_MODE_ONE) Icons.Filled.RepeatOne else Icons.Filled.Repeat, "リピート",
+                        if (now.repeatMode == Player.REPEAT_MODE_ONE) Icons.Filled.RepeatOne else Icons.Filled.Repeat, "Repeat",
                         tint = if (now.repeatMode != Player.REPEAT_MODE_OFF) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -210,7 +210,7 @@ fun NowPlayingScreen(a: Actions) {
                     Spacer(Modifier.width(8.dp))
                     Text(err, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
                 }
-                OutlinedButton(onClick = { a.player.retry() }) { Icon(Icons.Filled.Refresh, "再試行") }
+                OutlinedButton(onClick = { a.player.retry() }) { Icon(Icons.Filled.Refresh, "Retry") }
             }
             Spacer(Modifier.height(8.dp))
             val bt = output.route == OutputRoute.BLUETOOTH
@@ -223,7 +223,7 @@ fun NowPlayingScreen(a: Actions) {
                 }
                 if (settings.bluetoothRequired && !bt) {
                     Spacer(Modifier.width(10.dp))
-                    Icon(Icons.Filled.BluetoothDisabled, "Bluetoothイヤホンをつなぐと再生できます", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Filled.BluetoothDisabled, "Connect Bluetooth earphones to play", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
                 }
             }
         }

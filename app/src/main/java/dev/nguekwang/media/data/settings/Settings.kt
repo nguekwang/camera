@@ -14,11 +14,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
-enum class ThemeMode { DARK, LIGHT, SYSTEM }
-
 data class AppSettings(
     val apiBaseUrl: String = "",
-    val theme: ThemeMode = ThemeMode.DARK,
     val mediaCacheMb: Int = 2048,
     val imageCacheMb: Int = 512,
     val autoSync: Boolean = true,
@@ -38,7 +35,6 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(na
 class SettingsRepository(private val context: Context) {
     private object K {
         val API = stringPreferencesKey("api_base_url")
-        val THEME = stringPreferencesKey("theme")
         val MEDIA_CACHE = intPreferencesKey("media_cache_mb")
         val IMAGE_CACHE = intPreferencesKey("image_cache_mb")
         val AUTO_SYNC = booleanPreferencesKey("auto_sync")
@@ -55,7 +51,6 @@ class SettingsRepository(private val context: Context) {
     val flow: Flow<AppSettings> = context.dataStore.data.map { p ->
         AppSettings(
             apiBaseUrl = p[K.API] ?: "",
-            theme = p[K.THEME]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.DARK,
             mediaCacheMb = p[K.MEDIA_CACHE] ?: 2048,
             imageCacheMb = p[K.IMAGE_CACHE] ?: 512,
             autoSync = p[K.AUTO_SYNC] ?: true,
@@ -73,7 +68,6 @@ class SettingsRepository(private val context: Context) {
     suspend fun current(): AppSettings = flow.first()
 
     suspend fun setApiBaseUrl(v: String) = context.dataStore.edit { it[K.API] = v.trim().trimEnd('/') }
-    suspend fun setTheme(v: ThemeMode) = context.dataStore.edit { it[K.THEME] = v.name }
     suspend fun setMediaCacheMb(v: Int) = context.dataStore.edit { it[K.MEDIA_CACHE] = v }
     suspend fun setImageCacheMb(v: Int) = context.dataStore.edit { it[K.IMAGE_CACHE] = v }
     suspend fun setAutoSync(v: Boolean) = context.dataStore.edit { it[K.AUTO_SYNC] = v }

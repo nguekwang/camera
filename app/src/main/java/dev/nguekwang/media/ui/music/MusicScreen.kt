@@ -93,12 +93,12 @@ fun MusicScreen(a: Actions) {
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
             title = {},
-            actions = { IconButton(onClick = { a.nav.navigate("search") }) { Icon(Icons.Filled.Search, "検索") } },
+            actions = { IconButton(onClick = { a.nav.navigate("search") }) { Icon(Icons.Filled.Search, "Search") } },
         )
         PrimaryTabRow(selectedTabIndex = tab) {
             listOf(
-                Icons.Filled.MusicNote to "曲", Icons.Filled.Album to "アルバム",
-                Icons.Filled.Person to "アーティスト", Icons.AutoMirrored.Filled.QueueMusic to "プレイリスト",
+                Icons.Filled.MusicNote to "Tracks", Icons.Filled.Album to "Albums",
+                Icons.Filled.Person to "Artists", Icons.AutoMirrored.Filled.QueueMusic to "Playlists",
             ).forEachIndexed { i, (icon, label) ->
                 Tab(selected = tab == i, onClick = { tab = i }, icon = { Icon(icon, label) })
             }
@@ -132,13 +132,13 @@ private fun SongsTab(a: Actions) {
     val now by a.player.state.collectAsState()
     Row(Modifier.fillMaxWidth().padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("${items.itemCount}", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-        IconButton(onClick = { a.playMusic(query, 0) }) { Icon(Icons.Filled.PlayArrow, "すべて再生") }
+        IconButton(onClick = { a.playMusic(query, 0) }) { Icon(Icons.Filled.PlayArrow, "Play all") }
         IconButton(onClick = {
             a.run {
                 val list = a.c.repository.list(query.copy(limit = 1000))
                 a.playTracks(list, 0, shuffle = true)
             }
-        }) { Icon(Icons.Filled.Shuffle, "シャッフル") }
+        }) { Icon(Icons.Filled.Shuffle, "Shuffle") }
         SortMenu(sort) { sort = it }
     }
     if (items.itemCount == 0) {
@@ -196,9 +196,9 @@ private fun ArtistsTab(a: Actions) {
                 headlineContent = { Text(ar.artistKey.ifEmpty { "?" }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 supportingContent = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.Album, "アルバム", Modifier.size(14.dp))
+                        Icon(Icons.Filled.Album, "Albums", Modifier.size(14.dp))
                         Text(" ${ar.albums}   ")
-                        Icon(Icons.Filled.MusicNote, "曲", Modifier.size(14.dp))
+                        Icon(Icons.Filled.MusicNote, "Tracks", Modifier.size(14.dp))
                         Text(" ${ar.count}")
                     }
                 },
@@ -217,7 +217,7 @@ private fun PlaylistsTab(a: Actions) {
         item {
             ListItem(
                 modifier = Modifier.clickable { creating = true },
-                leadingContent = { Icon(Icons.AutoMirrored.Filled.PlaylistAdd, "新しいプレイリスト") },
+                leadingContent = { Icon(Icons.AutoMirrored.Filled.PlaylistAdd, "New playlist") },
                 headlineContent = { Icon(Icons.Filled.Add, null) },
             )
         }
@@ -228,7 +228,7 @@ private fun PlaylistsTab(a: Actions) {
                 leadingContent = { Icon(Icons.AutoMirrored.Filled.QueueMusic, null) },
                 headlineContent = { Text(p.name) },
                 supportingContent = { Text("${p.count}") },
-                trailingContent = { IconButton(onClick = { deleting = p.id }) { Icon(Icons.Filled.Delete, "削除") } },
+                trailingContent = { IconButton(onClick = { deleting = p.id }) { Icon(Icons.Filled.Delete, "Delete") } },
             )
         }
     }

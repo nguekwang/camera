@@ -56,7 +56,7 @@ fun VideoListScreen(a: Actions) {
         TopAppBar(
             title = {},
             actions = {
-                IconButton(onClick = { a.nav.navigate("search") }) { Icon(Icons.Filled.Search, "検索") }
+                IconButton(onClick = { a.nav.navigate("search") }) { Icon(Icons.Filled.Search, "Search") }
                 SortMenu(sort) { sort = it }
             },
         )

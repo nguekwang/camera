@@ -60,13 +60,13 @@ fun TrackListScreen(a: Actions, type: String, key: String) {
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
             title = { Text(title) },
-            navigationIcon = { IconButton(onClick = { a.nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "戻る") } },
+            navigationIcon = { IconButton(onClick = { a.nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
         )
         val list = tracks ?: return@Column
         if (list.isEmpty()) return@Column EmptyState(Icons.Filled.MusicOff)
         Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-            Button(onClick = { a.playTracks(list, 0) }) { Icon(Icons.Filled.PlayArrow, "すべて再生") }
-            OutlinedButton(onClick = { a.playTracks(list, 0, shuffle = true) }, modifier = Modifier.padding(start = 8.dp)) { Icon(Icons.Filled.Shuffle, "シャッフル") }
+            Button(onClick = { a.playTracks(list, 0) }) { Icon(Icons.Filled.PlayArrow, "Play all") }
+            OutlinedButton(onClick = { a.playTracks(list, 0, shuffle = true) }, modifier = Modifier.padding(start = 8.dp)) { Icon(Icons.Filled.Shuffle, "Shuffle") }
         }
         LazyColumn {
             items(list.size) { i ->
@@ -79,7 +79,7 @@ fun TrackListScreen(a: Actions, type: String, key: String) {
                     subtitle = listOfNotNull(f.trackNo?.let { "$it." }, f.artist, f.durationMs?.let { Format.duration(it) }).joinToString("  "),
                     trailing = if (type == "playlist") ({
                         IconButton(onClick = { a.run { a.c.repository.removeFromPlaylist(key.toLong(), f.path); reload++ } }) {
-                            Icon(Icons.Filled.Remove, "プレイリストから外す")
+                            Icon(Icons.Filled.Remove, "Remove from playlist")
                         }
                     }) else null,
                 )

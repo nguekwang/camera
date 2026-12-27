@@ -19,11 +19,11 @@ import kotlinx.coroutines.flow.asStateFlow
 /** Where media audio is going right now. */
 enum class OutputRoute(val label: String) {
     BLUETOOTH("Bluetooth"),
-    SPEAKER("本体スピーカー"),
-    WIRED("有線・USB"),
-    OTHER("その他の出力"),
+    SPEAKER("Phone speaker"),
+    WIRED("Wired or USB"),
+    OTHER("Other output"),
     /** Could not be decided; treated like "not Bluetooth" (safe side). */
-    UNKNOWN("不明"),
+    UNKNOWN("Unknown"),
 }
 
 data class OutputState(val route: OutputRoute, val deviceName: String? = null)

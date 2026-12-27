@@ -113,14 +113,14 @@ fun FilesScreen(a: Actions) {
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
             title = {},
-            actions = { IconButton(onClick = { a.nav.navigate("search") }) { Icon(Icons.Filled.Search, "検索") } },
+            actions = { IconButton(onClick = { a.nav.navigate("search") }) { Icon(Icons.Filled.Search, "Search") } },
         )
         LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
             item {
                 Card(Modifier.fillMaxWidth().padding(16.dp), shape = RoundedCornerShape(16.dp)) {
                     Column(Modifier.padding(16.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.Cloud, "B2の使用量", tint = MaterialTheme.colorScheme.primary)
+                            Icon(Icons.Filled.Cloud, "B2 usage", tint = MaterialTheme.colorScheme.primary)
                             Spacer(Modifier.width(10.dp))
                             Text("${Format.size(total)}  ${usage.sumOf { it.count }}", style = MaterialTheme.typography.headlineSmall)
                         }
@@ -147,11 +147,11 @@ fun FilesScreen(a: Actions) {
                         Spacer(Modifier.height(8.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             val tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            Icon(Icons.Filled.PhoneAndroid, "この端末", tint = tint, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Filled.PhoneAndroid, "This device", tint = tint, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(8.dp))
-                            Icon(Icons.Filled.Download, "ダウンロード", tint = tint, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Filled.Download, "Downloads", tint = tint, modifier = Modifier.size(16.dp))
                             Text(" ${Format.size(dlBytes)}   ", style = MaterialTheme.typography.bodySmall, color = tint)
-                            Icon(Icons.Filled.Cached, "再生キャッシュ", tint = tint, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Filled.Cached, "Playback cache", tint = tint, modifier = Modifier.size(16.dp))
                             Text(" ${Format.size(cacheBytes)}", style = MaterialTheme.typography.bodySmall, color = tint)
                         }
                     }
@@ -159,35 +159,35 @@ fun FilesScreen(a: Actions) {
             }
             item { SectionHeader(Icons.Filled.CleaningServices) }
             item {
-                CleanCard(Icons.Filled.ContentCopy, "重複ファイル",
+                CleanCard(Icons.Filled.ContentCopy, "Duplicate files",
                     if (dups.isEmpty()) "0" else "${dups.size}  \u2212${Format.size(dupBytes)}",
                     enabled = dups.isNotEmpty()) { a.nav.navigate("cleanup/dup") }
             }
             item {
-                CleanCard(Icons.Filled.SdStorage, "大きいファイル",
+                CleanCard(Icons.Filled.SdStorage, "Large files",
                     large.firstOrNull()?.let { "${it.name}  ${Format.size(it.size)}" } ?: "0",
                     enabled = large.isNotEmpty()) { a.nav.navigate("cleanup/large") }
             }
             item {
-                CleanCard(Icons.Filled.DownloadDone, "ダウンロード済み", Format.size(dlBytes)) { a.nav.navigate("downloads") }
+                CleanCard(Icons.Filled.DownloadDone, "Downloaded", Format.size(dlBytes)) { a.nav.navigate("downloads") }
             }
             item {
-                CleanCard(Icons.Filled.Cached, "キャッシュ", Format.size(cacheBytes)) { a.nav.navigate("settings") }
+                CleanCard(Icons.Filled.Cached, "Cache", Format.size(cacheBytes)) { a.nav.navigate("settings") }
             }
             item { SectionHeader(Icons.Filled.Category) }
             item {
                 Row(Modifier.padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    KindTile(Icons.Filled.Videocam, "動画", Modifier.weight(1f)) { a.nav.navigate("videos") }
-                    KindTile(Icons.Filled.MusicNote, "音楽", Modifier.weight(1f)) { a.nav.navigate("music") }
-                    KindTile(Icons.Filled.Image, "写真", Modifier.weight(1f)) { a.nav.navigate("photos") }
-                    KindTile(Icons.AutoMirrored.Filled.InsertDriveFile, "その他", Modifier.weight(1f)) { a.nav.navigate("list/other") }
+                    KindTile(Icons.Filled.Videocam, "Videos", Modifier.weight(1f)) { a.nav.navigate("videos") }
+                    KindTile(Icons.Filled.MusicNote, "Music", Modifier.weight(1f)) { a.nav.navigate("music") }
+                    KindTile(Icons.Filled.Image, "Photos", Modifier.weight(1f)) { a.nav.navigate("photos") }
+                    KindTile(Icons.AutoMirrored.Filled.InsertDriveFile, "Other", Modifier.weight(1f)) { a.nav.navigate("list/other") }
                 }
             }
             item { SectionHeader(Icons.Filled.Folder) }
             item {
                 ListItem(
                     modifier = Modifier.clickable { a.nav.navigate("browse?path=") },
-                    leadingContent = { Icon(Icons.Filled.Folder, "B2のフォルダを見る") },
+                    leadingContent = { Icon(Icons.Filled.Folder, "Browse B2 folders") },
                     headlineContent = { Text("/") },
                 )
             }
@@ -248,14 +248,14 @@ fun BrowseScreen(a: Actions, path: String) {
                 },
                 navigationIcon = {
                     IconButton(onClick = { if (selected.isNotEmpty()) selected = emptySet() else a.nav.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "戻る")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back")
                     }
                 },
                 actions = {
                     if (selected.isNotEmpty()) {
-                        IconButton(onClick = { menu = selected.toList() }) { Icon(Icons.Filled.MoreVert, "操作") }
+                        IconButton(onClick = { menu = selected.toList() }) { Icon(Icons.Filled.MoreVert, "Actions") }
                     } else {
-                        IconButton(onClick = { newFolder = true }) { Icon(Icons.Filled.CreateNewFolder, "新しいフォルダ") }
+                        IconButton(onClick = { newFolder = true }) { Icon(Icons.Filled.CreateNewFolder, "New folder") }
                         SortMenu(sort) { sort = it }
                     }
                 },
@@ -289,7 +289,7 @@ fun BrowseScreen(a: Actions, path: String) {
         if (selected.isEmpty()) FloatingActionButton(
             onClick = { picker.launch(arrayOf("*/*")) },
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
-        ) { Icon(Icons.Filled.Upload, "アップロード") }
+        ) { Icon(Icons.Filled.Upload, "Upload") }
     }
     menu?.let { FileActionsSheet(a, it, onDismiss = { menu = null }, onChanged = { selected = emptySet() }) }
     if (newFolder) NameDialog(Icons.Filled.CreateNewFolder, "", onDismiss = { newFolder = false }) { name ->
@@ -314,13 +314,13 @@ fun CleanupScreen(a: Actions, mode: String) {
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
             title = { Icon(if (mode == "dup") Icons.Filled.ContentCopy else Icons.Filled.SdStorage, null) },
-            navigationIcon = { IconButton(onClick = { a.nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "戻る") } },
+            navigationIcon = { IconButton(onClick = { a.nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
             actions = {
                 if (mode == "dup" && dupFiles.isNotEmpty()) TextButton(onClick = {
                     // Keep the oldest copy of each group, select the rest.
                     selected = dupFiles.flatMap { g -> g.drop(1).map { it.path } }.toSet()
-                }) { Icon(Icons.Filled.Rule, "古い1件を残して選択") }
-                if (selected.isNotEmpty()) IconButton(onClick = { confirm = true }) { Icon(Icons.Filled.Delete, "選択したファイルを削除") }
+                }) { Icon(Icons.Filled.Rule, "Select all but the oldest") }
+                if (selected.isNotEmpty()) IconButton(onClick = { confirm = true }) { Icon(Icons.Filled.Delete, "Delete selected files") }
             },
         )
         val toggle = { p: String -> selected = if (p in selected) selected - p else selected + p }
@@ -347,7 +347,7 @@ fun CleanupScreen(a: Actions, mode: String) {
         onDismissRequest = { confirm = false },
         title = { DialogTitle(Icons.Filled.CloudOff, "${selected.size}") },
         // Kept as text: deleting from B2 cannot be undone.
-        text = { Text("元に戻せません") },
+        text = { Text("This cannot be undone") },
         confirmButton = {
             OkButton(danger = true, onClick = {
                 confirm = false
@@ -373,7 +373,7 @@ fun DownloadsScreen(a: Actions) {
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
             title = { Icon(Icons.Filled.DownloadDone, null) },
-            navigationIcon = { IconButton(onClick = { a.nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "戻る") } },
+            navigationIcon = { IconButton(onClick = { a.nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
         )
         if (downloads.isEmpty()) return@Column EmptyState(Icons.Filled.Download)
         LazyColumn {
@@ -388,11 +388,11 @@ fun DownloadsScreen(a: Actions) {
                         Column {
                             when (d.status) {
                                 DownloadStatus.DONE -> Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Filled.Check, "完了", modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Filled.Check, "Done", modifier = Modifier.size(16.dp))
                                     Text("  ${Format.size(File(d.localPath).length())}")
                                 }
                                 DownloadStatus.FAILED -> Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Filled.Warning, "失敗", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Filled.Warning, "Failed", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(16.dp))
                                     Text("  ${d.error ?: ""}", color = MaterialTheme.colorScheme.error)
                                 }
                                 else -> {
@@ -404,11 +404,11 @@ fun DownloadsScreen(a: Actions) {
                     },
                     trailingContent = {
                         Row {
-                            if (d.status == DownloadStatus.FAILED) IconButton(onClick = { WorkScheduler.download(context, d.path) }) { Icon(Icons.Filled.Refresh, "再試行") }
+                            if (d.status == DownloadStatus.FAILED) IconButton(onClick = { WorkScheduler.download(context, d.path) }) { Icon(Icons.Filled.Refresh, "Retry") }
                             IconButton(onClick = {
                                 WorkScheduler.cancelDownload(context, d.path)
                                 a.run { a.c.repository.deleteDownload(d.path) }
-                            }) { Icon(Icons.Filled.Delete, "端末から削除") }
+                            }) { Icon(Icons.Filled.Delete, "Delete from device") }
                         }
                     },
                 )
@@ -435,8 +435,8 @@ fun ListScreen(a: Actions, source: String) {
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
             title = { Icon(title, null) },
-            navigationIcon = { IconButton(onClick = { a.nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "戻る") } },
-            actions = { if (source == "recent") IconButton(onClick = { clearHistory = true }) { Icon(Icons.Filled.DeleteSweep, "履歴を消す") } },
+            navigationIcon = { IconButton(onClick = { a.nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+            actions = { if (source == "recent") IconButton(onClick = { clearHistory = true }) { Icon(Icons.Filled.DeleteSweep, "Clear history") } },
         )
         if (items.itemCount == 0) return@Column EmptyState()
         LazyColumn {

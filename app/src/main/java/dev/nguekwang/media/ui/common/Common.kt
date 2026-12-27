@@ -105,8 +105,8 @@ fun FileRow(
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        if (favorite) Icon(Icons.Filled.Star, "お気に入り", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-        if (downloaded) Icon(Icons.Filled.DownloadDone, "ダウンロード済み", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 4.dp).size(18.dp))
+        if (favorite) Icon(Icons.Filled.Star, "Favorites", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+        if (downloaded) Icon(Icons.Filled.DownloadDone, "Downloaded", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 4.dp).size(18.dp))
         trailing?.invoke()
     }
 }
@@ -149,7 +149,7 @@ fun ErrorBanner(message: String, onRetry: (() -> Unit)? = null) {
         Icon(Icons.Filled.Warning, null, tint = MaterialTheme.colorScheme.onErrorContainer)
         Spacer(Modifier.width(10.dp))
         Text(message, color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        if (onRetry != null) OutlinedButton(onClick = onRetry) { Icon(Icons.Filled.Refresh, "再試行") }
+        if (onRetry != null) OutlinedButton(onClick = onRetry) { Icon(Icons.Filled.Refresh, "Retry") }
     }
 }
 
@@ -163,7 +163,7 @@ fun OkButton(onClick: () -> Unit, enabled: Boolean = true, danger: Boolean = fal
 
 @Composable
 fun CancelButton(onClick: () -> Unit) {
-    androidx.compose.material3.TextButton(onClick = onClick) { Icon(Icons.Filled.Close, "キャンセル") }
+    androidx.compose.material3.TextButton(onClick = onClick) { Icon(Icons.Filled.Close, "Cancel") }
 }
 
 /** A dialog title: an icon, then an optional name or number. */

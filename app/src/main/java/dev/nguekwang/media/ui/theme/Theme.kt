@@ -1,12 +1,9 @@
 package dev.nguekwang.media.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import dev.nguekwang.media.data.settings.ThemeMode
 
 private val Dark = darkColorScheme(
     primary = Color(0xFF9CC3FF),
@@ -27,22 +24,8 @@ private val Dark = darkColorScheme(
     error = Color(0xFFFFB4AB),
 )
 
-private val Light = lightColorScheme(
-    primary = Color(0xFF2E5C9A),
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFD6E3FF),
-    onPrimaryContainer = Color(0xFF001B3E),
-    background = Color(0xFFFAFAFC),
-    surface = Color(0xFFFAFAFC),
-    surfaceVariant = Color(0xFFE6E8EE),
-)
-
+/** Dark only: there is no light scheme and no setting to switch. */
 @Composable
-fun B2MediaTheme(mode: ThemeMode, content: @Composable () -> Unit) {
-    val dark = when (mode) {
-        ThemeMode.DARK -> true
-        ThemeMode.LIGHT -> false
-        ThemeMode.SYSTEM -> isSystemInDarkTheme()
-    }
-    MaterialTheme(colorScheme = if (dark) Dark else Light, content = content)
+fun B2MediaTheme(content: @Composable () -> Unit) {
+    MaterialTheme(colorScheme = Dark, content = content)
 }

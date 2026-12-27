@@ -2,6 +2,8 @@ package dev.nguekwang.media.ui.video
 
 import androidx.compose.material.icons.filled.*
 import android.content.pm.ActivityInfo
+import android.content.Context
+import dev.nguekwang.media.core.Fixed
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -46,7 +48,6 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
 import dev.nguekwang.media.App
 import dev.nguekwang.media.core.ErrorText
-import dev.nguekwang.media.data.settings.ThemeMode
 import dev.nguekwang.media.playback.MediaItems
 import dev.nguekwang.media.ui.theme.B2MediaTheme
 import kotlinx.coroutines.delay
@@ -60,6 +61,8 @@ import kotlinx.coroutines.launch
  */
 @UnstableApi
 class VideoPlayerActivity : ComponentActivity() {
+    override fun attachBaseContext(base: Context) = super.attachBaseContext(Fixed.wrap(base))
+
     private val c get() = (application as App).container
     private lateinit var player: ExoPlayer
     private var error by mutableStateOf<String?>(null)
@@ -105,7 +108,7 @@ class VideoPlayerActivity : ComponentActivity() {
 
         lifecycleScope.launch {
             try {
-                val file = c.repository.get(path) ?: throw IllegalStateException("ファイルが見つかりません。一覧を更新してください")
+                val file = c.repository.get(path) ?: throw IllegalStateException("File not found. Refresh the list")
                 val siblings = c.repository.siblings(file)
                 val at = siblings.indexOfFirst { it.path == path }.coerceAtLeast(0)
                 val from = (at - 200).coerceAtLeast(0)
@@ -129,7 +132,7 @@ class VideoPlayerActivity : ComponentActivity() {
         }
 
         setContent {
-            B2MediaTheme(ThemeMode.DARK) {
+            B2MediaTheme {
                 Box(Modifier.fillMaxSize().background(Color.Black)) {
                     AndroidView(
                         modifier = Modifier.fillMaxSize(),
@@ -153,7 +156,7 @@ class VideoPlayerActivity : ComponentActivity() {
                             Modifier.fillMaxWidth().background(Color(0x88000000)).statusBarsPadding().padding(4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            IconButton(onClick = { finish() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "戻る", tint = Color.White) }
+                            IconButton(onClick = { finish() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = Color.White) }
                             Text(title, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
                         }
                     }
@@ -169,7 +172,7 @@ class VideoPlayerActivity : ComponentActivity() {
                                 error = null
                                 player.prepare()
                                 player.play()
-                            }) { Icon(Icons.Filled.Refresh, "再試行") }
+                            }) { Icon(Icons.Filled.Refresh, "Retry") }
                         }
                     }
                 }

@@ -109,7 +109,7 @@ class LibraryRepository(private val context: Context, private val c: AppContaine
 
     suspend fun makeFolder(parent: String, name: String) {
         validateName(name)
-        if (name.contains('/')) throw UserError("フォルダ名に / は使えません")
+        if (name.contains('/')) throw UserError("A folder name cannot contain /")
         val path = parent + name + "/"
         c.api().folder(FolderReq(path))
         c.db.folders().upsert(listOf(Folder(path, parent, name, System.currentTimeMillis())))
@@ -125,7 +125,7 @@ class LibraryRepository(private val context: Context, private val c: AppContaine
     fun playlists() = c.db.playlists().playlists()
 
     suspend fun createPlaylist(name: String): Long =
-        c.db.playlists().create(Playlist(name = name.trim().ifEmpty { "新しいプレイリスト" }, createdAt = System.currentTimeMillis()))
+        c.db.playlists().create(Playlist(name = name.trim().ifEmpty { "New playlist" }, createdAt = System.currentTimeMillis()))
 
     suspend fun addToPlaylist(id: Long, paths: List<String>) {
         val start = c.db.playlists().nextPosition(id)
@@ -141,8 +141,8 @@ class LibraryRepository(private val context: Context, private val c: AppContaine
     fun countByKind(kind: MediaKind) = FileQuery(kinds = setOf(kind))
 
     private fun validateName(path: String) {
-        if (path.isBlank()) throw UserError("名前を入力してください")
-        if (path.split('/').any { it == "." || it == ".." }) throw UserError("その名前は使えません")
-        if (path.startsWith("/")) throw UserError("名前を / で始めることはできません")
+        if (path.isBlank()) throw UserError("Enter a name")
+        if (path.split('/').any { it == "." || it == ".." }) throw UserError("That name cannot be used")
+        if (path.startsWith("/")) throw UserError("A name cannot start with /")
     }
 }

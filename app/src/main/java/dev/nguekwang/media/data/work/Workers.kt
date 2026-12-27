@@ -114,7 +114,7 @@ object WorkScheduler {
 
     fun ensureChannel(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(TRANSFER_CHANNEL, "転送", NotificationManager.IMPORTANCE_LOW))
+        nm.createNotificationChannel(NotificationChannel(TRANSFER_CHANNEL, "Transfers", NotificationManager.IMPORTANCE_LOW))
     }
 
     const val TRANSFER_CHANNEL = "transfers"
@@ -280,7 +280,7 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
                     }
                 }
             }
-            if (!part.renameTo(target)) throw java.io.IOException("ファイルを保存できませんでした")
+            if (!part.renameTo(target)) throw java.io.IOException("Could not save the file")
             dao.update(path, DownloadStatus.DONE, target.length(), target.length(), null)
             Result.success()
         } catch (e: Exception) {
@@ -315,7 +315,7 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             val size = cr.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { cur ->
                 if (cur.moveToFirst() && !cur.isNull(0)) cur.getLong(0) else -1L
             } ?: -1L
-            if (size < 0) return@withContext Result.failure(workDataOf("error" to "ファイルの大きさが分かりません"))
+            if (size < 0) return@withContext Result.failure(workDataOf("error" to "File size is unknown"))
             val type = cr.getType(uri)
             val body = object : RequestBody() {
                 override fun contentType() = type?.toMediaTypeOrNull()

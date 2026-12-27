@@ -57,11 +57,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 private data class Tab(val route: String, val label: String, val icon: ImageVector)
 
 private val tabs = listOf(
-    Tab("home", "ホーム", Icons.Filled.Home),
-    Tab("videos", "動画", Icons.Filled.Videocam),
-    Tab("music", "音楽", Icons.Filled.MusicNote),
-    Tab("photos", "写真", Icons.Filled.Image),
-    Tab("files", "ファイル", Icons.Filled.Folder),
+    Tab("home", "Home", Icons.Filled.Home),
+    Tab("videos", "Videos", Icons.Filled.Videocam),
+    Tab("music", "Music", Icons.Filled.MusicNote),
+    Tab("photos", "Photos", Icons.Filled.Image),
+    Tab("files", "Files", Icons.Filled.Folder),
 )
 
 @UnstableApi
@@ -73,7 +73,7 @@ fun AppRoot(
     playFromSearch: MutableStateFlow<String?>,
 ) {
     val settings by container.settings.flow.collectAsState(initial = AppSettings())
-    B2MediaTheme(settings.theme) {
+    B2MediaTheme {
         val nav = rememberNavController()
         val snackbar = remember { SnackbarHostState() }
         val scope = rememberCoroutineScope()

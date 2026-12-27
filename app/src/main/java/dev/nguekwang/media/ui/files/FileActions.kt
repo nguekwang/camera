@@ -89,22 +89,22 @@ fun FileActionsSheet(a: Actions, paths: List<String>, onDismiss: () -> Unit, onC
                 val items = mutableListOf<Triple<ImageVector, String, () -> Unit>>()
                 fun Item(icon: ImageVector, label: String, onClick: () -> Unit) { items += Triple(icon, label, onClick) }
                 if (single != null && single.mediaKind != MediaKind.OTHER) {
-                    Item(Icons.Filled.PlayArrow, "開く") { onDismiss(); a.open(single, null, 0) }
+                    Item(Icons.Filled.PlayArrow, "Open") { onDismiss(); a.open(single, null, 0) }
                 }
-                Item(if (allFav) Icons.Filled.Star else Icons.Filled.StarBorder, if (allFav) "お気に入りから外す" else "お気に入りに追加") {
+                Item(if (allFav) Icons.Filled.Star else Icons.Filled.StarBorder, if (allFav) "Remove from favorites" else "Add to favorites") {
                     a.run { files.forEach { a.c.repository.setFavorite(it.path, !allFav) } }
                     onDismiss()
                 }
                 if (allDownloaded) {
-                    Item(Icons.Filled.RemoveCircleOutline, "端末からダウンロードを削除") {
+                    Item(Icons.Filled.RemoveCircleOutline, "Delete download from device") {
                         a.run { files.forEach { a.c.repository.deleteDownload(it.path) } }
                         onDismiss()
                     }
                 } else {
-                    Item(Icons.Filled.Download, "ダウンロード(オフラインで使う)") { a.download(files.filter { it.path !in done }); onDismiss() }
+                    Item(Icons.Filled.Download, "Download for offline use") { a.download(files.filter { it.path !in done }); onDismiss() }
                 }
                 if (single != null && single.path in done) {
-                    Item(Icons.Filled.Share, "共有") {
+                    Item(Icons.Filled.Share, "Share") {
                         val f = File(done.getValue(single.path).localPath)
                         val uri = FileProvider.getUriForFile(context, context.packageName + ".files", f)
                         val send = android.content.Intent(android.content.Intent.ACTION_SEND)
@@ -115,11 +115,11 @@ fun FileActionsSheet(a: Actions, paths: List<String>, onDismiss: () -> Unit, onC
                         onDismiss()
                     }
                 }
-                if (files.all { it.mediaKind == MediaKind.AUDIO }) Item(Icons.AutoMirrored.Filled.PlaylistAdd, "プレイリストに追加") { dialog = Dialog.PLAYLIST }
-                if (single != null) Item(Icons.Filled.DriveFileRenameOutline, "名前を変更") { dialog = Dialog.RENAME }
-                Item(Icons.AutoMirrored.Filled.DriveFileMove, "移動") { dialog = Dialog.MOVE }
-                if (single != null) Item(Icons.Filled.Info, "詳細") { dialog = Dialog.INFO }
-                Item(Icons.Filled.CloudOff, "B2から削除") { dialog = Dialog.DELETE }
+                if (files.all { it.mediaKind == MediaKind.AUDIO }) Item(Icons.AutoMirrored.Filled.PlaylistAdd, "Add to playlist") { dialog = Dialog.PLAYLIST }
+                if (single != null) Item(Icons.Filled.DriveFileRenameOutline, "Rename") { dialog = Dialog.RENAME }
+                Item(Icons.AutoMirrored.Filled.DriveFileMove, "Move") { dialog = Dialog.MOVE }
+                if (single != null) Item(Icons.Filled.Info, "Details") { dialog = Dialog.INFO }
+                Item(Icons.Filled.CloudOff, "Delete from B2") { dialog = Dialog.DELETE }
                 ActionGrid(items)
             }
         }
@@ -132,15 +132,15 @@ fun FileActionsSheet(a: Actions, paths: List<String>, onDismiss: () -> Unit, onC
                 title = { DialogTitle(Icons.Filled.Info) },
                 text = {
                     Column {
-                        InfoLine(Icons.AutoMirrored.Filled.InsertDriveFile, f.name, "名前")
-                        InfoLine(Icons.Filled.Folder, "/" + f.parent, "場所")
-                        InfoLine(f.mediaKind.icon(), f.ext.uppercase() + if (f.contentType.isNotBlank()) "  " + f.contentType else "", "種類")
-                        InfoLine(Icons.Filled.Straighten, "${Format.size(f.size)} (${f.size} B)", "サイズ")
-                        InfoLine(Icons.Filled.Update, Format.date(f.modified), "更新日時")
-                        f.durationMs?.let { InfoLine(Icons.Filled.Timer, Format.duration(it), "長さ") }
-                        f.title?.let { InfoLine(Icons.Filled.MusicNote, it, "曲名") }
-                        f.artist?.let { InfoLine(Icons.Filled.Person, it, "アーティスト") }
-                        f.album?.let { InfoLine(Icons.Filled.Album, it, "アルバム") }
+                        InfoLine(Icons.AutoMirrored.Filled.InsertDriveFile, f.name, "Name")
+                        InfoLine(Icons.Filled.Folder, "/" + f.parent, "Location")
+                        InfoLine(f.mediaKind.icon(), f.ext.uppercase() + if (f.contentType.isNotBlank()) "  " + f.contentType else "", "Type")
+                        InfoLine(Icons.Filled.Straighten, "${Format.size(f.size)} (${f.size} B)", "Size")
+                        InfoLine(Icons.Filled.Update, Format.date(f.modified), "Modified")
+                        f.durationMs?.let { InfoLine(Icons.Filled.Timer, Format.duration(it), "Length") }
+                        f.title?.let { InfoLine(Icons.Filled.MusicNote, it, "Title") }
+                        f.artist?.let { InfoLine(Icons.Filled.Person, it, "Artists") }
+                        f.album?.let { InfoLine(Icons.Filled.Album, it, "Albums") }
                         f.sha1?.let { InfoLine(Icons.Filled.Fingerprint, it, "SHA-1") }
                     }
                 },
@@ -150,7 +150,7 @@ fun FileActionsSheet(a: Actions, paths: List<String>, onDismiss: () -> Unit, onC
         Dialog.RENAME -> single?.let { f ->
             NameDialog(Icons.Filled.DriveFileRenameOutline, f.name, onDismiss = onDismiss) { name ->
                 onDismiss()
-                if (name.contains('/')) a.message("名前に / は使えません")
+                if (name.contains('/')) a.message("A name cannot contain /")
                 else a.run { a.c.repository.rename(f, f.parent + name); onChanged() }
             }
         }
@@ -165,7 +165,7 @@ fun FileActionsSheet(a: Actions, paths: List<String>, onDismiss: () -> Unit, onC
             onDismissRequest = onDismiss,
             title = { DialogTitle(Icons.Filled.CloudOff, "${files.size}") },
             // Kept as text: deleting from B2 cannot be undone.
-            text = { Text("元に戻せません") },
+            text = { Text("This cannot be undone") },
             confirmButton = {
                 OkButton({
                     onDismiss()
@@ -215,7 +215,7 @@ fun MoveDialog(a: Actions, start: String, onDismiss: () -> Unit, onMove: (String
                     if (dest.isNotEmpty()) item {
                         ListItem(
                             modifier = Modifier.clickable { dest = MediaTypes.parentOf(dest) },
-                            leadingContent = { Icon(Icons.Filled.ArrowUpward, "上のフォルダ") }, headlineContent = { Text("..") },
+                            leadingContent = { Icon(Icons.Filled.ArrowUpward, "Parent folder") }, headlineContent = { Text("..") },
                         )
                     }
                     items(children.size) { i ->
@@ -232,7 +232,7 @@ fun MoveDialog(a: Actions, start: String, onDismiss: () -> Unit, onMove: (String
             TextButton(onClick = {
                 val d = dest.trim().trimStart('/')
                 onMove(if (d.isEmpty() || d.endsWith("/")) d else "$d/")
-            }) { Icon(Icons.Filled.Check, "ここに移動") }
+            }) { Icon(Icons.Filled.Check, "Move here") }
         },
         dismissButton = { CancelButton(onDismiss) },
     )
@@ -258,7 +258,7 @@ private fun PlaylistPicker(a: Actions, paths: List<String>, onDismiss: () -> Uni
         title = { DialogTitle(Icons.AutoMirrored.Filled.PlaylistAdd) },
         text = {
             LazyColumn {
-                item { ListItem(modifier = Modifier.clickable { creating = true }, headlineContent = { Icon(Icons.Filled.Add, "新しいプレイリスト") }) }
+                item { ListItem(modifier = Modifier.clickable { creating = true }, headlineContent = { Icon(Icons.Filled.Add, "New playlist") }) }
                 items(lists.size) { i ->
                     val p = lists[i]
                     ListItem(

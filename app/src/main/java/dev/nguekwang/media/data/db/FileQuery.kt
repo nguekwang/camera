@@ -5,11 +5,11 @@ import dev.nguekwang.media.core.MediaKind
 
 /** [label] is read out by TalkBack; the screen shows the icon set in ui/common/Icons.kt. */
 enum class SortOrder(val label: String, val sql: String) {
-    NAME("名前順", "name COLLATE NOCASE ASC"),
-    NEWEST("新しい順", "modified DESC"),
-    OLDEST("古い順", "modified ASC"),
-    LARGEST("サイズが大きい順", "size DESC"),
-    SMALLEST("サイズが小さい順", "size ASC"),
+    NAME("Name", "name COLLATE NOCASE ASC"),
+    NEWEST("Newest first", "modified DESC"),
+    OLDEST("Oldest first", "modified ASC"),
+    LARGEST("Largest first", "size DESC"),
+    SMALLEST("Smallest first", "size ASC"),
 }
 
 /** Where the list comes from, besides plain filters. */

@@ -4,6 +4,8 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.content.Context
+import dev.nguekwang.media.core.Fixed
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -17,6 +19,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 
 @UnstableApi
 class MainActivity : ComponentActivity() {
+    override fun attachBaseContext(base: Context) = super.attachBaseContext(Fixed.wrap(base))
+
     private lateinit var player: PlayerConnection
     /** Set when the notification or lock screen asked to open the player. */
     val openPlayerRequest = MutableStateFlow(false)

@@ -2,10 +2,10 @@ package dev.nguekwang.media.core
 
 /** What kind of media a file is, decided by its extension. */
 enum class MediaKind(val code: Int, val label: String) {
-    VIDEO(1, "動画"),
-    AUDIO(2, "音楽"),
-    IMAGE(3, "写真"),
-    OTHER(0, "その他");
+    VIDEO(1, "Videos"),
+    AUDIO(2, "Music"),
+    IMAGE(3, "Photos"),
+    OTHER(0, "Other");
 
     companion object {
         fun fromCode(code: Int): MediaKind = entries.firstOrNull { it.code == code } ?: OTHER

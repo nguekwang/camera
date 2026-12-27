@@ -59,7 +59,6 @@ import dev.nguekwang.media.BuildConfig
 import dev.nguekwang.media.core.ErrorText
 import dev.nguekwang.media.core.Format
 import dev.nguekwang.media.data.settings.AppSettings
-import dev.nguekwang.media.data.settings.ThemeMode
 import dev.nguekwang.media.data.work.WorkScheduler
 import dev.nguekwang.media.playback.AudioOutputMonitor
 import dev.nguekwang.media.ui.Actions
@@ -102,19 +101,19 @@ fun SettingsScreen(a: Actions) {
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
             title = { Icon(Icons.Filled.Settings, null) },
-            navigationIcon = { IconButton(onClick = { a.nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "戻る") } },
+            navigationIcon = { IconButton(onClick = { a.nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
         )
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
             SectionHeader(Icons.Filled.Cloud)
             Column(Modifier.padding(horizontal = 16.dp)) {
                 OutlinedTextField(
                     value = url, onValueChange = { url = it }, singleLine = true,
-                    leadingIcon = { Icon(Icons.Filled.Link, "APIサーバーのURL") }, placeholder = { Text("https://") },
+                    leadingIcon = { Icon(Icons.Filled.Link, "API server URL") }, placeholder = { Text("https://") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 )
                 OutlinedTextField(
                     value = token, onValueChange = { token = it }, singleLine = true,
-                    leadingIcon = { Icon(Icons.Filled.Key, "アプリのトークン") },
+                    leadingIcon = { Icon(Icons.Filled.Key, "App token") },
                     visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 )
                 Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -140,58 +139,58 @@ fun SettingsScreen(a: Actions) {
                         }
                     }) {
                         if (testing) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                        else Icon(Icons.Filled.CloudSync, "保存して接続テスト")
+                        else Icon(Icons.Filled.CloudSync, "Save and test connection")
                     }
-                    OutlinedButton(onClick = { a.syncNow() }, modifier = Modifier.padding(start = 8.dp)) { Icon(Icons.Filled.Refresh, "今すぐ同期") }
+                    OutlinedButton(onClick = { a.syncNow() }, modifier = Modifier.padding(start = 8.dp)) { Icon(Icons.Filled.Refresh, "Sync now") }
                 }
                 when (val r = testResult) {
                     is TestResult.Ok -> Column(Modifier.padding(top = 8.dp)) {
-                        InfoLine(Icons.Filled.CheckCircle, r.info.bucket, "接続できました。バケット")
-                        if (r.info.prefix.isNotEmpty()) InfoLine(Icons.Filled.Folder, r.info.prefix, "フォルダ")
-                        InfoLine(if (r.info.role == "write") Icons.Filled.Edit else Icons.Filled.Visibility, "", if (r.info.role == "write") "読み書き" else "読み取りのみ")
-                        if (r.info.downloadHost.isNotEmpty()) InfoLine(Icons.Filled.Dns, r.info.downloadHost, "ダウンロード先")
+                        InfoLine(Icons.Filled.CheckCircle, r.info.bucket, "Connected. Bucket")
+                        if (r.info.prefix.isNotEmpty()) InfoLine(Icons.Filled.Folder, r.info.prefix, "Folder")
+                        InfoLine(if (r.info.role == "write") Icons.Filled.Edit else Icons.Filled.Visibility, "", if (r.info.role == "write") "Read and write" else "Read only")
+                        if (r.info.downloadHost.isNotEmpty()) InfoLine(Icons.Filled.Dns, r.info.downloadHost, "Download host")
                     }
                     // The reason stays as text: the warning sign alone would not say how to fix it.
-                    is TestResult.Failed -> InfoLine(Icons.Filled.Warning, r.reason, "接続できませんでした", MaterialTheme.colorScheme.error)
+                    is TestResult.Failed -> InfoLine(Icons.Filled.Warning, r.reason, "Could not connect", MaterialTheme.colorScheme.error)
                     null -> {}
                 }
                 Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.Sync, "最終同期", Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(Icons.Filled.Sync, "Last sync", Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text("  " + (if (s.lastSyncAt > 0) Format.date(s.lastSyncAt) else "\u2014"), style = MaterialTheme.typography.bodySmall)
                 }
-                if (s.lastSyncError.isNotEmpty()) InfoLine(Icons.Filled.Warning, s.lastSyncError, "前回の失敗", MaterialTheme.colorScheme.error)
+                if (s.lastSyncError.isNotEmpty()) InfoLine(Icons.Filled.Warning, s.lastSyncError, "Last failure", MaterialTheme.colorScheme.error)
             }
 
             SectionHeader(Icons.Filled.Sync)
-            SwitchRow(Icons.Filled.Autorenew, "自動同期", s.autoSync) { v -> scope.launch { a.c.settings.setAutoSync(v) } }
-            ChoiceRow(Icons.Filled.Schedule, "同期の間隔", Opt("${s.syncIntervalHours}h"), listOf(1, 3, 6, 12, 24).map { Opt("${it}h") to it }, enabled = s.autoSync) { v ->
+            SwitchRow(Icons.Filled.Autorenew, "Auto sync", s.autoSync) { v -> scope.launch { a.c.settings.setAutoSync(v) } }
+            ChoiceRow(Icons.Filled.Schedule, "Sync interval", Opt("${s.syncIntervalHours}h"), listOf(1, 3, 6, 12, 24).map { Opt("${it}h") to it }, enabled = s.autoSync) { v ->
                 scope.launch { a.c.settings.setSyncIntervalHours(v) }
             }
             ListItem(
                 modifier = Modifier.clickable {
                     scope.launch { a.c.db.files().resetFailedMetadata(); WorkScheduler.readMetadata(context) }
                 },
-                leadingContent = { Icon(Icons.Filled.LibraryMusic, "曲の情報を読み直す") },
+                leadingContent = { Icon(Icons.Filled.LibraryMusic, "Reread track info") },
                 headlineContent = { Icon(Icons.Filled.Refresh, null) },
             )
 
             SectionHeader(Icons.Filled.Cached)
-            ChoiceRow(Icons.Filled.MusicVideo, "再生キャッシュの上限", Opt(Format.size(s.mediaCacheMb.toLong() shl 20)), listOf(256, 512, 1024, 2048, 4096, 8192).map { Opt(Format.size(it.toLong() shl 20)) to it }) { v ->
+            ChoiceRow(Icons.Filled.MusicVideo, "Playback cache limit", Opt(Format.size(s.mediaCacheMb.toLong() shl 20)), listOf(256, 512, 1024, 2048, 4096, 8192).map { Opt(Format.size(it.toLong() shl 20)) to it }) { v ->
                 scope.launch { a.c.settings.setMediaCacheMb(v) }
             }
             // The new image cache size takes effect at the next start.
-            ChoiceRow(Icons.Filled.Image, "画像キャッシュの上限", Opt(Format.size(s.imageCacheMb.toLong() shl 20)), listOf(128, 256, 512, 1024, 2048).map { Opt(Format.size(it.toLong() shl 20)) to it }) { v ->
+            ChoiceRow(Icons.Filled.Image, "Image cache limit", Opt(Format.size(s.imageCacheMb.toLong() shl 20)), listOf(128, 256, 512, 1024, 2048).map { Opt(Format.size(it.toLong() shl 20)) to it }) { v ->
                 scope.launch { a.c.settings.setImageCacheMb(v) }
             }
             ListItem(
                 modifier = Modifier.clickable { confirmClear = true },
-                leadingContent = { Icon(Icons.Filled.DeleteSweep, "キャッシュを削除") },
+                leadingContent = { Icon(Icons.Filled.DeleteSweep, "Clear cache") },
                 headlineContent = { Text(cacheInfo) },
             )
 
             SectionHeader(Icons.Filled.PlayCircle)
             SwitchRow(
-                Icons.Filled.BluetoothAudio, "Bluetooth接続必須モード", s.bluetoothRequired,
+                Icons.Filled.BluetoothAudio, "Bluetooth-only mode", s.bluetoothRequired,
                 extra = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(output.route.icon, output.route.label, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -199,24 +198,21 @@ fun SettingsScreen(a: Actions) {
                     }
                 },
             ) { v -> if (v) scope.launch { a.c.settings.setBluetoothRequired(true) } else confirmBtOff = true }
-            SwitchRow(Icons.Filled.Bookmark, "再生位置を保存", s.savePosition) { v -> scope.launch { a.c.settings.setSavePosition(v) } }
-            ChoiceRow(Icons.Filled.Speed, "動画の再生速度(初期値)", Opt("${s.videoSpeed}x"), listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f).map { Opt("${it}x") to it }) { v ->
+            SwitchRow(Icons.Filled.Bookmark, "Save playback position", s.savePosition) { v -> scope.launch { a.c.settings.setSavePosition(v) } }
+            ChoiceRow(Icons.Filled.Speed, "Default video speed", Opt("${s.videoSpeed}x"), listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f).map { Opt("${it}x") to it }) { v ->
                 scope.launch { a.c.settings.setVideoSpeed(v) }
             }
-            SwitchRow(Icons.Filled.Shuffle, "音楽をシャッフル再生", s.shuffle) { v ->
+            SwitchRow(Icons.Filled.Shuffle, "Shuffle music", s.shuffle) { v ->
                 scope.launch { a.c.settings.setShuffle(v) }
                 a.player.controller.value?.shuffleModeEnabled = v
             }
             ChoiceRow(
-                Icons.Filled.Repeat, "リピート", Opt(icon = repeatIcon(s.repeatMode)),
+                Icons.Filled.Repeat, "Repeat", Opt(icon = repeatIcon(s.repeatMode)),
                 listOf(Player.REPEAT_MODE_OFF, Player.REPEAT_MODE_ALL, Player.REPEAT_MODE_ONE).map { Opt(icon = repeatIcon(it)) to it },
             ) { v ->
                 scope.launch { a.c.settings.setRepeatMode(v) }
                 a.player.controller.value?.repeatMode = v
             }
-
-            SectionHeader(Icons.Filled.Palette)
-            ChoiceRow(Icons.Filled.Contrast, "テーマ", Opt(icon = themeIcon(s.theme)), ThemeMode.entries.map { Opt(icon = themeIcon(it)) to it }) { v -> scope.launch { a.c.settings.setTheme(v) } }
 
             SectionHeader(Icons.Filled.Info)
             ListItem(headlineContent = { Text("v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})") })
@@ -270,12 +266,6 @@ private fun repeatIcon(m: Int) = when (m) {
     Player.REPEAT_MODE_ALL -> Icons.Filled.Repeat
     Player.REPEAT_MODE_ONE -> Icons.Filled.RepeatOne
     else -> Icons.AutoMirrored.Filled.ArrowRightAlt
-}
-
-private fun themeIcon(t: ThemeMode) = when (t) {
-    ThemeMode.DARK -> Icons.Filled.DarkMode
-    ThemeMode.LIGHT -> Icons.Filled.LightMode
-    ThemeMode.SYSTEM -> Icons.Filled.BrightnessAuto
 }
 
 /** A switch row: the icon says what it turns on ([label] is for TalkBack only). */

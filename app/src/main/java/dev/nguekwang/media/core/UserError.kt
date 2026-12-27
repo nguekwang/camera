@@ -14,29 +14,29 @@ class UserError(message: String, cause: Throwable? = null) : Exception(message, 
 class ApiException(val status: Int, val code: String, message: String) : IOException(message)
 
 /** Thrown when the app has not been set up yet. */
-class NotConfiguredException : IOException("APIサーバーのURLとトークンが設定されていません。設定画面で入力してください")
+class NotConfiguredException : IOException("The API server URL and token are not set. Enter them in Settings")
 
 object ErrorText {
     fun of(t: Throwable): String = when (t) {
-        is UserError -> t.message ?: "エラーが発生しました"
+        is UserError -> t.message ?: "An error occurred"
         is NotConfiguredException -> t.message!!
         is ApiException -> when (t.status) {
-            401 -> "認証に失敗しました。設定画面でトークンを確かめてください"
-            403 -> "アクセス権限がありません(${t.message})"
-            404 -> "ファイルが見つかりません。削除された可能性があります"
-            409 -> t.message ?: "同じ名前のファイルがすでにあります"
-            413 -> t.message ?: "ファイルが大きすぎます"
-            429 -> t.message ?: "要求が多すぎます。しばらく待ってから再試行してください"
-            502, 503, 504 -> "B2への接続に失敗しました: ${t.message}"
-            507 -> "B2の容量上限に達しています"
-            else -> "APIサーバーのエラー(${t.status}): ${t.message}"
+            401 -> "Authentication failed. Check the token in Settings"
+            403 -> "Access denied (${t.message})"
+            404 -> "File not found. It may have been deleted"
+            409 -> t.message ?: "A file with the same name already exists"
+            413 -> t.message ?: "The file is too large"
+            429 -> t.message ?: "Too many requests. Wait a while and retry"
+            502, 503, 504 -> "Could not connect to B2: ${t.message}"
+            507 -> "B2 storage limit reached"
+            else -> "API server error (${t.status}): ${t.message}"
         }
-        is UnknownHostException -> "サーバーが見つかりません。通信状態とAPIサーバーのURLを確かめてください"
-        is ConnectException -> "APIサーバーに接続できません"
-        is SocketTimeoutException -> "通信がタイムアウトしました"
-        is SSLException -> "安全な接続(HTTPS)を確立できませんでした"
-        is StorageFullException -> "端末の空き容量が足りません(${Format.size(t.needed)} 必要)"
-        is IOException -> "通信に失敗しました: ${t.message ?: t.javaClass.simpleName}"
+        is UnknownHostException -> "Server not found. Check the network and the API server URL"
+        is ConnectException -> "Cannot connect to the API server"
+        is SocketTimeoutException -> "The connection timed out"
+        is SSLException -> "Could not establish a secure (HTTPS) connection"
+        is StorageFullException -> "Not enough free space on the device (${Format.size(t.needed)} needed)"
+        is IOException -> "Network error: ${t.message ?: t.javaClass.simpleName}"
         else -> t.message ?: t.javaClass.simpleName
     }
 
@@ -47,29 +47,29 @@ object ErrorText {
         return when (e.errorCode) {
             PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
             PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT ->
-                "通信が切断されました。通信状態を確かめて再試行してください"
+                "The connection was lost. Check the network and retry"
             PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS -> {
                 val msg = cause?.message ?: ""
                 when {
-                    "401" in msg -> "B2の認証が切れました。再試行してください"
-                    "404" in msg -> "ファイルが見つかりません。削除された可能性があります"
-                    else -> "ファイルの取得に失敗しました($msg)"
+                    "401" in msg -> "B2 authorization expired. Retry"
+                    "404" in msg -> "File not found. It may have been deleted"
+                    else -> "Could not get the file ($msg)"
                 }
             }
-            PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND -> "ファイルが見つかりません"
+            PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND -> "File not found"
             PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
             PlaybackException.ERROR_CODE_DECODER_QUERY_FAILED,
             PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED,
             PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES,
             PlaybackException.ERROR_CODE_DECODING_FAILED ->
-                "この端末では再生できない形式(コーデック)です"
+                "This device cannot play this format (codec)"
             PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED,
             PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED,
             PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED ->
-                "ファイルの形式に対応していないか、ファイルが壊れています"
+                "The file format is not supported or the file is damaged"
             PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED,
-            PlaybackException.ERROR_CODE_AUDIO_TRACK_WRITE_FAILED -> "音声の出力に失敗しました"
-            else -> "再生できませんでした: ${e.errorCodeName}"
+            PlaybackException.ERROR_CODE_AUDIO_TRACK_WRITE_FAILED -> "Audio output failed"
+            else -> "Could not play: ${e.errorCodeName}"
         }
     }
 }

@@ -22,7 +22,7 @@ import dev.nguekwang.media.data.db.SortOrder
 fun SortMenu(current: SortOrder, onChange: (SortOrder) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { open = true }) { Icon(Icons.AutoMirrored.Filled.Sort, "並べ替え") }
+        IconButton(onClick = { open = true }) { Icon(Icons.AutoMirrored.Filled.Sort, "Sort") }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             SortOrder.entries.forEach { s ->
                 DropdownMenuItem(

@@ -1,6 +1,8 @@
 package dev.nguekwang.media
 
 import android.app.Application
+import android.content.Context
+import dev.nguekwang.media.core.Fixed
 import androidx.media3.common.util.UnstableApi
 import coil3.ImageLoader
 import coil3.PlatformContext
@@ -13,6 +15,8 @@ import kotlinx.coroutines.launch
 
 @UnstableApi
 class App : Application(), SingletonImageLoader.Factory {
+    override fun attachBaseContext(base: Context) = super.attachBaseContext(Fixed.wrap(base))
+
     lateinit var container: AppContainer
         private set
 

@@ -24,8 +24,8 @@ import dev.nguekwang.media.playback.PlaybackRules
  * else is a failure reason and shows as the warning sign plus the reason.
  */
 object Notices {
-    const val NO_PREVIEW = "このファイルはプレビューできません"
-    const val CONNECTING = "再生サービスに接続中です"
+    const val NO_PREVIEW = "This file cannot be previewed"
+    const val CONNECTING = "Connecting to the playback service"
 
     private val icons: Map<String, ImageVector> = mapOf(
         NO_PREVIEW to Icons.Filled.VisibilityOff,
