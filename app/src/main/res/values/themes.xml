@@ -27,8 +27,24 @@
         <item name="android:textColor">@color/gray_light</item>
         <item name="android:fontFamily">@font/noto_sans</item>
         <item name="fontFamily">@font/noto_sans</item>
-        <item name="backgroundTint">@color/gray_dark</item>
-        <item name="android:backgroundTint">@color/gray_dark</item>
+        <!-- The shared pill, with no inset: the button is exactly the size of the
+             pill. Its size is set where it is used (pill_width, pill_height). -->
+        <item name="android:background">@drawable/pill</item>
+        <item name="backgroundTint">@null</item>
+        <item name="android:backgroundTint">@null</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">0dp</item>
+        <item name="android:paddingHorizontal">12dp</item>
+        <item name="android:paddingVertical">4dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:maxLines">1</item>
+        <!-- Long labels (Complete event) shrink to fit the pill instead of wrapping. -->
+        <item name="autoSizeTextType">uniform</item>
+        <item name="autoSizeMinTextSize">8sp</item>
+        <item name="autoSizeMaxTextSize">14sp</item>
+        <item name="android:autoSizeTextType">uniform</item>
+        <item name="android:autoSizeMinTextSize">8sp</item>
+        <item name="android:autoSizeMaxTextSize">14sp</item>
         <!-- No shadow: it would add colors outside the three. -->
         <item name="android:stateListAnimator">@null</item>
     </style>

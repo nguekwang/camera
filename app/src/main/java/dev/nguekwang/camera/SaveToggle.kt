@@ -69,8 +69,9 @@ class SaveToggle @JvmOverloads constructor(
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         setMeasuredDimension(
-            resolveSize((WIDTH_DP * density).toInt(), widthMeasureSpec),
-            resolveSize((HEIGHT_DP * density).toInt(), heightMeasureSpec),
+            // The shared pill size, the same as the buttons and the selected mode.
+            resolveSize(resources.getDimensionPixelSize(R.dimen.pill_width), widthMeasureSpec),
+            resolveSize(resources.getDimensionPixelSize(R.dimen.pill_height), heightMeasureSpec),
         )
     }
 
@@ -103,8 +104,6 @@ class SaveToggle @JvmOverloads constructor(
     }
 
     private companion object {
-        const val WIDTH_DP = 104
-        const val HEIGHT_DP = 52
         const val INSET_DP = 3
         const val ICON_DP = 24
     }

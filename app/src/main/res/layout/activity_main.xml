@@ -38,8 +38,8 @@
         </LinearLayout>
         <Button
             android:id="@+id/event_button"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="@dimen/pill_width"
+            android:layout_height="@dimen/pill_height"
             android:text="@string/start_event"/>
     </LinearLayout>
     <FrameLayout
@@ -131,31 +131,44 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp" />
+    <!-- Three pills of the same size, spread evenly: the spaces take the rest. -->
     <LinearLayout
         android:id="@+id/shutter_row"
         android:gravity="center"
         android:orientation="horizontal"
-        android:padding="16dp"
+        android:paddingHorizontal="8dp"
         android:layout_width="match_parent"
         android:layout_height="@dimen/bottom_bar_height">
+        <Space
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
         <Button
             android:id="@+id/folder_button"
+            android:layout_width="@dimen/pill_width"
+            android:layout_height="@dimen/pill_height"
+            android:text="@string/choose_folder" />
+        <Space
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:text="@string/choose_folder"
-            android:layout_weight="1"/>
+            android:layout_height="0dp"
+            android:layout_weight="1" />
         <Button
             android:id="@+id/shutter_button"
+            android:layout_width="@dimen/pill_width"
+            android:layout_height="@dimen/pill_height"
+            android:text="@string/shutter" />
+        <Space
             android:layout_width="0dp"
-            android:layout_height="72dp"
-            android:text="@string/shutter"
-            android:layout_weight="1.4"
-            android:layout_marginHorizontal="12dp"/>
+            android:layout_height="0dp"
+            android:layout_weight="1" />
         <Button
             android:id="@+id/lens_button"
+            android:layout_width="@dimen/pill_width"
+            android:layout_height="@dimen/pill_height"
+            android:text="@string/switch_lens" />
+        <Space
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:text="@string/switch_lens"
-            android:layout_weight="1"/>
+            android:layout_height="0dp"
+            android:layout_weight="1" />
     </LinearLayout>
 </LinearLayout>
