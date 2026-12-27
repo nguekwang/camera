@@ -6,6 +6,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
     <LinearLayout
+        android:id="@+id/header"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingTop="8dp"
@@ -42,6 +43,7 @@
             android:text="@string/start_event"/>
     </LinearLayout>
     <FrameLayout
+        android:id="@+id/preview_frame"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_marginTop="8dp"
@@ -71,7 +73,9 @@
             android:text="@string/zoom_one"
             android:textColor="@android:color/white" />
     </FrameLayout>
+    <include layout="@layout/audio_panel" />
     <LinearLayout
+        android:id="@+id/tools_row"
         android:orientation="horizontal"
         android:paddingTop="12dp"
         android:layout_width="match_parent"
@@ -98,11 +102,12 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp" />
     <LinearLayout
+        android:id="@+id/shutter_row"
         android:gravity="center"
         android:orientation="horizontal"
         android:padding="16dp"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content">
+        android:layout_height="@dimen/bottom_bar_height">
         <Button
             android:id="@+id/folder_button"
             android:layout_width="0dp"
@@ -123,4 +128,5 @@
             android:text="@string/switch_lens"
             android:layout_weight="1"/>
     </LinearLayout>
+    <include layout="@layout/audio_controls" />
 </LinearLayout>

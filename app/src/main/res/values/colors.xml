@@ -1,0 +1,13 @@
+<resources>
+    <!-- Audio mode -->
+    <color name="audio_text">#FFE6E1E5</color>
+    <color name="audio_hint">#FFC9C4D0</color>
+    <color name="audio_card">#FF1D1B20</color>
+    <color name="audio_wave">#FFCFBCFF</color>
+    <color name="audio_quiet">#FFC9C4D0</color>
+    <color name="audio_red">#FFEE675C</color>
+    <color name="audio_red_dark">#FF601410</color>
+    <color name="audio_pause_bg">#FF2B2930</color>
+    <color name="audio_stop_bg">#FFF2B8B5</color>
+    <color name="audio_stop_text">#FF601410</color>
+</resources>

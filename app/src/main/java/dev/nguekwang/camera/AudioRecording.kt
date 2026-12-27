@@ -10,6 +10,13 @@ class AudioRecording private constructor(
     private val recorder: MediaRecorder,
     private val fd: ParcelFileDescriptor,
 ) {
+    /** The loudest sound since the last call, from 0 to 32767. */
+    fun amplitude(): Int = runCatching { recorder.maxAmplitude }.getOrDefault(0)
+
+    fun pause() = recorder.pause()
+
+    fun resume() = recorder.resume()
+
     /** Stops and closes the file. Returns false if nothing usable was recorded. */
     fun stop(): Boolean {
         val ok = runCatching { recorder.stop() }.isSuccess
