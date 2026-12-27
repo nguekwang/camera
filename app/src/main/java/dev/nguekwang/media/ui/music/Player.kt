@@ -184,7 +184,7 @@ fun NowPlayingScreen(a: Actions) {
             }
             Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { controller?.shuffleModeEnabled = !now.shuffle }) {
-                    Icon(Icons.Filled.Shuffle, "Shuffle", tint = if (now.shuffle) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(Icons.Filled.Shuffle, "Shuffle", tint = if (now.shuffle) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 IconButton(onClick = { controller?.seekToPrevious() }) { Icon(Icons.Filled.SkipPrevious, "Previous", modifier = Modifier.size(36.dp)) }
                 FilledIconButton(onClick = { a.player.togglePlay() }, modifier = Modifier.size(68.dp), colors = IconButtonDefaults.filledIconButtonColors()) {
@@ -200,7 +200,7 @@ fun NowPlayingScreen(a: Actions) {
                 }) {
                     Icon(
                         if (now.repeatMode == Player.REPEAT_MODE_ONE) Icons.Filled.RepeatOne else Icons.Filled.Repeat, "Repeat",
-                        tint = if (now.repeatMode != Player.REPEAT_MODE_OFF) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = if (now.repeatMode != Player.REPEAT_MODE_OFF) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
@@ -216,7 +216,7 @@ fun NowPlayingScreen(a: Actions) {
             val bt = output.route == OutputRoute.BLUETOOTH
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(output.route.icon, output.route.label,
-                    tint = if (bt) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                    tint = if (bt) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                 output.deviceName?.let {
                     Spacer(Modifier.width(6.dp))
                     Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -53,6 +53,7 @@ import dev.nguekwang.media.ui.theme.B2MediaTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import dev.nguekwang.media.ui.theme.LightGray
 
 /**
  * Full-screen video player. Streams from B2 with Range requests through the
@@ -156,8 +157,8 @@ class VideoPlayerActivity : ComponentActivity() {
                             Modifier.fillMaxWidth().background(Color(0x88000000)).statusBarsPadding().padding(4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            IconButton(onClick = { finish() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = Color.White) }
-                            Text(title, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
+                            IconButton(onClick = { finish() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = LightGray) }
+                            Text(title, color = LightGray, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
                         }
                     }
                     error?.let { msg ->
@@ -166,8 +167,8 @@ class VideoPlayerActivity : ComponentActivity() {
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            Icon(Icons.Filled.Warning, null, tint = Color.White)
-                            Text(msg, color = Color.White)
+                            Icon(Icons.Filled.Warning, null, tint = LightGray)
+                            Text(msg, color = LightGray)
                             Button(onClick = {
                                 error = null
                                 player.prepare()

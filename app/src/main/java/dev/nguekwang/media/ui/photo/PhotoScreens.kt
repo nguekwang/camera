@@ -89,6 +89,7 @@ import dev.nguekwang.media.ui.common.SortMenu
 import dev.nguekwang.media.ui.common.Thumbnail
 import dev.nguekwang.media.ui.files.FileActionsSheet
 import kotlinx.coroutines.delay
+import dev.nguekwang.media.ui.theme.LightGray
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @UnstableApi
@@ -219,16 +220,16 @@ fun PhotoViewerScreen(a: Actions, queryId: Int, index: Int, path: String) {
             val fav by a.c.repository.isFavorite(current.path).collectAsState(initial = false)
             Column(Modifier.fillMaxWidth().background(Color(0x99000000)).statusBarsPadding()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { a.nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = Color.White) }
-                    Text(current.name, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    IconButton(onClick = { a.nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = LightGray) }
+                    Text(current.name, color = LightGray, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     IconButton(onClick = { a.run { a.c.repository.setFavorite(current.path, !fav) } }) {
-                        Icon(if (fav) Icons.Filled.Star else Icons.Filled.StarBorder, "Favorites", tint = Color.White)
+                        Icon(if (fav) Icons.Filled.Star else Icons.Filled.StarBorder, "Favorites", tint = LightGray)
                     }
                     IconButton(onClick = { slideshow = !slideshow }) {
-                        Icon(if (slideshow) Icons.Filled.Pause else Icons.Filled.Slideshow, "Slideshow", tint = Color.White)
+                        Icon(if (slideshow) Icons.Filled.Pause else Icons.Filled.Slideshow, "Slideshow", tint = LightGray)
                     }
-                    IconButton(onClick = { showInfo = !showInfo }) { Icon(Icons.Filled.Info, "Details", tint = Color.White) }
-                    IconButton(onClick = { menuFor = current.path }) { Icon(Icons.Filled.MoreVert, "Other", tint = Color.White) }
+                    IconButton(onClick = { showInfo = !showInfo }) { Icon(Icons.Filled.Info, "Details", tint = LightGray) }
+                    IconButton(onClick = { menuFor = current.path }) { Icon(Icons.Filled.MoreVert, "Other", tint = LightGray) }
                 }
             }
             if (showInfo) PhotoInfo(a, current, Modifier.align(Alignment.BottomCenter))
@@ -242,11 +243,11 @@ fun PhotoViewerScreen(a: Actions, queryId: Int, index: Int, path: String) {
 private fun PhotoInfo(a: Actions, f: MediaFile, modifier: Modifier) {
     val taken by produceState(f.takenAt, f.path) { value = f.takenAt ?: PhotoExif.takenAt(a.c, f) }
     Column(modifier.fillMaxWidth().background(Color(0xCC000000)).navigationBarsPadding().padding(16.dp)) {
-        Text(f.name, color = Color.White, style = MaterialTheme.typography.titleSmall)
-        InfoLine(Icons.Filled.PhotoCamera, taken?.let { Format.date(it) } ?: "?", "Taken", Color.White)
-        InfoLine(Icons.Filled.Update, Format.date(f.modified), "Modified", Color.White)
-        InfoLine(Icons.Filled.Straighten, Format.size(f.size), "Size", Color.White)
-        InfoLine(Icons.Filled.Folder, "/" + f.parent, "Location", Color.White)
+        Text(f.name, color = LightGray, style = MaterialTheme.typography.titleSmall)
+        InfoLine(Icons.Filled.PhotoCamera, taken?.let { Format.date(it) } ?: "?", "Taken", LightGray)
+        InfoLine(Icons.Filled.Update, Format.date(f.modified), "Modified", LightGray)
+        InfoLine(Icons.Filled.Straighten, Format.size(f.size), "Size", LightGray)
+        InfoLine(Icons.Filled.Folder, "/" + f.parent, "Location", LightGray)
     }
 }
 
@@ -305,7 +306,7 @@ private fun ZoomableImage(file: MediaFile, onTap: () -> Unit, onZoomChanged: (Bo
             loading = { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() } },
             error = {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.BrokenImage, "This photo cannot be shown", tint = Color.White, modifier = Modifier.size(56.dp))
+                    Icon(Icons.Filled.BrokenImage, "This photo cannot be shown", tint = LightGray, modifier = Modifier.size(56.dp))
                 }
             },
         )

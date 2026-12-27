@@ -137,7 +137,7 @@ fun HomeScreen(a: Actions) {
                                     modifier = Modifier.weight(1f).clickable { a.nav.navigate(cat.route) },
                                 ) {
                                     Column(Modifier.fillMaxWidth().padding(vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Icon(cat.icon, cat.label, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
+                                        Icon(cat.icon, cat.label, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(28.dp))
                                     }
                                 }
                             }
