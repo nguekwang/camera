@@ -11,12 +11,16 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
 import android.view.View
 import android.view.WindowManager
+import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
@@ -47,6 +51,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.Date
+import java.util.Locale
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.Executors
@@ -69,6 +75,24 @@ class MainActivity : AppCompatActivity() {
     private lateinit var snapsButton: Button
     private lateinit var zoomLabel: TextView
     private lateinit var focusRing: View
+    private lateinit var header: View
+    private lateinit var previewFrame: View
+    private lateinit var toolsRow: View
+    private lateinit var shutterRow: View
+    private lateinit var audioPanel: View
+    private lateinit var audioControls: View
+    private lateinit var audioTitleRow: View
+    private lateinit var audioTitle: TextView
+    private lateinit var audioHint: View
+    private lateinit var audioCard: View
+    private lateinit var audioWave: WaveformView
+    private lateinit var audioTimerRow: View
+    private lateinit var audioDot: View
+    private lateinit var audioTimer: TextView
+    private lateinit var audioRecord: ImageButton
+    private lateinit var audioRunning: View
+    private lateinit var audioPauseIcon: ImageView
+    private lateinit var audioPauseLabel: TextView
     private lateinit var analysisExecutor: ExecutorService
 
     private val uploader: Uploader = NotConfigured
@@ -80,6 +104,24 @@ class MainActivity : AppCompatActivity() {
     private var audio: AudioRecording? = null
     private var audioDoc: Uri? = null
     private var audioName = ""
+
+    /** When the audio recording started, as SystemClock.elapsedRealtime(). */
+    private var audioStartedAt = 0L
+
+    /** Time spent paused before the current pause, in ms. */
+    private var audioPausedFor = 0L
+
+    /** When the current pause started, or 0 if not paused. */
+    private var audioPausedAt = 0L
+    private val ticker = Handler(Looper.getMainLooper())
+    private val tick = object : Runnable {
+        override fun run() {
+            val rec = audio ?: return
+            if (audioPausedAt == 0L) audioWave.add(WaveformView.level(rec.amplitude()))
+            showAudioTime()
+            ticker.postDelayed(this, TICK_MS)
+        }
+    }
     private var camera: Camera? = null
 
     /** Opened from the lock screen: anything that leaves the camera asks to unlock first. */
@@ -145,6 +187,28 @@ class MainActivity : AppCompatActivity() {
         snapsButton = findViewById(R.id.snaps_button)
         zoomLabel = findViewById(R.id.zoom_label)
         focusRing = findViewById(R.id.focus_ring)
+        header = findViewById(R.id.header)
+        previewFrame = findViewById(R.id.preview_frame)
+        toolsRow = findViewById(R.id.tools_row)
+        shutterRow = findViewById(R.id.shutter_row)
+        audioPanel = findViewById(R.id.audio_panel)
+        audioControls = findViewById(R.id.audio_controls)
+        audioTitleRow = findViewById(R.id.audio_title_row)
+        audioTitle = findViewById(R.id.audio_title)
+        audioHint = findViewById(R.id.audio_hint)
+        audioCard = findViewById(R.id.audio_card)
+        audioWave = findViewById(R.id.audio_wave)
+        audioTimerRow = findViewById(R.id.audio_timer_row)
+        audioDot = findViewById(R.id.audio_dot)
+        audioTimer = findViewById(R.id.audio_timer)
+        audioRecord = findViewById(R.id.audio_record)
+        audioRunning = findViewById(R.id.audio_running)
+        audioPauseIcon = findViewById(R.id.audio_pause_icon)
+        audioPauseLabel = findViewById(R.id.audio_pause_label)
+        audioRecord.setOnClickListener { toggleAudio() }
+        findViewById<View>(R.id.audio_stop).setOnClickListener { stopAudio() }
+        findViewById<View>(R.id.audio_pause).setOnClickListener { togglePause() }
+        findViewById<View>(R.id.audio_discard).setOnClickListener { confirmDiscard() }
 
         eventButton.setOnClickListener {
             if (events.current == null) startEvent(null) else completeEvent()
@@ -337,7 +401,8 @@ class MainActivity : AppCompatActivity() {
                     videoCapture = capture
                 }
                 Mode.AUDIO -> {
-                    camera = provider.bindToLifecycle(this, lens, previewUseCase)
+                    // The audio screen has no preview: leave the camera off.
+                    camera = null
                 }
             }
             camera?.cameraInfo?.zoomState?.observe(this) {
@@ -544,13 +609,69 @@ class MainActivity : AppCompatActivity() {
         }
         audioDoc = doc
         audioName = name
+        audioStartedAt = SystemClock.elapsedRealtime()
+        audioPausedFor = 0L
+        audioPausedAt = 0L
+        audioTitle.text = getString(R.string.audio_title, dayLabel(Date()), timeLabel(Date()))
+        audioWave.clear()
         showMode()
-        toast(getString(R.string.recording, name))
+        ticker.post(tick)
     }
+
+    private fun togglePause() {
+        val rec = audio ?: return
+        val now = SystemClock.elapsedRealtime()
+        if (audioPausedAt == 0L) {
+            rec.pause()
+            audioPausedAt = now
+        } else {
+            rec.resume()
+            audioPausedFor += now - audioPausedAt
+            audioPausedAt = 0L
+        }
+        showMode()
+        showAudioTime()
+    }
+
+    private fun confirmDiscard() {
+        if (audio == null) return
+        AlertDialog.Builder(this)
+            .setTitle(R.string.audio_discard_title)
+            .setMessage(getString(R.string.audio_discard_message, audioName))
+            .setPositiveButton(R.string.delete) { _, _ -> discardAudio() }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun discardAudio() {
+        val rec = audio ?: return
+        audio = null
+        ticker.removeCallbacks(tick)
+        rec.stop()
+        audioDoc?.let { Docs.delete(this, it) }
+        audioDoc = null
+        toast(getString(R.string.audio_discarded, audioName))
+        showMode()
+    }
+
+    private fun showAudioTime() {
+        val now = SystemClock.elapsedRealtime()
+        val pausedNow = if (audioPausedAt == 0L) 0L else now - audioPausedAt
+        audioTimer.text = formatDuration(now - audioStartedAt - audioPausedFor - pausedNow)
+    }
+
+    private fun dayLabel(date: Date): String {
+        val pattern = android.text.format.DateFormat.getBestDateTimePattern(Locale.getDefault(), "MMMd")
+        return android.text.format.DateFormat.format(pattern, date).toString()
+    }
+
+    private fun timeLabel(date: Date): String =
+        android.text.format.DateFormat.getTimeFormat(this).format(date)
 
     private fun stopAudio() {
         val rec = audio ?: return
         audio = null
+        ticker.removeCallbacks(tick)
         val name = audioName
         if (rec.stop()) {
             toast(getString(R.string.saved, name))
@@ -665,6 +786,36 @@ class MainActivity : AppCompatActivity() {
         modeStrip.isEnabled = !busy
         lensButton.isEnabled = !busy
         eventButton.isEnabled = !busy
+        showAudioScreen()
+    }
+
+    /** In audio mode the preview and the shutter row give way to the recorder screen. */
+    private fun showAudioScreen() {
+        val audioMode = mode == Mode.AUDIO
+        val running = audio != null
+        previewFrame.visible(!audioMode)
+        toolsRow.visible(!audioMode)
+        shutterRow.visible(!audioMode)
+        audioPanel.visible(audioMode)
+        audioControls.visible(audioMode)
+        header.visible(!running)
+        modeStrip.visible(!running)
+        audioTitleRow.visible(running)
+        audioTimerRow.visible(running)
+        audioWave.visible(running)
+        // Before recording, the hint sits on the plain background; the card appears with the waveform.
+        audioCard.setBackgroundResource(if (running) R.drawable.audio_card else 0)
+        audioHint.visible(!running)
+        audioRecord.visible(!running)
+        audioRunning.visible(running)
+        val paused = audioPausedAt != 0L
+        audioDot.alpha = if (paused) 0.3f else 1f
+        audioPauseIcon.setImageResource(if (paused) R.drawable.ic_audio_resume else R.drawable.ic_audio_pause)
+        audioPauseLabel.setText(if (paused) R.string.audio_resume else R.string.audio_pause)
+    }
+
+    private fun View.visible(show: Boolean) {
+        visibility = if (show) View.VISIBLE else View.GONE
     }
 
     private fun granted(permission: String) =
@@ -681,6 +832,16 @@ class MainActivity : AppCompatActivity() {
             ModeIcon(Mode.AUDIO, R.drawable.ic_mode_audio, R.string.mode_audio),
         )
         const val REPEAT_MS = 3000L
+        const val TICK_MS = 100L
+
+        /** 00:03.5, or 1:02:03.5 past an hour. */
+        fun formatDuration(ms: Long): String {
+            val tenths = ms.coerceAtLeast(0) / 100
+            val s = tenths / 10
+            val h = s / 3600
+            return if (h > 0) String.format(Locale.US, "%d:%02d:%02d.%d", h, s / 60 % 60, s % 60, tenths % 10)
+            else String.format(Locale.US, "%02d:%02d.%d", s / 60, s % 60, tenths % 10)
+        }
         const val FOCUS_HOLD_S = 5L
         const val SEARCH_URL = "https://www.google.com/search?q="
     }

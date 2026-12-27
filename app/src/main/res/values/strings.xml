@@ -64,4 +64,13 @@
     <string name="shot_channel">Screenshots</string>
     <string name="shot_taking">Taking a screenshot</string>
     <string name="shot_no_folder">Not saved: open Camera and choose a folder first.</string>
+    <string name="audio_hint">Tap the red button to record</string>
+    <string name="audio_title">%1$s at %2$s</string>
+    <string name="audio_pause">Pause</string>
+    <string name="audio_resume">Resume</string>
+    <string name="audio_timer_zero">00:00.0</string>
+    <string name="audio_discard">Delete recording</string>
+    <string name="audio_discard_title">Delete this recording?</string>
+    <string name="audio_discard_message">%1$s is stopped and deleted.</string>
+    <string name="audio_discarded">Deleted: %1$s</string>
 </resources>
