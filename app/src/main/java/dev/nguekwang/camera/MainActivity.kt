@@ -75,6 +75,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var lensButton: ImageButton
     private lateinit var snapsButton: View
     private lateinit var snapsCount: TextView
+    private lateinit var screenshotsButton: View
     private lateinit var saveToggle: SaveToggle
     private lateinit var zoomLabel: TextView
     private lateinit var previewFrame: View
@@ -157,6 +158,7 @@ class MainActivity : AppCompatActivity() {
     ) { tree: Uri? ->
         if (tree == null) return@registerForActivityResult
         screenshotFolder.set(tree)
+        showLabels()
         lifecycleScope.launch {
             withContext(Dispatchers.IO) { Screenshots.purge(this@MainActivity) }
         }
@@ -196,10 +198,13 @@ class MainActivity : AppCompatActivity() {
         eventButton.setOnClickListener {
             if (events.current == null) startEvent(null) else completeEvent()
         }
-        findViewById<View>(R.id.folder_button).setOnClickListener {
-            unlocked { openRootPicker(null) }
+        findViewById<View>(R.id.folder_button).apply {
+            setOnClickListener { unlocked { openRootPicker(null) } }
+            // The screenshot folder is chosen once, so after that it is changed by a long press here.
+            setOnLongClickListener { unlocked { askScreenshotFolder() }; true }
         }
-        findViewById<View>(R.id.screenshots_button).setOnClickListener {
+        screenshotsButton = findViewById(R.id.screenshots_button)
+        screenshotsButton.setOnClickListener {
             unlocked { askScreenshotFolder() }
         }
         snapsButton.setOnClickListener {
@@ -765,6 +770,8 @@ class MainActivity : AppCompatActivity() {
         eventButton.contentDescription = getString(if (event == null) R.string.start_event else R.string.complete_event)
         folderLabel.text = root.uri?.let { getString(R.string.folder_label, SaveFolder.label(it)) }
         folderLabel.visible(root.uri != null)
+        // Shown only until the screenshot folder is chosen; then a long press on the folder button changes it.
+        screenshotsButton.visible(screenshotFolder.uri == null)
         showSnapCount()
     }
 
@@ -772,6 +779,8 @@ class MainActivity : AppCompatActivity() {
         val n = Snaps.list(this).size
         snapsCount.text = n.toString()
         snapsCount.visible(n > 0)
+        // The list of snaps is shown only while there are snaps to look at.
+        snapsButton.visible(n > 0)
     }
 
     /** A video or an audio recording is running. */
