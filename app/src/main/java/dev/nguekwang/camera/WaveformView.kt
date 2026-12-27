@@ -25,12 +25,12 @@ class WaveformView @JvmOverloads constructor(
     private var next = 0
 
     private val loud = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = ContextCompat.getColor(context, R.color.audio_wave)
+        color = ContextCompat.getColor(context, R.color.gray_light)
         strokeWidth = barWidth
         strokeCap = Paint.Cap.ROUND
     }
     private val quiet = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = ContextCompat.getColor(context, R.color.audio_quiet)
+        color = ContextCompat.getColor(context, R.color.gray_dark)
         strokeWidth = barWidth
         strokeCap = Paint.Cap.ROUND
     }

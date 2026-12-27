@@ -1,7 +1,47 @@
 <resources>
     <style name="Theme.Camera" parent="Theme.AppCompat.NoActionBar">
-        <item name="android:windowBackground">@android:color/black</item>
-        <item name="android:statusBarColor">@android:color/black</item>
-        <item name="android:navigationBarColor">@android:color/black</item>
+        <item name="android:windowBackground">@color/black</item>
+        <item name="android:statusBarColor">@color/black</item>
+        <item name="android:navigationBarColor">@color/black</item>
+        <item name="android:colorBackground">@color/black</item>
+        <item name="android:fontFamily">@font/noto_sans</item>
+        <item name="fontFamily">@font/noto_sans</item>
+        <item name="android:textColorPrimary">@color/gray_light</item>
+        <item name="android:textColorSecondary">@color/gray_dark</item>
+        <item name="android:textColorHint">@color/gray_dark</item>
+        <item name="colorPrimary">@color/black</item>
+        <item name="colorPrimaryDark">@color/black</item>
+        <item name="colorAccent">@color/gray_light</item>
+        <item name="colorControlNormal">@color/gray_light</item>
+        <item name="colorControlActivated">@color/gray_light</item>
+        <item name="colorControlHighlight">@color/gray_dark</item>
+        <item name="colorButtonNormal">@color/gray_dark</item>
+        <item name="buttonStyle">@style/Widget.Camera.Button</item>
+        <item name="android:buttonStyle">@style/Widget.Camera.Button</item>
+        <item name="alertDialogTheme">@style/Theme.Camera.Dialog</item>
+    </style>
+
+    <style name="Widget.Camera.Button" parent="Widget.AppCompat.Button">
+        <item name="android:textColor">@color/gray_light</item>
+        <item name="android:fontFamily">@font/noto_sans</item>
+        <item name="fontFamily">@font/noto_sans</item>
+        <item name="backgroundTint">@color/gray_dark</item>
+        <item name="android:backgroundTint">@color/gray_dark</item>
+    </style>
+
+    <style name="Theme.Camera.Dialog" parent="Theme.AppCompat.Dialog.Alert">
+        <item name="android:fontFamily">@font/noto_sans</item>
+        <item name="fontFamily">@font/noto_sans</item>
+        <item name="android:windowBackground">@drawable/dialog_background</item>
+        <item name="android:colorBackground">@color/gray_dark</item>
+        <item name="colorBackgroundFloating">@color/gray_dark</item>
+        <item name="android:textColorPrimary">@color/gray_light</item>
+        <item name="android:textColorSecondary">@color/gray_light</item>
+        <item name="android:textColorHint">@color/black</item>
+        <item name="android:textColorAlertDialogListItem">@color/gray_light</item>
+        <item name="colorAccent">@color/gray_light</item>
+        <item name="colorControlNormal">@color/gray_light</item>
+        <item name="colorControlActivated">@color/gray_light</item>
+        <item name="colorControlHighlight">@color/black</item>
     </style>
 </resources>

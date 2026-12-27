@@ -3,5 +3,5 @@
     android:shape="oval">
     <stroke
         android:width="2dp"
-        android:color="@android:color/white" />
+        android:color="@color/gray_light" />
 </shape>

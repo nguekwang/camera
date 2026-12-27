@@ -30,10 +30,10 @@ class SaveToggle @JvmOverloads constructor(
     private var knob = 1f
     private var animator: ValueAnimator? = null
     private val density = resources.displayMetrics.density
-    private val track = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ContextCompat.getColor(context, R.color.toggle_track) }
-    private val thumb = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ContextCompat.getColor(context, R.color.toggle_thumb) }
-    private val onThumb = ContextCompat.getColor(context, R.color.toggle_icon_on)
-    private val offThumb = ContextCompat.getColor(context, R.color.toggle_icon_off)
+    private val track = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ContextCompat.getColor(context, R.color.gray_dark) }
+    private val thumb = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ContextCompat.getColor(context, R.color.gray_light) }
+    private val onThumb = ContextCompat.getColor(context, R.color.black)
+    private val offThumb = ContextCompat.getColor(context, R.color.gray_light)
     private val snapIcon = icon(R.drawable.ic_mode_snap)
     private val saveIcon = icon(R.drawable.ic_save_folder)
     private val rect = RectF()
