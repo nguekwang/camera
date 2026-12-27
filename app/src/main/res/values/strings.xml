@@ -4,7 +4,7 @@
     <string name="camera_denied">Camera permission is required.</string>
     <string name="cancel">Cancel</string>
     <string name="choose_folder">Folder</string>
-    <string name="choose_screenshots_message">Pick the folder your phone saves screenshots in (usually Pictures/Screenshots). Screenshots taken during an event are moved into the event folder. Screenshots left there are deleted after 7 days.</string>
+    <string name="choose_screenshots_message">Pick the folder for screenshots (usually Pictures/Screenshots). The Screenshot button in Quick Settings saves here when no event is running, and the phone\'s own screenshots taken during an event are moved into the event folder. Screenshots left here are deleted after 7 days.</string>
     <string name="choose_screenshots_title">Screenshot folder</string>
     <string name="close">Close</string>
     <string name="complete_event">Complete event</string>
@@ -60,4 +60,8 @@
     <string name="audio_needs_mic">Microphone permission is required to record audio.</string>
     <string name="zoom_ratio">%1$.1fx</string>
     <string name="zoom_one">1.0x</string>
+    <string name="shot_tile">Screenshot</string>
+    <string name="shot_channel">Screenshots</string>
+    <string name="shot_taking">Taking a screenshot</string>
+    <string name="shot_no_folder">Not saved: open Camera and choose a folder first.</string>
 </resources>

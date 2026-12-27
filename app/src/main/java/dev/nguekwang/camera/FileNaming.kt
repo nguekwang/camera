@@ -12,6 +12,7 @@ object FileNaming {
     const val PHOTO_MIME = "image/jpeg"
     const val VIDEO_MIME = "video/mp4"
     const val AUDIO_MIME = "audio/mp4"
+    const val SCREENSHOT_MIME = "image/png"
 
     private val day = DateTimeFormatter.ofPattern("yyyyMMdd")
     private val stamp = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss_SSS")
@@ -33,6 +34,9 @@ object FileNaming {
 
     fun audioName(now: LocalDateTime = LocalDateTime.now()): String =
         "REC_${stamp.format(now)}.m4a"
+
+    fun screenshotName(now: LocalDateTime = LocalDateTime.now()): String =
+        "SHOT_${stamp.format(now)}.png"
 
     fun snapName(now: LocalDateTime = LocalDateTime.now()): String =
         "SNAP_${stamp.format(now)}.jpg"
