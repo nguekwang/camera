@@ -11,8 +11,8 @@ android {
         applicationId = "dev.nguekwang.camera"
         minSdk = 26
         targetSdk = 35
-        versionCode = 18
-        versionName = "0.15.0"
+        versionCode = 19
+        versionName = "0.16.0"
         // English only: no other language is packed, so the phone's language cannot change the app.
         resourceConfigurations += "en"
     }
