@@ -1,0 +1,59 @@
+name: release
+
+# Push a tag vX.Y.Z (equal to versionName in app/build.gradle.kts) to publish a signed APK.
+# Versions with major 0 are published as pre-releases, so Obtainium (set to skip
+# pre-releases) updates the app only from 1.0.0 on.
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Check the tag against versionName
+        id: version
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          name=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
+          if [ "$tag" != "$name" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match versionName $name" >&2
+            exit 1
+          fi
+          echo "version=$name" >> "$GITHUB_OUTPUT"
+          echo "major=${name%%.*}" >> "$GITHUB_OUTPUT"
+
+      - name: Build the signed APK
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          export RELEASE_KEYSTORE="$RUNNER_TEMP/release.keystore"
+          echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > "$RELEASE_KEYSTORE"
+          ./gradlew --no-daemon assembleRelease
+          rm -f "$RELEASE_KEYSTORE"
+          cp app/build/outputs/apk/release/app-release.apk "camera-${{ steps.version.outputs.version }}.apk"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flags=""
+          if [ "${{ steps.version.outputs.major }}" = "0" ]; then flags="--prerelease"; fi
+          gh release create "$GITHUB_REF_NAME" "camera-${{ steps.version.outputs.version }}.apk" \
+            --title "$GITHUB_REF_NAME" --generate-notes $flags

@@ -30,3 +30,11 @@ echo "sdk.dir=/path/to/android-sdk" > local.properties
 
 Maven Central が 429 を返すときは `--max-workers=1` を付けて再実行する。
 署名の鍵はリポジトリに入れない。
+
+## リリース
+
+app/build.gradle.kts の versionName と同じタグ `v{versionName}` を push すると、GitHub Actions (.github/workflows/release.yml) が署名した APK `camera-{versionName}.apk` をリリースに出す。メジャー版が 0 のときはプレリリースにする。
+
+署名の鍵はリポジトリの Secrets に置く: `RELEASE_KEYSTORE_BASE64` (keystore を base64 にしたもの)、`RELEASE_KEYSTORE_PASSWORD`、`RELEASE_KEY_ALIAS`、`RELEASE_KEY_PASSWORD`。これまでの APK と同じ鍵なので、入っているアプリをそのまま上書きできる。
+
+端末では Obtainium にこのリポジトリの URL を登録すると、新しいリリースが出るたびに自動で更新する。
