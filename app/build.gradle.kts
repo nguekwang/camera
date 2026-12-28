@@ -13,6 +13,8 @@ android {
         targetSdk = 35
         versionCode = 19
         versionName = "0.16.0"
+        // English only: no other language is packed, so the phone's language cannot change the app.
+        resourceConfigurations += "en"
     }
 
     compileOptions {

@@ -3,6 +3,7 @@ package dev.nguekwang.camera
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
+import android.content.Context
 import android.os.Bundle
 import android.view.View
 import android.widget.ImageView
@@ -15,6 +16,8 @@ import java.io.File
 
 /** Shows the snaps one by one: photos as pictures, videos and audio with play controls. */
 class SnapViewerActivity : AppCompatActivity() {
+    override fun attachBaseContext(base: Context) = super.attachBaseContext(Fixed.wrap(base))
+
     private lateinit var image: ImageView
     private lateinit var video: VideoView
     private lateinit var controls: MediaController

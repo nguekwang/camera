@@ -10,6 +10,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.content.Context
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -52,13 +53,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.util.Date
 import java.util.Locale
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.Executors
 
 class MainActivity : AppCompatActivity() {
+    override fun attachBaseContext(base: Context) = super.attachBaseContext(Fixed.wrap(base))
+
     private enum class Mode { PHOTO, VIDEO, AUDIO }
 
     private class ModeIcon(val mode: Mode, val icon: Int, val label: Int)
@@ -621,7 +623,7 @@ class MainActivity : AppCompatActivity() {
             audioFile = null
             audioName = name
         }
-        audioTitle.text = getString(R.string.audio_title, dayLabel(Date()), timeLabel(Date()))
+        audioTitle.text = getString(R.string.audio_title, Fixed.dateTime())
         audioWave.clear()
         startRecTimer()
     }
@@ -661,14 +663,6 @@ class MainActivity : AppCompatActivity() {
         recTimer.text = if (busy) formatDuration(SystemClock.elapsedRealtime() - recStartedAt)
         else getString(R.string.rec_timer_zero)
     }
-
-    private fun dayLabel(date: Date): String {
-        val pattern = android.text.format.DateFormat.getBestDateTimePattern(Locale.getDefault(), "MMMd")
-        return android.text.format.DateFormat.format(pattern, date).toString()
-    }
-
-    private fun timeLabel(date: Date): String =
-        android.text.format.DateFormat.getTimeFormat(this).format(date)
 
     private fun stopAudio() {
         val rec = audio ?: return
@@ -813,7 +807,7 @@ class MainActivity : AppCompatActivity() {
         previewFrame.visible(!audioMode)
         audioPanel.visible(audioMode)
         if (audioMode && !running) {
-            audioTitle.text = getString(R.string.audio_title, dayLabel(Date()), timeLabel(Date()))
+            audioTitle.text = getString(R.string.audio_title, Fixed.dateTime())
             audioWave.clear()
         }
         audioDiscard.visibility = if (running) View.VISIBLE else View.INVISIBLE
