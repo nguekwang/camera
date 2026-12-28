@@ -89,13 +89,8 @@ import dev.nguekwang.media.ui.common.SectionHeader
 import dev.nguekwang.media.ui.common.SortMenu
 import dev.nguekwang.media.ui.music.NameDialog
 import java.io.File
-
-private val kindColors = mapOf(
-    MediaKind.VIDEO to Color(0xFF7FA7F5),
-    MediaKind.AUDIO to Color(0xFF9AD0A1),
-    MediaKind.IMAGE to Color(0xFFF2C46D),
-    MediaKind.OTHER to Color(0xFF9EA3AD),
-)
+import dev.nguekwang.media.ui.theme.Black
+import dev.nguekwang.media.ui.theme.DarkGray
 
 /** The file manager overview: storage by type, clean-up suggestions, categories, folders. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -120,16 +115,17 @@ fun FilesScreen(a: Actions) {
                 Card(Modifier.fillMaxWidth().padding(16.dp), shape = RoundedCornerShape(16.dp)) {
                     Column(Modifier.padding(16.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.Cloud, "B2 usage", tint = MaterialTheme.colorScheme.primary)
+                            Icon(Icons.Filled.Cloud, "B2 usage", tint = MaterialTheme.colorScheme.onSurface)
                             Spacer(Modifier.width(10.dp))
                             Text("${Format.size(total)}  ${usage.sumOf { it.count }}", style = MaterialTheme.typography.headlineSmall)
                         }
                         Spacer(Modifier.height(10.dp))
-                        Row(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
+                        // One dark gray block per type, in the order of the list below, split by black gaps.
+                        Row(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)).background(Black)) {
                             usage.sortedBy { it.kind }.forEach { u ->
                                 if (total > 0 && u.bytes > 0) Box(
                                     Modifier.fillMaxHeight().weight(u.bytes.toFloat() / total)
-                                        .background(kindColors[MediaKind.fromCode(u.kind)] ?: Color.Gray)
+                                        .padding(end = 2.dp).clip(RoundedCornerShape(5.dp)).background(DarkGray)
                                 )
                             }
                         }
@@ -137,8 +133,6 @@ fun FilesScreen(a: Actions) {
                         usage.sortedBy { it.kind }.forEach { u ->
                             val k = MediaKind.fromCode(u.kind)
                             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
-                                Box(Modifier.size(10.dp).clip(RoundedCornerShape(5.dp)).background(kindColors[k] ?: Color.Gray))
-                                Spacer(Modifier.width(8.dp))
                                 Icon(k.icon(), k.label, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.weight(1f))
                                 Text("${u.count}  ${Format.size(u.bytes)}", style = MaterialTheme.typography.bodyMedium)
@@ -207,7 +201,7 @@ fun FilesScreen(a: Actions) {
 private fun CleanCard(icon: ImageVector, label: String, value: String, enabled: Boolean = true, onClick: () -> Unit) {
     Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clickable(enabled = enabled, onClick = onClick), shape = RoundedCornerShape(14.dp)) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, label, tint = MaterialTheme.colorScheme.primary)
+            Icon(icon, label, tint = MaterialTheme.colorScheme.onSurface)
             Spacer(Modifier.width(14.dp))
             Text(value, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         }
@@ -218,7 +212,7 @@ private fun CleanCard(icon: ImageVector, label: String, value: String, enabled: 
 private fun KindTile(icon: ImageVector, label: String, modifier: Modifier, onClick: () -> Unit) {
     Card(modifier.clickable(onClick = onClick), shape = RoundedCornerShape(14.dp)) {
         Column(Modifier.fillMaxWidth().padding(vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(icon, label, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
+            Icon(icon, label, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(28.dp))
         }
     }
 }
@@ -272,7 +266,7 @@ fun BrowseScreen(a: Actions, path: String) {
                     val f = folders[i]
                     ListItem(
                         modifier = Modifier.clickable { a.nav.navigate("browse?path=${android.net.Uri.encode(f.path)}") },
-                        leadingContent = { Icon(Icons.Filled.Folder, null, tint = MaterialTheme.colorScheme.primary) },
+                        leadingContent = { Icon(Icons.Filled.Folder, null, tint = MaterialTheme.colorScheme.onSurface) },
                         headlineContent = { Text(f.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     )
                 }

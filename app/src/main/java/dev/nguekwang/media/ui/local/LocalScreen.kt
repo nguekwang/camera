@@ -413,7 +413,7 @@ private fun EntryRow(e: LocalEntry, selected: Boolean, onClick: () -> Unit, onLo
     ) {
         Box {
             EntryIcon(e, 48.dp)
-            if (selected) Icon(Icons.Filled.CheckCircle, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.align(Alignment.TopEnd).size(18.dp))
+            if (selected) Icon(Icons.Filled.CheckCircle, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.align(Alignment.TopEnd).size(18.dp))
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {

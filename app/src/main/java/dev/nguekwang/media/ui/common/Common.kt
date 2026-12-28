@@ -94,7 +94,7 @@ fun FileRow(
     ) {
         Box {
             Thumbnail(file)
-            if (selected) Icon(Icons.Filled.CheckCircle, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.align(Alignment.TopEnd).size(18.dp))
+            if (selected) Icon(Icons.Filled.CheckCircle, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.align(Alignment.TopEnd).size(18.dp))
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
@@ -105,8 +105,8 @@ fun FileRow(
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        if (favorite) Icon(Icons.Filled.Star, "Favorites", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-        if (downloaded) Icon(Icons.Filled.DownloadDone, "Downloaded", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 4.dp).size(18.dp))
+        if (favorite) Icon(Icons.Filled.Star, "Favorites", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp))
+        if (downloaded) Icon(Icons.Filled.DownloadDone, "Downloaded", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(start = 4.dp).size(18.dp))
         trailing?.invoke()
     }
 }

@@ -7,6 +7,6 @@
     <style name="Theme.B2Media.Player" parent="Theme.B2Media">
         <item name="android:windowBackground">@android:color/black</item>
     </style>
-    <color name="bg">#0F1115</color>
-    <color name="launcher_bg">#1F3657</color>
+    <color name="bg">#000000</color>
+    <color name="launcher_bg">#000000</color>
 </resources>
