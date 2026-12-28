@@ -13,33 +13,17 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:paddingHorizontal="12dp">
-        <LinearLayout
-            android:orientation="vertical"
+        <TextView
+            android:id="@+id/event_label"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_weight="1">
-            <TextView
-                android:textStyle="bold"
-                android:textColor="@color/gray_light"
-                android:ellipsize="end"
-                android:id="@+id/event_label"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:drawableStart="@drawable/ic_event_small"
-                android:drawablePadding="6dp"
-                android:visibility="gone"
-                android:singleLine="true"/>
-            <TextView
-                android:drawableStart="@drawable/ic_folder_small"
-                android:drawablePadding="6dp"
-                android:visibility="gone"
-                android:textColor="@color/gray_dark"
-                android:ellipsize="start"
-                android:id="@+id/folder_label"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:singleLine="true"/>
-        </LinearLayout>
+            android:layout_weight="1"
+            android:textColor="@color/gray_light"
+            android:ellipsize="start"
+            android:singleLine="true"
+            android:drawableStart="@drawable/ic_event_small"
+            android:drawablePadding="6dp"
+            android:visibility="invisible"/>
         <ImageButton
             android:id="@+id/event_button"
             style="@style/Widget.Camera.IconButton"
