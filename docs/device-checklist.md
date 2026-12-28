@@ -1,51 +1,51 @@
-# 実機確認のチェックリスト
+# On-device checklist
 
-ビルドした環境には実機もエミュレータも無いため、下の項目はすべて「未確認」です。確かめた結果を「結果」の列に書いてください。複数メーカーのイヤホン(少なくとも A2DP の機器1台、できれば LE Audio の機器1台)で確かめます。
+The build environment has no real device or emulator, so every item below is "Unchecked". Write what you find in the Result column. Check with earphones from more than one maker (at least one A2DP device, and one LE Audio device if possible).
 
-| # | 項目 | 手順 | 期待する動き | 結果 |
+| # | Item | Steps | Expected | Result |
 | --- | --- | --- | --- | --- |
-| B1 | Private バケットに接続 | 設定で URL とトークンを入れ「保存して接続テスト」 | バケット名と権限が出る | 未確認 |
-| B2 | 一覧の取得 | 「今すぐ同期」 | ホームに件数が出る | 未確認 |
-| B3 | 数万件の一覧 | 数万件あるバケットで同期 | 途中で落ちず、件数がそろう。スクロールが重くならない | 未確認 |
-| B4 | 動画のストリーミング | 動画を開く | 数秒で再生が始まる | 未確認 |
-| B5 | シーク | 再生中にシークバーを後ろへ | 最初から読み直さずに再生が続く | 未確認 |
-| B6 | 音楽のストリーミング | 曲をタップ(Bluetooth 接続中) | 再生される | 未確認 |
-| B7 | 写真の表示 | 写真を開き、拡大・スワイプ | 表示・ズーム・前後の移動ができる | 未確認 |
-| B8 | 認証切れからの復帰 | `DOWNLOAD_TTL_SECONDS=60` で再生し、2分後にシーク | 止まらずに続く(トークンを自動で取り直す) | 未確認 |
-| M1 | 通常再生・一時停止・次・前 | 再生中の画面で操作 | その通りに動く | 未確認 |
-| M2 | シャッフル・リピート | ボタンを切り替える | 曲順・繰り返しが変わる | 未確認 |
-| M3 | バックグラウンド・画面ロック中 | ホームに戻る・画面を消す | 再生が続く | 未確認 |
-| M4 | 通知欄・ロック画面の操作 | 通知・ロック画面のボタン | 再生・一時停止・前・次が効く | 未確認 |
-| M5 | 再生位置の保存 | 曲の途中で止めてアプリを終了し、同じ曲を開く | 止めた位置から始まる | 未確認 |
-| BT1 | Bluetooth 接続中に再生 | イヤホンを接続して曲をタップ | 再生される | 未確認 |
-| BT2 | イヤホンの再生操作 | 一時停止中にイヤホンで再生 | 再生される | 未確認 |
-| BT3 | イヤホンの停止操作 | 再生中にイヤホンで一時停止 | 止まる | 未確認 |
-| BT4 | イヤホンの次曲操作 | イヤホンで次の曲 | 次の曲になる | 未確認 |
-| BT5 | イヤホンの前曲操作 | イヤホンで前の曲 | 前の曲になる(再生位置が3秒を過ぎていると曲の頭に戻るのが Media3 の標準) | 未確認 |
-| BT6 | イヤホンを外す | 再生中にケースへ戻す・耳から外して切断 | すぐ一時停止。スピーカーから音が出ない | 未確認 |
-| BT7 | Bluetooth 切断 | 再生中に端末の Bluetooth をオフ | すぐ一時停止 | 未確認 |
-| BT8 | スピーカーに切り替え | 再生中に出力先をスピーカーへ(クイック設定のメディア出力) | 一時停止 | 未確認 |
-| BT9 | 有線イヤホンに切り替え | 再生中に有線イヤホンを挿す | 一時停止 | 未確認 |
-| BT10 | 再接続で再開しない | BT6 の後、イヤホンを再接続 | 再生されない | 未確認 |
-| BT11 | 画面ロック中のイヤホン操作 | 画面を消してイヤホンで操作 | 効く | 未確認 |
-| BT12 | バックグラウンドでのイヤホン操作 | 別のアプリを開いてイヤホンで操作 | 効く | 未確認 |
-| BT13 | Bluetooth なしで再生できない | イヤホンを外した状態で曲をタップ・通知の再生 | 再生されず「Bluetoothイヤホンに接続されていないため再生できません」 | 未確認 |
-| BT14 | アプリ再起動で再生しない | 再生中にアプリをタスクから消し、もう一度開く | 前回の曲が一時停止で出る | 未確認 |
-| BT15 | 着信 | 再生中に電話を受けて切る | 着信中は止まり、通話の後に戻る。通話中に Bluetooth が切れたら戻らない | 未確認 |
-| F1 | アップロード | フォルダ表示の右下から写真を選ぶ | B2 に上がり一覧に出る(write トークン) | 未確認 |
-| F2 | 名前の変更・移動・削除 | 長押しの操作 | B2 で反映される(write トークン) | 未確認 |
-| F3 | ダウンロードとオフライン再生 | ダウンロード後に機内モードで再生 | 再生できる | 未確認 |
+| B1 | Connect to a private bucket | In Settings, enter the URL and token and tap Save and test connection | The bucket name and permission appear | Unchecked |
+| B2 | Fetch the list | Tap Sync now | Home shows the counts | Unchecked |
+| B3 | A list of tens of thousands | Sync a bucket with tens of thousands of files | Does not crash midway; counts match; scrolling stays smooth | Unchecked |
+| B4 | Video streaming | Open a video | Playback starts within a few seconds | Unchecked |
+| B5 | Seek | During playback, drag the seek bar forward | Playback continues without reloading from the start | Unchecked |
+| B6 | Music streaming | Tap a song (with Bluetooth connected) | It plays | Unchecked |
+| B7 | Photo display | Open a photo, zoom and swipe | Display, zoom and moving between photos work | Unchecked |
+| B8 | Recovery from token expiry | Play with `DOWNLOAD_TTL_SECONDS=60`, then seek 2 minutes later | Continues without stopping (the token is refetched automatically) | Unchecked |
+| M1 | Play, pause, next, previous | Use the controls on the playing screen | They work as pressed | Unchecked |
+| M2 | Shuffle and repeat | Toggle the buttons | Order and repetition change | Unchecked |
+| M3 | Background and screen lock | Go to Home, turn the screen off | Playback continues | Unchecked |
+| M4 | Notification and lock screen controls | Buttons on the notification and lock screen | Play, pause, previous and next work | Unchecked |
+| M5 | Saving the playback position | Stop midway through a song, close the app, open the same song | Starts where it stopped | Unchecked |
+| BT1 | Play while on Bluetooth | Connect earphones and tap a song | It plays | Unchecked |
+| BT2 | Play from earphones | While paused, press play on the earphones | It plays | Unchecked |
+| BT3 | Pause from earphones | While playing, pause on the earphones | It stops | Unchecked |
+| BT4 | Next from earphones | Next track on the earphones | Goes to the next song | Unchecked |
+| BT5 | Previous from earphones | Previous track on the earphones | Goes to the previous song (past 3 seconds in, it goes to the start of the song, the Media3 default) | Unchecked |
+| BT6 | Remove the earphones | While playing, put them back in the case or take them out to disconnect | Pauses at once. No sound from the speaker | Unchecked |
+| BT7 | Bluetooth disconnect | While playing, turn off Bluetooth on the device | Pauses at once | Unchecked |
+| BT8 | Switch to the speaker | While playing, switch the output to the speaker (media output in Quick Settings) | Pauses | Unchecked |
+| BT9 | Switch to wired earphones | While playing, plug in wired earphones | Pauses | Unchecked |
+| BT10 | No resume on reconnect | After BT6, reconnect the earphones | Does not play | Unchecked |
+| BT11 | Earphone controls with the screen locked | Turn the screen off and use the earphones | They work | Unchecked |
+| BT12 | Earphone controls in the background | Open another app and use the earphones | They work | Unchecked |
+| BT13 | No playback without Bluetooth | With the earphones removed, tap a song or press play in the notification | Does not play, and shows "Cannot play: no Bluetooth earphones connected" | Unchecked |
+| BT14 | No playback on app restart | While playing, remove the app from recents and open it again | The last song appears, paused | Unchecked |
+| BT15 | Incoming call | While playing, answer a call and hang up | Stops during the call and resumes after. Does not resume if Bluetooth disconnected during the call | Unchecked |
+| F1 | Upload | Pick a photo from the bottom right of the folder view | It goes up to B2 and appears in the list (write token) | Unchecked |
+| F2 | Rename, move, delete | Long-press actions | Reflected on B2 (write token) | Unchecked |
+| F3 | Download and offline playback | Download, then play in airplane mode | It plays | Unchecked |
 
-確かめる Android: 8.0〜12(出力先を推定する方式)と 13 以降(実際の出力先を読む方式)で動きが違うため、両方で確かめるのが望ましいです。
+Android versions to check: behavior differs between 8.0 to 12 (output is estimated) and 13 and later (actual output is read), so checking both is best.
 
-## 端末のファイル(0.4.0)
+## Files on the device (0.4.0)
 
-- [ ] 「ファイル」タブのスマホの記号の行から開き、鍵のボタンで設定の「すべてのファイルへのアクセス」が開く。オンにして戻ると一覧が出る
-- [ ] 内部ストレージの使用量/容量が設定アプリの表示と合う。メモリーカードを差していればその行も出る
-- [ ] 画像のサムネイルが出る。ファイルをタップして開くアプリを選べる
-- [ ] 新しいフォルダ、名前の変更、コピーと貼り付け、移動と貼り付け、削除がそれぞれ反映される。同じ名前の所へコピーすると「(1)」が付く
-- [ ] 写真を移動・削除したあと、ギャラリーアプリにも反映される
-- [ ] 大きい動画をメモリーカードへ移すとき、上の線で進み具合が分かる
-- [ ] 共有で他のアプリにファイルを渡せる
-- [ ] B2 へアップロードし、B2 のフォルダ表示に出る(書き込み用のトークンのとき)
-- [ ] 音・振動・タップの波紋が出ない(アプリ全体の決まりと同じか)
+- [ ] Open from the row with the phone symbol in the Files tab; the key button opens the "All files access" setting. After turning it on and coming back, the list appears
+- [ ] Used/total space of internal storage matches the Settings app. With a memory card inserted, its row appears too
+- [ ] Images have thumbnails. Tapping a file lets you choose an app to open it
+- [ ] New folder, rename, copy and paste, move and paste, and delete are each reflected. Copying to a place with the same name adds "(1)"
+- [ ] After moving or deleting photos, the gallery app reflects it too
+- [ ] When moving a large video to the memory card, the line at the top shows progress
+- [ ] Share hands the file to another app
+- [ ] Upload to B2, and it appears in the B2 folder view (with a write token)
+- [ ] No sound, vibration or tap ripple (same as the rule for the whole app)

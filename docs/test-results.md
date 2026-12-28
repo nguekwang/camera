@@ -1,48 +1,48 @@
-# テスト結果
+# Test results
 
-2026-12-27 にビルド環境(Linux、実機・エミュレータなし)で実行した結果です。実機での確認は [device-checklist.md](device-checklist.md) にまとめ、すべて未確認です。
+Results of runs on 2026-12-27 in the build environment (Linux, no real device or emulator). Checks on a real device are in [device-checklist.md](device-checklist.md), all unchecked.
 
-## ビルドと lint
+## Build and lint
 
-| 項目 | 結果 |
+| Item | Result |
 | --- | --- |
-| `./gradlew assembleDebug` | 成功 (`app-debug.apk` 約27MB、署名あり) |
-| `./gradlew assembleRelease` | 成功 (`app-release.apk` 約19MB、V2 署名を apksigner で確認) |
-| `./gradlew lintDebug` | エラー0件(警告12件: 非推奨 API の書き方の案内など) |
-| `go vet ./...` | 指摘なし |
+| `./gradlew assembleDebug` | Passed (`app-debug.apk` about 27 MB, signed) |
+| `./gradlew assembleRelease` | Passed (`app-release.apk` about 19 MB, V2 signature checked with apksigner) |
+| `./gradlew lintDebug` | 0 errors (12 warnings: hints about deprecated API usage and similar) |
+| `go vet ./...` | No findings |
 
-## アプリの単体テスト(30件すべて成功)
+## App unit tests (all 30 passed)
 
-`./gradlew testDebugUnitTest`。Android の部品を使うものは Robolectric(Android 15 相当)で動かしています。
+`./gradlew testDebugUnitTest`. Tests that use Android components run on Robolectric (equivalent to Android 15).
 
-| テスト | 確かめたこと |
+| Test | What it checks |
 | --- | --- |
-| OutputRulesTest (4) | Android 13 以上の出力先の判定、Android 8〜12 の推定(ペアリングだけでは Bluetooth にしない、A2DP が使われていなければ違う、スピーカー強制、有線と Bluetooth が同時なら分からない扱い、LE Audio、SCO だけは違う)、再生開始と一時停止の決まり(5-4 の表) |
-| BluetoothGatePlayerTest (4) | Bluetooth でないとき play と setPlayWhenReady(true) を拒否、Bluetooth なら通す、一時停止は常に通す、有線・不明・その他は拒否、モードをオフにしたときだけ通す |
-| RangeCacheTest (2) | Range に答えるサーバーに対し、プレイヤーと同じ読み込み経路(OkHttp + Media3 キャッシュ)で、途中の位置は `bytes=150000-153999` のように必要な部分だけ要求する、同じ部分をもう一度読むとネットワークに行かない、先頭から取り直さない。キャッシュ上限を下げると古いものから消える |
-| DownloadAuthTest (3) | ダウンロードトークンを期限の5分前まで使い回す、401 のときは一度だけ取り直して再試行する(同時に何本来ても取り直しは1回)、2回続けて 401 なら諦める、トークンはヘッダーだけで URL に入らない、日本語のファイル名の URL |
-| SyncEngineTest (5) | ページごとの同期とフォルダの作成、変わらないファイルの曲名などは残す、消えたファイルは消す、同じ名前で上げ直したら情報を読み直す、10万件を5000件ずつ・DBへ500件ずつで処理する、進まない一覧はエラーにする |
-| FileQueryTest (5) | 検索語は SQL に埋め込まず引数で渡す、`%` `_` をエスケープする、複数語は AND、絞り込みと並べ替えの SQL、最近再生の並び |
-| MediaTypesTest (4) | 指示書の拡張子がすべて正しい種類になる、パスの扱い、URL のエンコード、時間とサイズの表示 |
-| SmokeTest (3) | MainActivity がホームまで描画して落ちない、再生サービスが MediaSession を作って終われる、存在しない動画を開いてもエラー表示で落ちない |
+| OutputRulesTest (4) | Output detection on Android 13 and later; estimation on Android 8 to 12 (pairing alone is not Bluetooth, not Bluetooth if A2DP is not in use, forced speaker, wired and Bluetooth at the same time is treated as unknown, LE Audio, SCO alone is not); the rules for starting playback and pausing (the table in 5-4) |
+| BluetoothGatePlayerTest (4) | Refuses play and setPlayWhenReady(true) when not on Bluetooth, lets them through on Bluetooth, pause always goes through, wired/unknown/other are refused, lets them through only when the mode is off |
+| RangeCacheTest (2) | Against a server that answers Range, on the same read path as the player (OkHttp + Media3 cache): a position in the middle requests only the needed part, like `bytes=150000-153999`; reading the same part again does not hit the network; it does not refetch from the start. Lowering the cache limit removes the oldest entries first |
+| DownloadAuthTest (3) | Reuses the download token until 5 minutes before expiry; on 401 fetches a new one once and retries (only one refetch even with many concurrent requests); gives up after two 401s in a row; the token is only in the header, never in the URL; URLs with non-ASCII (Japanese) file names |
+| SyncEngineTest (5) | Page-by-page sync and folder creation; keeps titles and so on for unchanged files; removes files that are gone; re-reads information when a file is re-uploaded with the same name; processes 100,000 files at 5,000 per page and 500 at a time into the DB; a list that does not advance is an error |
+| FileQueryTest (5) | Search words are passed as arguments, never embedded in SQL; `%` and `_` are escaped; several words are ANDed; SQL for filters and sorting; order of recently played |
+| MediaTypesTest (4) | Every extension in the specification maps to the right type; path handling; URL encoding; display of durations and sizes |
+| SmokeTest (3) | MainActivity renders up to Home without crashing; the playback service creates a MediaSession and can shut down; opening a missing video shows an error without crashing |
 
-## バックエンドのテスト(10件すべて成功)
+## Backend tests (all 10 passed)
 
-`go test ./...`。B2 API の代わりに、同じ形で答える偽のサーバーを使っています。
+`go test ./...`. A fake server that answers in the same shape stands in for the B2 API.
 
-| テスト | 確かめたこと |
+| Test | What it checks |
 | --- | --- |
-| TestAuthRequired | トークン無し・違うトークンは 401、read のトークンで削除は 403 |
-| TestBruteForceIsSlowedDown | 5回失敗した接続元は正しいトークンでもしばらく 429 |
-| TestListPagingAndPrefix | 1ページ10件で25件を3ページで取れる、`B2_PREFIX` の外は見えない、名前はフォルダからの相対 |
-| TestListFoldersWithDelimiter | `delimiter=/` でフォルダとファイルに分かれる |
-| TestPathTraversalRejected | `..`、`/` 始まり、空のフォルダ名を拒否 |
-| TestDownloadTokenScopedToPrefix | ダウンロードトークンが `B2_PREFIX` に限られ、期限が未来 |
-| TestExpiredAccountTokenIsRenewed | B2 のトークンが切れたら取り直して成功する |
-| TestUploadRenameDelete | アップロード(SHA-1 を最後に付ける方式が B2 の検証を通る)、同じ名前は 409、名前の変更で元が消える、削除後は 404 |
-| TestMakeFolder | `.bzEmpty` でフォルダを作る |
-| TestShortTokensRejected | 32文字未満のトークンや知らない権限名で起動しない |
+| TestAuthRequired | No token or a wrong token is 401; deleting with a read token is 403 |
+| TestBruteForceIsSlowedDown | A client that failed 5 times gets 429 for a while, even with the right token |
+| TestListPagingAndPrefix | 25 files come in 3 pages of 10; nothing outside `B2_PREFIX` is visible; names are relative to the folder |
+| TestListFoldersWithDelimiter | `delimiter=/` splits folders and files |
+| TestPathTraversalRejected | Rejects `..`, a leading `/`, and empty folder names |
+| TestDownloadTokenScopedToPrefix | The download token is limited to `B2_PREFIX` and expires in the future |
+| TestExpiredAccountTokenIsRenewed | When the B2 token expires, a new one is fetched and the call succeeds |
+| TestUploadRenameDelete | Upload (the SHA-1-at-the-end method passes B2's check), same name is 409, rename removes the original, 404 after delete |
+| TestMakeFolder | Creates a folder with `.bzEmpty` |
+| TestShortTokensRejected | Does not start with a token shorter than 32 characters or an unknown permission name |
 
-## 実機・本物の B2 で確かめていないこと
+## Not checked on a real device or real B2
 
-本物の B2(Backblaze のサーバー)にはつないでいません(この環境から鍵を使わないため)。API の形は Backblaze の B2 Native API v3 の仕様に合わせています。実機と本物の B2 での確認は [device-checklist.md](device-checklist.md) の手順で行ってください。
+Not connected to real B2 (Backblaze's servers), because no key is used from this environment. The API shape follows Backblaze's B2 Native API v3 specification. Check on a real device and real B2 with the steps in [device-checklist.md](device-checklist.md).

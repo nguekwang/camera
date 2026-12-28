@@ -1,116 +1,116 @@
-# 機能一覧
+# Features
 
-指示書の章ごとに、実装したものとその場所を並べます。実機での確認は [device-checklist.md](device-checklist.md) を参照(この文書の時点ではすべて未確認)。
+What was built for each chapter of the specification, and where it lives. For checks on a real device, see [device-checklist.md](device-checklist.md) (none of them done as of this document).
 
-## 2. B2 連携
+## 2. B2 integration
 
-| 機能 | 実装 | 場所 |
+| Feature | Implementation | Location |
 | --- | --- | --- |
-| バケット内のファイル一覧・フォルダ階層・名前・サイズ・更新日時・Content-Type | B2 の `b2_list_file_names` を1ページずつ。フォルダはファイル名の `/` から作る | `backend/server.go`、`app/.../data/SyncEngine.kt` |
-| ページング | バックエンドは最大1万件/ページ、アプリの同期は5000件/ページ、DB へは500件ずつ。画面は Paging 3 で60件ずつ | `SyncEngine.kt`、`LibraryRepository.kt` |
-| 数万〜数十万件 | 一覧全体をメモリに持たない。10万件で確かめた(テスト) | `SyncEngineTest` |
-| Room キャッシュ | 前回の一覧をすぐ表示。同期で見つからなくなったファイルだけ消す。同じファイルの曲名などは残す | `data/db/` |
-| 手動更新・定期更新 | ホームの更新ボタン・設定の「今すぐ同期」、WorkManager の定期実行(1〜24時間) | `data/work/Workers.kt` |
-| ダウンロード・Range ストリーミング | 期限付きトークンで B2 から直接。シークは Range で必要な部分だけ。読んだ部分は端末のキャッシュから | `DownloadAuth.kt`、`AppContainer.kt`、`RangeCacheTest` |
-| 検索 | ファイル名・曲名・アーティスト・アルバム・フォルダ名 | `FileQuery.kt` |
+| File list, folder hierarchy, name, size, modified time and Content-Type of files in the bucket | B2 `b2_list_file_names`, one page at a time. Folders are built from the `/` in file names | `backend/server.go`, `app/.../data/SyncEngine.kt` |
+| Paging | Backend up to 10,000 per page, app sync 5,000 per page, 500 at a time into the DB. Screens load 60 at a time with Paging 3 | `SyncEngine.kt`, `LibraryRepository.kt` |
+| Tens to hundreds of thousands of files | The whole list is never held in memory. Checked with 100,000 files (test) | `SyncEngineTest` |
+| Room cache | Shows the previous list right away. Sync deletes only files no longer found, and keeps titles and other data for unchanged files | `data/db/` |
+| Manual and periodic refresh | Refresh button on Home and Sync now in Settings; periodic WorkManager job (1 to 24 hours) | `data/work/Workers.kt` |
+| Download and Range streaming | Directly from B2 with a time-limited token. Seeking fetches only the needed part with Range. Parts already read come from the on-device cache | `DownloadAuth.kt`, `AppContainer.kt`, `RangeCacheTest` |
+| Search | File name, title, artist, album, folder name | `FileQuery.kt` |
 
-## 2-3. セキュリティ
+## 2-3. Security
 
-- B2 の鍵はバックエンドだけ。APK に鍵・トークン・URL の埋め込みなし
-- アプリ→バックエンドはアプリのトークン(read / write の2種類)。アプリ→B2 は期限付き・フォルダ限定のダウンロードトークン
-- トークンは URL に載せず Authorization ヘッダーだけで送る(キャッシュのキーやログに残らない)
-- アプリのトークンは Android Keystore の AES-GCM 鍵で暗号化して保存。バックアップ対象外
-- HTTPS 以外の通信は OS の設定で禁止(network_security_config)
-- バックエンド: トークンは SHA-256 で持ち、比較は定数時間。5回失敗した接続元は待たせる。フォルダ指定の `..` などを拒否。上書きのアップロード・名前の変更は 409 で拒否
-- S3 互換 API の署名付き URL も検討したが、URL に署名が入りキャッシュのキーやログに残るため、ヘッダーで渡せる B2 ネイティブのダウンロード認可トークンを選んだ
+- The B2 key is only on the backend. No key, token or URL is embedded in the APK
+- App to backend uses an app token (two kinds: read / write). App to B2 uses a time-limited, folder-scoped download token
+- Tokens are never put in URLs; they are sent only in the Authorization header (so they do not end up in cache keys or logs)
+- The app token is stored encrypted with an AES-GCM key in the Android Keystore, and excluded from backups
+- Any traffic other than HTTPS is blocked by the OS setting (network_security_config)
+- Backend: tokens are kept as SHA-256 and compared in constant time. A client that fails 5 times is made to wait. Folder arguments such as `..` are rejected. Uploads and renames that would overwrite are rejected with 409
+- Signed URLs from the S3-compatible API were considered, but they put the signature in the URL, where it ends up in cache keys and logs, so the B2 native download authorization token, which can be sent in a header, was chosen
 
-## 3. ホーム画面
+## 3. Home screen
 
-- カテゴリ8つ(動画・音楽・写真・フォルダ・お気に入り・最近再生・最近追加・ダウンロード)
-- 下のナビゲーション(ホーム・動画・音楽・写真・ファイル)
-- 最近再生・最近追加のサムネイル行。同期の状態と失敗の表示
-- ダークテーマだけ。ライトのテーマも切り替えの設定もない
-- 画面の言語は英語だけ。端末の言語設定に関係なく英語で出る
-- 日時はすべて YYYY/MM/DD HH:MM:SS(24時間)で出す(`core/Format.kt` の `date`)
+- Eight categories (videos, music, photos, folders, favorites, recently played, recently added, downloads)
+- Bottom navigation (Home, Videos, Music, Photos, Files)
+- Thumbnail rows for recently played and recently added. Sync status and failures are shown
+- Dark theme only. There is no light theme and no setting to switch
+- The UI language is English only, whatever the device language
+- All dates and times are shown as YYYY/MM/DD HH:MM:SS (24-hour) (`date` in `core/Format.kt`)
 
-## 4. 動画プレイヤー(`ui/video/VideoPlayerActivity.kt`)
+## 4. Video player (`ui/video/VideoPlayerActivity.kt`)
 
-一覧(サムネイルのグリッド、並べ替え)、全画面、再生・一時停止、シークバー、10秒戻る・進む、再生速度(プレイヤーの設定ボタン、初期値は設定画面)、前後の動画(同じフォルダの動画)、再生位置の保存と続きからの再生、回転しても止まらない、横画面の全画面ボタン、字幕(MKV などに入っている字幕と、同じ名前の .srt/.vtt/.ass/.ssa/.ttml)、通信エラー・非対応コーデックの表示と再試行。
+List (thumbnail grid, sorting), full screen, play/pause, seek bar, 10 seconds back/forward, playback speed (player settings button; initial value in Settings), previous/next video (videos in the same folder), saving the playback position and resuming, keeps playing across rotation, full-screen button in landscape, subtitles (embedded in MKV and similar, and .srt/.vtt/.ass/.ssa/.ttml with the same name), display of network errors and unsupported codecs with retry.
 
-## 5. 音楽プレイヤー
+## 5. Music player
 
-| 機能 | 場所 |
+| Feature | Location |
 | --- | --- |
-| 曲・アルバム・アーティスト・プレイリストのタブ、アルバムアート、曲名・アーティスト(無いときはファイル名) | `ui/music/MusicScreen.kt`、曲の情報は `MetadataWorker` が B2 から読む |
-| 再生・一時停止・前後・シーク・シャッフル・リピート・お気に入り・再生履歴・再生位置の保存 | `ui/music/Player.kt`、`PlaybackService.kt` |
-| バックグラウンド・画面消灯中・ロック画面・通知欄 | Media3 `MediaLibraryService`(フォアグラウンドサービス、種類 mediaPlayback)と既定のメディア通知(アート・曲名・アーティスト・再生/一時停止・前・次) |
-| Bluetooth イヤホンの操作 | 機種別 SDK は使わない。イヤホンのボタンは AVRCP から Android 標準のメディアコマンド(再生・一時停止・再生/一時停止・前・次)として MediaSession に届き、Media3 が Player の操作に変える |
-| Android Auto など | MediaLibraryService の閲覧ツリー(最近・お気に入り・すべての曲)、音声検索(MEDIA_PLAY_FROM_SEARCH) |
-| ミニプレイヤー | 下のナビゲーションの上。再生・一時停止・前・次 |
+| Tabs for songs, albums, artists and playlists; album art; title and artist (file name when missing) | `ui/music/MusicScreen.kt`; song information is read from B2 by `MetadataWorker` |
+| Play/pause, previous/next, seek, shuffle, repeat, favorites, play history, saving the playback position | `ui/music/Player.kt`, `PlaybackService.kt` |
+| Background, screen off, lock screen, notification shade | Media3 `MediaLibraryService` (foreground service, type mediaPlayback) and the default media notification (art, title, artist, play/pause, previous, next) |
+| Bluetooth earphone controls | No vendor-specific SDKs. Earphone buttons arrive through AVRCP at the MediaSession as standard Android media commands (play, pause, play/pause, previous, next), and Media3 turns them into Player actions |
+| Android Auto and similar | MediaLibraryService browse tree (recent, favorites, all songs), voice search (MEDIA_PLAY_FROM_SEARCH) |
+| Mini player | Above the bottom navigation. Play/pause, previous, next |
 
-### 5-4. Bluetooth 接続時のみ再生(`playback/AudioOutput.kt`、`playback/BluetoothGate.kt`)
+### 5-4. Play only while connected to Bluetooth (`playback/AudioOutput.kt`, `playback/BluetoothGate.kt`)
 
-- すべての再生要求(画面・通知・ロック画面・イヤホン・Auto)は、MediaSession に渡しているゲート付きプレイヤーを通る。出力が Bluetooth でなければ再生を拒否し、理由を表示する。一時停止は常に通す
-- 出力先の判定は実際に音が出る先で行う。Android 13 以上は `AudioManager.getAudioDevicesForAttributes`(USAGE_MEDIA の実際の出力先)。Android 8〜12 は公開 API に出力先が無いため、接続中の出力の一覧・`isBluetoothA2dpOn`・スピーカー強制を合わせて判定し、Bluetooth と有線が同時にあるなど分からないときは Bluetooth 扱いにしない
-- Bluetooth として扱う種類: A2DP、SCO、LE Audio(ヘッドセット・スピーカー・ブロードキャスト)、補聴器。ペアリング済みかどうかは見ない
-- 出力の変化は `AudioDeviceCallback`、`ACTION_AUDIO_BECOMING_NOISY`、再生中の毎秒の確認で見張り、Bluetooth から外れたら即一時停止して位置を保存する
-- 再接続・オーディオフォーカスの回復・アプリの再起動では再生しない(一時停止で playWhenReady を下ろすため、ExoPlayer も再開しない。起動時は前回の再生キューを一時停止のまま戻すだけ)
-- 設定の「Bluetooth接続必須モード」は既定でオン。オフにできるのは本人が確認ダイアログで選んだときだけ
+- Every play request (screen, notification, lock screen, earphones, Auto) goes through the gated player passed to the MediaSession. If the output is not Bluetooth, playback is refused and the reason is shown. Pause always goes through
+- The output is judged by where the sound actually goes. On Android 13 and later, `AudioManager.getAudioDevicesForAttributes` (the actual output for USAGE_MEDIA). Android 8 to 12 has no public API for the output, so the list of connected outputs, `isBluetoothA2dpOn` and forced speaker are combined, and when it cannot be told (for example Bluetooth and wired at the same time), it is not treated as Bluetooth
+- Types treated as Bluetooth: A2DP, SCO, LE Audio (headset, speaker, broadcast), hearing aids. Whether a device is paired is not checked
+- Output changes are watched with `AudioDeviceCallback`, `ACTION_AUDIO_BECOMING_NOISY` and a check every second during playback; when the output leaves Bluetooth, playback pauses at once and the position is saved
+- Reconnecting, regaining audio focus or restarting the app does not start playback (pausing lowers playWhenReady, so ExoPlayer does not resume either. At startup the previous queue is only restored, paused)
+- The Bluetooth-only mode setting is on by default. It can be turned off only when the user chooses so in a confirmation dialog
 
-### 5-5. オーディオフォーカス
+### 5-5. Audio focus
 
-ExoPlayer のフォーカス処理を使う(他アプリの再生・着信で一時停止、短い割り込みでは音量を下げる、一時的な喪失から戻ったら再開)。Bluetooth 切断などでこちらが止めたときは playWhenReady が下りているので、フォーカスが戻っても再生しない。
+Uses ExoPlayer's focus handling (pauses for other apps' playback and incoming calls, lowers the volume for short interruptions, resumes after a temporary loss). When the app itself stopped playback, for example on Bluetooth disconnect, playWhenReady is down, so playback does not resume when focus returns.
 
-## 6. 写真ビューア(`ui/photo/`)
+## 6. Photo viewer (`ui/photo/`)
 
-グリッド(遅延読み込み)、すべて/フォルダ別、拡大表示、ピンチズーム(1〜5倍)、ズーム中のドラッグ、ダブルタップ、左右スワイプ、スライドショー(4秒)、撮影日時(EXIF。先頭256KBだけ Range で読む)、ファイル名・サイズ・場所、お気に入り。画像は一度取ると端末のディスクキャッシュから表示し、B2 から取り直さない。
+Grid (lazy loading), all or by folder, full view, pinch zoom (1x to 5x), dragging while zoomed, double tap, left/right swipe, slideshow (4 seconds), date taken (EXIF; only the first 256 KB is read with Range), file name, size and location, favorites. Once fetched, images are shown from the on-device disk cache and not fetched from B2 again.
 
-## 7. 検索・ファイル管理(Google Files 風)
+## 7. Search and file management (in the style of Google Files)
 
-- 検索: 言葉(複数語は AND)+ 種類・形式・更新日時・サイズの絞り込み + 並べ替え(名前・新しい・古い・サイズ)
-- 「ファイル」タブ: B2 の使用量と種類ごとの内訳、端末のダウンロード・キャッシュ量、整理(重複ファイル・大きいファイル・ダウンロード済み・キャッシュ)、カテゴリ、フォルダ
-- 重複ファイル: B2 が記録している SHA-1 とサイズが同じものを組にし、「古い1件を残して選択」で一括削除
-- フォルダ表示: B2 の階層をそのまま。長押しで複数選択
-- ファイル操作: 開く、お気に入り、ダウンロード(オフライン再生用、途中から再開、空き容量の確認)、端末から削除、共有(ダウンロード済みのもの)、プレイリストに追加、名前の変更、移動、詳細(SHA-1 など)、B2 から削除(確認あり)
-- アップロード: フォルダ表示の右下から端末のファイルを選ぶ(複数可)。バックグラウンドで送る
-- 新しいフォルダ
+- Search: words (several words are ANDed) + filters for type, format, modified time and size + sorting (name, newest, oldest, size)
+- Files tab: B2 usage with a breakdown by type, on-device download and cache sizes, cleanup (duplicate files, large files, downloaded files, cache), categories, folders
+- Duplicate files: files with the same SHA-1 recorded by B2 and the same size are grouped; "Keep the oldest one and select the rest" deletes them in bulk
+- Folder view: the B2 hierarchy as is. Long press for multiple selection
+- File actions: open, favorite, download (for offline playback, resumable, checks free space), delete from device, share (downloaded files), add to playlist, rename, move, details (SHA-1 and more), delete from B2 (with confirmation)
+- Upload: pick files on the device (several allowed) from the bottom right of the folder view. Sent in the background
+- New folder
 
-### 7-2. 端末のファイル(0.4.0、`ui/local/LocalScreen.kt`、`data/local/`)
+### 7-2. Files on the device (0.4.0, `ui/local/LocalScreen.kt`, `data/local/`)
 
-「ファイル」タブのフォルダの段の、スマホの記号の行から開く。B2 ではなく、この端末の中のファイルを扱う。
+Opened from the row with the phone symbol in the folders section of the Files tab. Works with files on this device, not on B2.
 
-- 最初に開いたときだけ、鍵の記号のボタンから Android の設定の「すべてのファイルへのアクセス」をオンにする(Android 11 以降)。Android 8〜10 はストレージの権限をその場で確認する。設定から戻ると自動で読み直す
-- 端末の内部ストレージとメモリーカード(差しているとき)。それぞれ使用量/容量を表示。1つしか無いときは直接その中を開く
-- フォルダの中: フォルダが先、名前・サイズ・日時(Format.date)、フォルダは中身の数。画像はサムネイル、ほかは種類の記号
-- 並べ替え(名前・新しい・古い・大きい・小さい)、隠しファイル(名前が . で始まるもの)の表示の切り替え
-- タップ: フォルダは開く、ファイルは開くアプリを選んで開く。戻るボタン・左上の矢印で上のフォルダへ
-- 長押しで選択(続けてタップで追加)。上の段: すべて選択、名前の変更(1件のとき)、コピー、移動、共有、B2 へアップロード、削除(確認あり、名前を5件まで表示)
-- コピー・移動: 選んでから行き先のフォルダを開き、下の段の貼り付けで実行。同じ名前があれば上書きせず「名前 (1).拡張子」にする。同じ端末内の移動は名前の付け替えで一瞬、メモリーカードとの間はコピーしてから元を消す。進み具合は上の細い線。フォルダを自分の中には入れられない
-- 新しいフォルダ
-- B2 へアップロード: B2 の行き先フォルダを選ぶと、選んだファイル(フォルダは中身ごと、フォルダ名を付けて)をバックグラウンドで送る
-- 変えたファイルは Android のメディアの一覧(MediaStore)にも知らせるので、ギャラリーや他の音楽アプリにも反映される
-- うまくいったときは何も出さず、失敗したときだけ理由を出す
+- The first time only, the button with the key symbol opens Android's "All files access" setting to turn it on (Android 11 and later). On Android 8 to 10, the storage permission is asked in place. The list reloads automatically when you come back from the setting
+- Internal storage and the memory card (when inserted), each with used/total space. When there is only one, it opens directly
+- Inside a folder: folders first; name, size, date and time (Format.date); folders show how many items they hold. Images have thumbnails, other files a type symbol
+- Sorting (name, newest, oldest, largest, smallest), toggle for hidden files (names starting with .)
+- Tap: a folder opens; a file opens in an app you choose. The back button or the arrow at the top left goes up a folder
+- Long press to select (tap more to add). Top bar: select all, rename (one item), copy, move, share, upload to B2, delete (with confirmation, showing up to 5 names)
+- Copy and move: select, open the destination folder, then paste from the bottom bar. If the name already exists, the file is not overwritten but named "name (1).ext". Moves within the same storage are an instant rename; between the device and the memory card, the file is copied and then the original deleted. Progress is the thin line at the top. A folder cannot be put inside itself
+- New folder
+- Upload to B2: choose the destination folder on B2, and the selected files (folders with their contents, under the folder name) are sent in the background
+- Changed files are reported to Android's media index (MediaStore), so the gallery and other music apps see the change
+- Nothing is shown on success; only a failure shows its reason
 
-## 8. キャッシュと通信
+## 8. Cache and network
 
-一覧(Room)、サムネイル・写真(Coil のディスクキャッシュ、動画のサムネイルは小さい JPEG で保存)、音楽・動画(Media3 の SimpleCache、ファイルの ID と名前をキーに)。再生キャッシュの上限は設定ですぐ変わり、超えた分は古いものから消える。画像キャッシュの上限は次回起動から。キャッシュ削除ボタンあり。
+List (Room), thumbnails and photos (Coil disk cache; video thumbnails are saved as small JPEGs), music and video (Media3 SimpleCache, keyed by file ID and name). The playback cache limit changes as soon as it is set, and anything over it is removed oldest first. The image cache limit applies from the next launch. There is a button to clear the cache.
 
-## 9. 設定
+## 9. Settings
 
-APIサーバーの URL とトークン、接続テスト(バケット・権限・ダウンロード先の表示)、今すぐ同期、自動同期、同期の間隔、曲の情報の読み直し、再生キャッシュ・画像キャッシュの上限、キャッシュ削除、Bluetooth接続必須モード(今の出力も表示)、再生位置の保存、動画の再生速度の初期値、シャッフル、リピート、アプリのバージョン。
+API server URL and token, connection test (shows bucket, permission and download host), Sync now, auto-sync, sync interval, re-reading song information, playback and image cache limits, clearing the cache, Bluetooth-only mode (also shows the current output), saving the playback position, default video playback speed, shuffle, repeat, app version.
 
-B2 の鍵そのものはアプリに入れないため、「B2接続設定」はバックエンドの環境変数で行い、アプリでは接続テストでバケット名などを確かめる形にした。
+Because the B2 key itself is never put in the app, the "B2 connection settings" are the backend's environment variables, and the app checks the bucket name and so on with the connection test.
 
-## 10. 権限
+## 10. Permissions
 
-INTERNET、ACCESS_NETWORK_STATE、FOREGROUND_SERVICE、FOREGROUND_SERVICE_MEDIA_PLAYBACK、FOREGROUND_SERVICE_DATA_SYNC(ダウンロード・アップロード)、POST_NOTIFICATIONS(Android 13 以降は起動時に確認)、WAKE_LOCK。位置情報・Bluetooth の権限は要求しない(理由は [limitations.md](limitations.md))。
+INTERNET, ACCESS_NETWORK_STATE, FOREGROUND_SERVICE, FOREGROUND_SERVICE_MEDIA_PLAYBACK, FOREGROUND_SERVICE_DATA_SYNC (download and upload), POST_NOTIFICATIONS (asked at launch on Android 13 and later), WAKE_LOCK. Location and Bluetooth permissions are not requested (see [limitations.md](limitations.md) for why).
 
-0.4.0 から、端末のファイルの画面のためだけに MANAGE_EXTERNAL_STORAGE(Android 11 以降の「すべてのファイルへのアクセス」)と、Android 8〜10 用の READ/WRITE_EXTERNAL_STORAGE(maxSdkVersion 29)を足した。どれもその画面を開いて鍵のボタンを押すまで求めない。B2 の画面だけ使うなら許可は要らない。
+From 0.4.0, MANAGE_EXTERNAL_STORAGE ("All files access" on Android 11 and later) and READ/WRITE_EXTERNAL_STORAGE for Android 8 to 10 (maxSdkVersion 29) were added, only for the device files screen. None of them is asked until you open that screen and press the key button. Using only the B2 screens needs no permission.
 
-## 12. エラー処理
+## 12. Error handling
 
-B2・API サーバーへの接続失敗、認証失敗、権限不足、削除済み、取得失敗、ストリーミング失敗、非対応コーデック・形式、通信切断、Bluetooth 切断、出力先の変化、端末の容量不足を、それぞれ英語の文で表示する(`core/UserError.kt`)。再生のエラーには再試行ボタンがある。
+Failure to connect to B2 or the API server, authentication failure, missing permission, deleted file, fetch failure, streaming failure, unsupported codec or format, network drop, Bluetooth disconnect, output change and low device storage are each shown as an English message (`core/UserError.kt`). Playback errors have a retry button.
 
-## 13. 色(0.5.0、`ui/theme/Theme.kt`)
+## 13. Colors (0.5.0, `ui/theme/Theme.kt`)
 
-色はカメラと同じ3色だけ。黒 #000000、濃いグレー #666666、明るいグレー #F3F3F3。明るいグレーは文字と記号にだけ使い、ボタン・選択中の行・バーなどの塗りは黒と #666666 だけ。エラーも赤にせず記号で示す。容量のバーは種類ごとの #666666 の区切りで、並びは下の一覧と同じ。
+Only the same three colors as the camera: black #000000, dark gray #666666, light gray #F3F3F3. Light gray is used only for text and symbols; fills such as buttons, the selected row and bars are only black and #666666. Errors are not red either; they are shown with symbols. The storage bar is divided per type with #666666 separators, in the same order as the list below it.
