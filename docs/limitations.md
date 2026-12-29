@@ -1,40 +1,40 @@
-# 未実装・既知の制限
+# Missing features and known limitations
 
-## 確認していないこと
+## Not checked
 
-- 実機・エミュレータで一度も動かしていません(ビルド環境に無いため)。画面の表示、再生、Bluetooth の動きはすべて未確認です。確認できたのは、ビルドが通ること、lint にエラーが無いこと、単体テスト(Robolectric で Activity とサービスを起動するものを含む)が通ることまでです
-- Android Auto は閲覧ツリーと音声検索の受け口を作っただけで、未確認です
+- The app has never been run on a real device or an emulator (the build environment has neither). Display, playback and Bluetooth behavior are all unchecked. What was confirmed: the build passes, lint has no errors, and the unit tests pass (including ones that start the Activity and the service with Robolectric)
+- For Android Auto, only the browse tree and the voice search entry point were built; unchecked
 
-## Bluetooth の判定(Android の制限)
+## Bluetooth detection (Android limits)
 
-- Android 8〜12 には「今メディアの音がどの機器から出ているか」を返す公開 API がありません。接続中の出力の一覧、`isBluetoothA2dpOn`、スピーカー強制から推定し、Bluetooth と有線が同時につながっているなど分からないときは再生させません(安全側)。Android 13 以降は実際の出力先を読みます
-- 再接続したときにイヤホンや車が自動で「再生」コマンドを送る機種があります。これは人がボタンを押したのと同じ標準コマンドとして届くため、アプリ側では見分けられません。その場合、出力は Bluetooth なので再生されます。アプリが自分から再生を始めることはありません
-- イヤホンのタップ回数や長押しの割り当ては機種側で決まります。アプリは届いた標準コマンドを処理するだけです
-- BLUETOOTH_CONNECT 権限は要求していません。出力先の判定に使う AudioManager の API はこの権限を必要とせず、ペアリングや機器名の取得もしないためです(指示書の「必要な権限だけ」に合わせました)
-- Bluetooth 接続必須の決まりは音楽だけに当てています(指示書 5-4 が音楽プレイヤーの章のため)。動画は有線・スピーカーでも再生し、イヤホンを抜いたときの一時停止だけ行います
+- Android 8 to 12 has no public API that says which device media sound is coming out of right now. The app estimates it from the list of connected outputs, `isBluetoothA2dpOn` and forced speaker, and when it cannot tell (for example Bluetooth and wired connected at the same time), it does not play (the safe side). Android 13 and later reads the actual output
+- Some earphones and cars send a "play" command automatically on reconnect. It arrives as the same standard command as a person pressing the button, so the app cannot tell them apart. In that case the output is Bluetooth, so it plays. The app never starts playback on its own
+- Tap counts and long-press assignments on earphones are decided by the device. The app only handles the standard commands that arrive
+- The BLUETOOTH_CONNECT permission is not requested. The AudioManager APIs used to judge the output do not need it, and the app does not pair or read device names (in line with "only the permissions needed" in the specification)
+- The Bluetooth-only rule applies to music only (specification 5-4 is in the music player chapter). Video also plays on wired and speaker, and only pauses when the earphones are unplugged
 
-## 再生・表示
+## Playback and display
 
-- 再生できる形式は端末のデコーダ次第です。MKV の AC3/DTS 音声、古い AVI のコーデックなどは端末によって再生できず、「この端末では再生できない形式(コーデック)です」と出ます。Media3 の FFmpeg 拡張(NDK でのビルドが必要)は入れていません
-- HEIC は Android 9 以降、AVIF は Android 12 以降でないと表示できません
-- 動画のサムネイルは、初回に動画の一部を B2 から読んで作ります。moov が末尾にある MP4 などは読む量が多く、時間がかかります。曲の情報(タグ・アート)も同じく初回に B2 から読みます
-- 撮影日時は写真の先頭 256KB の EXIF から読みます。それより後ろに EXIF がある写真(一部の HEIC)は「不明」になります
-- 音楽の再生キューは、選んだ曲の前後あわせて最大1000曲です(数十万曲でも軽く保つため)
-- 画像キャッシュの上限の変更は次回起動から効きます(再生キャッシュはすぐ効きます)
+- Which formats play depends on the device's decoders. AC3/DTS audio in MKV, old AVI codecs and so on may not play on some devices, and show "This device cannot play this format (codec)". The Media3 FFmpeg extension (needs an NDK build) is not included
+- HEIC needs Android 9 or later, and AVIF Android 12 or later, to be shown
+- Video thumbnails are made the first time by reading part of the video from B2. MP4 files with moov at the end and similar need more reading and take longer. Song information (tags and art) is also read from B2 the first time
+- The date taken is read from the EXIF in the first 256 KB of the photo. Photos with EXIF further in (some HEIC) show "Unknown"
+- The music queue holds at most 1,000 songs around the chosen one (to stay light with hundreds of thousands of songs)
+- Changes to the image cache limit apply from the next launch (the playback cache limit applies at once)
 
-## B2・ファイル管理
+## B2 and file management
 
-- アップロードは1ファイル5GBまでです(B2 の大きいファイル用のアップロード API は未実装)。名前の変更・移動は5GBを超えても分割コピーで動きます
-- B2 に名前の変更はないため、コピーしてから元を消します。バケットで古い版を残す設定にしている場合、削除や移動の後に古い版が見えることがあります(B2 の仕様)
-- 削除は元に戻せません(確認ダイアログあり)
-- フォルダごとの削除・移動はありません(ファイルを選んで行います)
-- 端末のファイルの画面(0.4.0)でできるのは、見る・開く・名前の変更・コピー・移動・削除・フォルダ作成・共有・B2 へのアップロードです。他アプリのジャンクファイルの自動削除、端末内の重複探し、ゴミ箱(削除の取り消し)、端末内の検索は入れていません。端末のファイルの削除も元に戻せません
-- 端末のファイルの画面は Android/data と Android/obb の中を開けません(Android 11 以降の OS の制限で、「すべてのファイルへのアクセス」でも見えません)
-- Google Play に出す場合、「すべてのファイルへのアクセス」はファイル管理アプリなどに限って審査で認められる権限です(今は Play に出していないので関係ありません)
-- 端末のファイルを開くのは他のアプリ(選ぶ画面が出ます)で、このアプリの動画・音楽プレイヤーでは開きません
-- 検索は SQL の LIKE で、全文検索の索引は使っていません。数十万件では1回の検索に少し時間がかかることがあります
+- Uploads are up to 5 GB per file (the B2 large file upload API is not implemented). Rename and move work over 5 GB with copying in parts
+- B2 has no rename, so the file is copied and then the original deleted. If the bucket keeps old versions, old versions may be visible after a delete or move (B2 behavior)
+- Deletes cannot be undone (there is a confirmation dialog)
+- There is no delete or move of whole folders (select the files instead)
+- The device files screen (0.4.0) can view, open, rename, copy, move, delete, create folders, share and upload to B2. It has no automatic removal of other apps' junk files, no duplicate search on the device, no trash (undo of deletes) and no search on the device. Deleting device files cannot be undone either
+- The device files screen cannot open Android/data and Android/obb (an OS limit on Android 11 and later; not visible even with "All files access")
+- On Google Play, "All files access" is a permission approved in review only for file manager apps and similar (not relevant now, since the app is not on Play)
+- Device files are opened in other apps (a chooser appears), not in this app's video or music player
+- Search uses SQL LIKE without a full-text index. With hundreds of thousands of files, one search can take a moment
 
-## ビルド
+## Build
 
-- Release 版は R8 による縮小・難読化をしていません(実機で確かめられない状態で、リフレクションを使うライブラリが壊れるのを避けるため)。そのため APK は約19MBです
-- Release 版は松浦さんのアプリ共通の鍵(project files の `android-camera-key/camera-debug.keystore`)で署名しました。Google Play に出す場合は Play 用の鍵を別に作ってください
+- The release build is not shrunk or obfuscated with R8 (to avoid breaking libraries that use reflection while nothing can be checked on a real device). So the APK is about 19 MB
+- The release build is signed with the owner's shared app key (`android-camera-key/camera-debug.keystore` in the project files). To publish on Google Play, create a separate key for Play

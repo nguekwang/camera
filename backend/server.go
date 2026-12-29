@@ -93,7 +93,7 @@ func (s *Server) auth(need Role, next func(http.ResponseWriter, *http.Request, R
 		s.failMu.Lock()
 		if f := s.fails[ip]; f != nil && time.Now().Before(f.until) {
 			s.failMu.Unlock()
-			writeErr(w, http.StatusTooManyRequests, "too_many_failures", "認証の失敗が続いたため、しばらく待ってから再試行してください")
+			writeErr(w, http.StatusTooManyRequests, "too_many_failures", "Too many failed sign-ins. Wait a while and retry")
 			return
 		}
 		s.failMu.Unlock()
@@ -124,14 +124,14 @@ func (s *Server) auth(need Role, next func(http.ResponseWriter, *http.Request, R
 				f.until = time.Now().Add(time.Duration(f.count) * 10 * time.Second)
 			}
 			s.failMu.Unlock()
-			writeErr(w, http.StatusUnauthorized, "unauthorized", "アプリのトークンが正しくありません")
+			writeErr(w, http.StatusUnauthorized, "unauthorized", "The app token is not valid")
 			return
 		}
 		s.failMu.Lock()
 		delete(s.fails, ip)
 		s.failMu.Unlock()
 		if need == RoleWrite && role != RoleWrite {
-			writeErr(w, http.StatusForbidden, "forbidden", "このトークンには書き込み権限がありません")
+			writeErr(w, http.StatusForbidden, "forbidden", "This token has no write permission")
 			return
 		}
 		next(w, r, role)
@@ -154,22 +154,22 @@ func writeB2Err(w http.ResponseWriter, err error) {
 	if errors.As(err, &be) {
 		switch {
 		case be.Status == http.StatusNotFound || be.Code == "file_not_present" || be.Code == "no_such_file":
-			writeErr(w, http.StatusNotFound, "not_found", "ファイルが見つかりません(削除済みの可能性があります)")
+			writeErr(w, http.StatusNotFound, "not_found", "File not found (it may have been deleted)")
 		case be.Status == http.StatusUnauthorized || be.Status == http.StatusForbidden:
 			log.Printf("b2 auth error: %v", err)
-			writeErr(w, http.StatusBadGateway, "b2_auth", "サーバのB2の鍵が無効か、権限が足りません")
+			writeErr(w, http.StatusBadGateway, "b2_auth", "The server's B2 key is invalid or lacks permissions")
 		case be.Code == "too_large":
-			writeErr(w, http.StatusRequestEntityTooLarge, "too_large", "5GBを超えるファイルはアップロードできません")
+			writeErr(w, http.StatusRequestEntityTooLarge, "too_large", "Files over 5 GB cannot be uploaded")
 		case be.Code == "cap_exceeded" || be.Code == "storage_cap_exceeded":
-			writeErr(w, http.StatusInsufficientStorage, "cap_exceeded", "B2の容量上限に達しています")
+			writeErr(w, http.StatusInsufficientStorage, "cap_exceeded", "The B2 storage cap has been reached")
 		default:
 			log.Printf("b2 error: %v", err)
-			writeErr(w, http.StatusBadGateway, "b2_error", "B2との通信に失敗しました: "+be.Code)
+			writeErr(w, http.StatusBadGateway, "b2_error", "B2 request failed: "+be.Code)
 		}
 		return
 	}
 	log.Printf("upstream error: %v", err)
-	writeErr(w, http.StatusBadGateway, "b2_unreachable", "B2に接続できません")
+	writeErr(w, http.StatusBadGateway, "b2_unreachable", "Cannot connect to B2")
 }
 
 // cleanName validates a name from the app (relative to Prefix) and returns
@@ -234,14 +234,14 @@ func (s *Server) handleList(w http.ResponseWriter, r *http.Request, _ Role) {
 	q := r.URL.Query()
 	prefix, ok := s.cleanName(q.Get("prefix"), true)
 	if !ok {
-		writeErr(w, http.StatusBadRequest, "bad_prefix", "フォルダの指定が不正です")
+		writeErr(w, http.StatusBadRequest, "bad_prefix", "Invalid folder")
 		return
 	}
 	start := ""
 	if st := q.Get("start"); st != "" {
 		full, ok := s.cleanName(st, false)
 		if !ok {
-			writeErr(w, http.StatusBadRequest, "bad_start", "続きの位置の指定が不正です")
+			writeErr(w, http.StatusBadRequest, "bad_start", "Invalid start position")
 			return
 		}
 		start = full
@@ -275,7 +275,7 @@ func (s *Server) handleList(w http.ResponseWriter, r *http.Request, _ Role) {
 
 func (s *Server) fileByID(w http.ResponseWriter, r *http.Request, id string) (*B2File, bool) {
 	if id == "" {
-		writeErr(w, http.StatusBadRequest, "bad_id", "ファイルIDがありません")
+		writeErr(w, http.StatusBadRequest, "bad_id", "File ID is missing")
 		return nil, false
 	}
 	f, err := s.B2.GetFileInfo(r.Context(), id)
@@ -284,7 +284,7 @@ func (s *Server) fileByID(w http.ResponseWriter, r *http.Request, id string) (*B
 		return nil, false
 	}
 	if !strings.HasPrefix(f.FileName, s.Prefix) || f.Action == "hide" {
-		writeErr(w, http.StatusNotFound, "not_found", "ファイルが見つかりません")
+		writeErr(w, http.StatusNotFound, "not_found", "File not found")
 		return nil, false
 	}
 	return f, true
@@ -322,12 +322,12 @@ type renameReq struct {
 func (s *Server) handleRename(w http.ResponseWriter, r *http.Request, _ Role) {
 	var req renameReq
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10)).Decode(&req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_json", "要求の形が不正です")
+		writeErr(w, http.StatusBadRequest, "bad_json", "Malformed request")
 		return
 	}
 	full, ok := s.cleanName(req.NewName, false)
 	if !ok || strings.HasSuffix(req.NewName, "/") {
-		writeErr(w, http.StatusBadRequest, "bad_name", "新しい名前が不正です")
+		writeErr(w, http.StatusBadRequest, "bad_name", "Invalid new name")
 		return
 	}
 	src, ok := s.fileByID(w, r, req.ID)
@@ -345,7 +345,7 @@ func (s *Server) handleRename(w http.ResponseWriter, r *http.Request, _ Role) {
 		return
 	}
 	if len(existing) > 0 && existing[0].FileName == full {
-		writeErr(w, http.StatusConflict, "exists", "同じ名前のファイルがすでにあります")
+		writeErr(w, http.StatusConflict, "exists", "A file with the same name already exists")
 		return
 	}
 	nf, err := s.B2.Copy(r.Context(), src, full)
@@ -355,7 +355,7 @@ func (s *Server) handleRename(w http.ResponseWriter, r *http.Request, _ Role) {
 	}
 	if err := s.B2.Delete(r.Context(), src.FileName, src.FileID); err != nil {
 		log.Printf("rename: copied %q but could not delete the source: %v", src.FileName, err)
-		writeErr(w, http.StatusBadGateway, "partial", "コピーはできましたが元のファイルを消せませんでした")
+		writeErr(w, http.StatusBadGateway, "partial", "Copied, but could not delete the original file")
 		return
 	}
 	writeJSON(w, http.StatusOK, s.toDTO(*nf))
@@ -366,7 +366,7 @@ func (s *Server) handleDelete(w http.ResponseWriter, r *http.Request, _ Role) {
 		ID string `json:"id"`
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10)).Decode(&req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_json", "要求の形が不正です")
+		writeErr(w, http.StatusBadRequest, "bad_json", "Malformed request")
 		return
 	}
 	f, ok := s.fileByID(w, r, req.ID)
@@ -387,13 +387,13 @@ func (s *Server) handleFolder(w http.ResponseWriter, r *http.Request, _ Role) {
 		Path string `json:"path"`
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10)).Decode(&req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_json", "要求の形が不正です")
+		writeErr(w, http.StatusBadRequest, "bad_json", "Malformed request")
 		return
 	}
 	p := strings.TrimSuffix(req.Path, "/")
 	full, ok := s.cleanName(p+"/.bzEmpty", false)
 	if !ok || p == "" {
-		writeErr(w, http.StatusBadRequest, "bad_name", "フォルダ名が不正です")
+		writeErr(w, http.StatusBadRequest, "bad_name", "Invalid folder name")
 		return
 	}
 	f, err := s.B2.Upload(r.Context(), full, "application/octet-stream", 0, strings.NewReader(""))
@@ -410,11 +410,11 @@ func (s *Server) handleUpload(w http.ResponseWriter, r *http.Request, _ Role) {
 	name := r.URL.Query().Get("name")
 	full, ok := s.cleanName(name, false)
 	if !ok || strings.HasSuffix(name, "/") || path.Base(name) == ".bzEmpty" {
-		writeErr(w, http.StatusBadRequest, "bad_name", "ファイル名が不正です")
+		writeErr(w, http.StatusBadRequest, "bad_name", "Invalid file name")
 		return
 	}
 	if r.ContentLength < 0 {
-		writeErr(w, http.StatusLengthRequired, "length_required", "ファイルの大きさが分かりません")
+		writeErr(w, http.StatusLengthRequired, "length_required", "File size is unknown")
 		return
 	}
 	existing, _, err := s.B2.ListFileNames(r.Context(), full, "", full, 1)
@@ -423,7 +423,7 @@ func (s *Server) handleUpload(w http.ResponseWriter, r *http.Request, _ Role) {
 		return
 	}
 	if len(existing) > 0 && existing[0].FileName == full {
-		writeErr(w, http.StatusConflict, "exists", "同じ名前のファイルがすでにあります")
+		writeErr(w, http.StatusConflict, "exists", "A file with the same name already exists")
 		return
 	}
 	f, err := s.B2.Upload(r.Context(), full, r.Header.Get("Content-Type"), r.ContentLength, r.Body)
