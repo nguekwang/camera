@@ -3,7 +3,6 @@ name: release
 # When main gets a versionName (app/build.gradle.kts) that has no release yet, publish a
 # signed APK as release v{versionName}; the release makes the tag. It can also be run by
 # hand (Actions > release > Run workflow). Pull requests only build, to check the build.
-# Versions with major 0 are published as pre-releases.
 #
 # The keystore comes from the secret RELEASE_KEYSTORE_BASE64. The alias and passwords
 # fall back to the values of the shared app key when their secrets are not set.
@@ -37,7 +36,6 @@ jobs:
         run: |
           name=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
           echo "version=$name" >> "$GITHUB_OUTPUT"
-          echo "major=${name%%.*}" >> "$GITHUB_OUTPUT"
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
             echo "publish=false" >> "$GITHUB_OUTPUT"
           elif gh release view "v$name" > /dev/null 2>&1; then
@@ -72,7 +70,5 @@ jobs:
         run: |
           version="${{ steps.version.outputs.version }}"
           cp app/build/outputs/apk/release/app-release.apk "camera-$version.apk"
-          flags=""
-          if [ "${{ steps.version.outputs.major }}" = "0" ]; then flags="--prerelease"; fi
           gh release create "v$version" "camera-$version.apk" \
-            --target "$GITHUB_SHA" --title "v$version" --generate-notes $flags
+            --target "$GITHUB_SHA" --title "v$version" --generate-notes
