@@ -26,8 +26,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  * Updates the app from the GitHub Releases of [REPO].
  *
  * When the app comes to the front (at most once an hour) it reads the latest release.
- * Pre-releases are not "latest", so versions 0.x are never taken. If the release is newer
- * than the installed version, its APK is downloaded to the cache. The APK is installed
+ * Drafts and pre-releases are skipped. If the release is newer than the installed version,
+ * its APK is downloaded to the cache. The APK is installed
  * when the app goes to the background, so an update never cuts a recording short.
  *
  * On Android 12 and later the install needs no confirmation once this app is the one that

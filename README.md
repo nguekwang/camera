@@ -74,11 +74,11 @@ Where Maven Central returns 429, pointing Gradle at `https://maven-central.stora
 
 ## Release
 
-When `main` has a `versionName` in `app/build.gradle.kts` that has no release yet, GitHub Actions (`.github/workflows/release.yml`) publishes a signed APK `promus-{versionName}.apk` as release `v{versionName}` and makes the tag. Merging a pull request that raises `versionName` is enough; the workflow can also be run by hand from the Actions tab. Pull requests only build. While the major version is 0, the release is marked as a pre-release.
+When `main` has a `versionName` in `app/build.gradle.kts` that has no release yet, GitHub Actions (`.github/workflows/release.yml`) publishes a signed APK `promus-{versionName}.apk` as release `v{versionName}` and makes the tag. Merging a pull request that raises `versionName` is enough; the workflow can also be run by hand from the Actions tab. Pull requests only build.
 
 The keystore lives in the repository's Actions secret `RELEASE_KEYSTORE_BASE64` (the keystore in base64). `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS` and `RELEASE_KEY_PASSWORD` are optional and fall back to the values of the key shared by the owner's apps.
 
-The app updates itself (`app/src/main/java/dev/nguekwang/media/SelfUpdate.kt`, release builds only): when it comes to the front (at most once an hour) it reads the latest release of this repository and downloads the APK if it is newer; it installs it when the app is in the background and nothing is playing. Pre-releases are not the latest release, so 0.x versions are not taken. The first update asks for "Install unknown apps" and one confirmation; on Android 12 and later the following ones install without asking.
+The app updates itself (`app/src/main/java/dev/nguekwang/media/SelfUpdate.kt`, release builds only): when it comes to the front (at most once an hour) it reads the latest release of this repository and downloads the APK if it is newer; it installs it when the app is in the background and nothing is playing. The first update asks for "Install unknown apps" and one confirmation; on Android 12 and later the following ones install without asking.
 
 ## 4. Documents
 
