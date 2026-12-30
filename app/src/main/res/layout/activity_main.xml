@@ -24,13 +24,6 @@
             android:drawableStart="@drawable/ic_event_small"
             android:drawablePadding="6dp"
             android:visibility="invisible"/>
-        <ImageButton
-            android:id="@+id/event_button"
-            style="@style/Widget.Camera.IconButton"
-            android:layout_width="@dimen/pill_width"
-            android:layout_height="@dimen/pill_height"
-            android:contentDescription="@string/start_event"
-            android:src="@drawable/ic_event_start"/>
     </LinearLayout>
     <FrameLayout
         android:id="@+id/preview_frame"
@@ -150,12 +143,12 @@
             android:layout_height="0dp"
             android:layout_weight="1" />
         <ImageButton
-            android:id="@+id/folder_button"
+            android:id="@+id/event_button"
             style="@style/Widget.Camera.IconButton"
             android:layout_width="@dimen/pill_width"
             android:layout_height="@dimen/pill_height"
-            android:contentDescription="@string/choose_folder"
-            android:src="@drawable/ic_folder_open" />
+            android:contentDescription="@string/start_event"
+            android:src="@drawable/ic_event_start" />
         <Space
             android:layout_width="0dp"
             android:layout_height="0dp"

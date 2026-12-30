@@ -49,7 +49,6 @@ class PillSizeTest {
             activity.findViewById<View>(R.id.save_toggle),
             selected,
             activity.findViewById(R.id.event_button),
-            activity.findViewById(R.id.folder_button),
             activity.findViewById(R.id.shutter_button),
             activity.findViewById(R.id.lens_button),
         )
