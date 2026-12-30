@@ -53,4 +53,7 @@
     <string name="audio_discard_message">Deleted for good.</string>
     <string name="toggle_snap">Snap: deleted when the app is closed. Tap to save instead.</string>
     <string name="toggle_save">Save to the folder. Tap to snap instead.</string>
+    <string name="ratio_3_4">Shape 3:4</string>
+    <string name="ratio_9_16">Shape 9:16</string>
+    <string name="ratio_1_1">Shape 1:1</string>
 </resources>

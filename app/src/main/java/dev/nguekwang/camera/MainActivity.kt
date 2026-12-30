@@ -36,6 +36,9 @@ import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.Preview
+import androidx.camera.core.UseCaseGroup
+import androidx.camera.core.resolutionselector.AspectRatioStrategy
+import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.video.FallbackStrategy
 import androidx.camera.video.FileDescriptorOutputOptions
@@ -80,6 +83,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var saveToggle: SaveToggle
     private lateinit var zoomLabel: TextView
     private lateinit var previewFrame: View
+    private lateinit var ratioFrame: RatioFrame
+    private lateinit var ratioButton: ImageButton
     private lateinit var audioPanel: View
     private lateinit var audioTitleRow: View
     private lateinit var audioTitle: TextView
@@ -96,6 +101,9 @@ class MainActivity : AppCompatActivity() {
 
     /** Snap (kept in the app until it closes) instead of saving to the folder or the event. */
     private var snapping = false
+
+    /** The shape of photos and snaps. Video keeps the camera's own shape. */
+    private var ratio = Ratio.TALL
     private var lens = CameraSelector.DEFAULT_BACK_CAMERA
     private var imageCapture: ImageCapture? = null
     private var videoCapture: VideoCapture<Recorder>? = null
@@ -184,6 +192,8 @@ class MainActivity : AppCompatActivity() {
         saveToggle = findViewById(R.id.save_toggle)
         zoomLabel = findViewById(R.id.zoom_label)
         previewFrame = findViewById(R.id.preview_frame)
+        ratioFrame = findViewById(R.id.ratio_frame)
+        ratioButton = findViewById(R.id.ratio_button)
         audioPanel = findViewById(R.id.audio_panel)
         audioTitleRow = findViewById(R.id.audio_title_row)
         audioTitle = findViewById(R.id.audio_title)
@@ -217,6 +227,15 @@ class MainActivity : AppCompatActivity() {
                 showMode()
             }
         }
+        ratio = Ratio.of(getPreferences(MODE_PRIVATE).getString(PREF_RATIO, null))
+        ratioButton.setOnClickListener {
+            if (busy || capturing) return@setOnClickListener
+            ratio = ratio.next
+            getPreferences(MODE_PRIVATE).edit().putString(PREF_RATIO, ratio.name).apply()
+            showRatio()
+            if (granted(Manifest.permission.CAMERA)) startCamera()
+        }
+        showRatio()
         modeStrip.setItems(
             MODES.map { ModeStrip.Item(it.icon, it.label) }, MODES.indexOfFirst { it.mode == mode }
         )
@@ -355,7 +374,21 @@ class MainActivity : AppCompatActivity() {
 
     // Camera
 
+    /** Shows the ratio button for photos and gives the preview the photo's shape. */
+    private fun showRatio() {
+        val photo = mode == Mode.PHOTO
+        ratioButton.visible(photo)
+        ratioButton.setImageResource(ratio.icon)
+        ratioButton.contentDescription = getString(ratio.label)
+        ratioFrame.ratio = if (photo) ratio else null
+    }
+
     private fun startCamera() {
+        // The crop of the photo is taken from the preview's shape, so wait until it is laid out.
+        if (mode == Mode.PHOTO && (preview.width == 0 || preview.isLayoutRequested)) {
+            preview.post { startCamera() }
+            return
+        }
         val future = ProcessCameraProvider.getInstance(this)
         future.addListener({
             val provider = future.get()
@@ -369,14 +402,26 @@ class MainActivity : AppCompatActivity() {
             videoCapture = null
             when (mode) {
                 Mode.PHOTO -> {
+                    val sensor = ResolutionSelector.Builder()
+                        .setAspectRatioStrategy(
+                            AspectRatioStrategy(ratio.sensor, AspectRatioStrategy.FALLBACK_RULE_AUTO)
+                        )
+                        .build()
                     val capture = ImageCapture.Builder()
                         .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
+                        .setResolutionSelector(sensor)
                         .build()
                     val analysis = ImageAnalysis.Builder()
                         .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                         .build()
                         .also { it.setAnalyzer(analysisExecutor, CodeScanner(::onCodeFound)) }
-                    camera = provider.bindToLifecycle(this, lens, previewUseCase, capture, analysis)
+                    // The view port crops the photo to what the preview shows, which has the photo's shape.
+                    val group = UseCaseGroup.Builder()
+                        .addUseCase(previewUseCase)
+                        .addUseCase(capture)
+                        .addUseCase(analysis)
+                    preview.viewPort?.let { group.setViewPort(it) }
+                    camera = provider.bindToLifecycle(this, lens, group.build())
                     imageCapture = capture
                 }
                 Mode.VIDEO -> {
@@ -791,6 +836,7 @@ class MainActivity : AppCompatActivity() {
         lensButton.isEnabled = !busy && mode != Mode.AUDIO
         eventButton.isEnabled = !busy
         saveToggle.isEnabled = !busy
+        showRatio()
         showAudioScreen()
     }
 
@@ -838,6 +884,7 @@ class MainActivity : AppCompatActivity() {
             ModeIcon(Mode.AUDIO, R.drawable.ic_mode_audio, R.string.mode_audio),
         )
         const val PREF_SNAP = "snap"
+        const val PREF_RATIO = "ratio"
         const val SNAP_FILE_MODE = ParcelFileDescriptor.MODE_READ_WRITE or
             ParcelFileDescriptor.MODE_CREATE or ParcelFileDescriptor.MODE_TRUNCATE
         const val REPEAT_MS = 3000L

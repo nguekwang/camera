@@ -32,10 +32,26 @@
         android:layout_marginTop="8dp"
         android:layout_weight="1">
 
-        <androidx.camera.view.PreviewView
-            android:id="@+id/preview"
+        <!-- In photo mode the preview takes the shape of the photo, so what is seen is what is saved. -->
+        <dev.nguekwang.camera.RatioFrame
+            android:id="@+id/ratio_frame"
             android:layout_width="match_parent"
-            android:layout_height="match_parent" />
+            android:layout_height="match_parent">
+            <androidx.camera.view.PreviewView
+                android:id="@+id/preview"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+        </dev.nguekwang.camera.RatioFrame>
+
+        <ImageButton
+            android:id="@+id/ratio_button"
+            android:background="@drawable/zoom_label"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_margin="8dp"
+            android:layout_gravity="top|start"
+            android:contentDescription="@string/ratio_3_4"
+            android:src="@drawable/ic_ratio_3_4" />
 
         <TextView
             android:id="@+id/zoom_label"
