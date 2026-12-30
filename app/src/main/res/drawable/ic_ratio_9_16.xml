@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Photo shape 9:16: a tall, narrow frame. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="28dp"
+    android:height="28dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@color/gray_light"
+        android:fillType="evenOdd"
+        android:pathData="M7,2h10v20h-10zM9,4v16h6v-16z" />
+</vector>

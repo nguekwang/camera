@@ -24,13 +24,6 @@
             android:drawableStart="@drawable/ic_event_small"
             android:drawablePadding="6dp"
             android:visibility="invisible"/>
-        <ImageButton
-            android:id="@+id/event_button"
-            style="@style/Widget.Camera.IconButton"
-            android:layout_width="@dimen/pill_width"
-            android:layout_height="@dimen/pill_height"
-            android:contentDescription="@string/start_event"
-            android:src="@drawable/ic_event_start"/>
     </LinearLayout>
     <FrameLayout
         android:id="@+id/preview_frame"
@@ -39,10 +32,26 @@
         android:layout_marginTop="8dp"
         android:layout_weight="1">
 
-        <androidx.camera.view.PreviewView
-            android:id="@+id/preview"
+        <!-- In photo mode the preview takes the shape of the photo, so what is seen is what is saved. -->
+        <dev.nguekwang.camera.RatioFrame
+            android:id="@+id/ratio_frame"
             android:layout_width="match_parent"
-            android:layout_height="match_parent" />
+            android:layout_height="match_parent">
+            <androidx.camera.view.PreviewView
+                android:id="@+id/preview"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+        </dev.nguekwang.camera.RatioFrame>
+
+        <ImageButton
+            android:id="@+id/ratio_button"
+            android:background="@drawable/zoom_label"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_margin="8dp"
+            android:layout_gravity="top|start"
+            android:contentDescription="@string/ratio_3_4"
+            android:src="@drawable/ic_ratio_3_4" />
 
         <TextView
             android:id="@+id/zoom_label"
@@ -134,12 +143,12 @@
             android:layout_height="0dp"
             android:layout_weight="1" />
         <ImageButton
-            android:id="@+id/folder_button"
+            android:id="@+id/event_button"
             style="@style/Widget.Camera.IconButton"
             android:layout_width="@dimen/pill_width"
             android:layout_height="@dimen/pill_height"
-            android:contentDescription="@string/choose_folder"
-            android:src="@drawable/ic_folder_open" />
+            android:contentDescription="@string/start_event"
+            android:src="@drawable/ic_event_start" />
         <Space
             android:layout_width="0dp"
             android:layout_height="0dp"
