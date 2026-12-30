@@ -8,4 +8,8 @@
     <dimen name="pill_width">96dp</dimen>
     <dimen name="pill_height">48dp</dimen>
     <dimen name="pill_radius">24dp</dimen>
+    <!-- The mode strip sits in a frame: this much space between the frame and the
+         selected pill, above and below, and corners that make a half circle. -->
+    <dimen name="mode_strip_padding">4dp</dimen>
+    <dimen name="mode_strip_radius">28dp</dimen>
 </resources>
