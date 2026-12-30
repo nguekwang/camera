@@ -1,97 +1,55 @@
 # Promus (B2 media)
 
-A native Android app for watching and listening to the videos, music and photos in a private Backblaze B2 bucket, and the backend that handles its authentication. It also manages files: storage breakdown, cleanup of duplicate and large files, upload, move, rename, delete, and download for offline use.
+A native Android app for watching and listening to the videos, music and photos in a private Backblaze B2 bucket. It also manages files: storage breakdown, cleanup of duplicate and large files, upload, move, rename, delete, and download for offline use.
+
+There is no server. The app talks to the B2 native API (v3) directly.
 
 ```
-Android app ──(app token, HTTPS)──> backend (the only place with the B2 key) ──> B2 API
-      │                                                │
-      └──(time-limited download token, HTTP Range)────> B2 download host
+Android app ──(B2 application key, HTTPS)──> B2 API          list, upload, rename, delete
+      │
+      └──(time-limited, folder-scoped download token, HTTP Range)──> B2 download host
 ```
 
-- The B2 application key lives only on the backend server. The APK contains no key and no token
-- The app gets a time-limited (1 hour by default), folder-scoped download token from the backend and reads directly from B2 with Range requests. When the token expires, the app fetches a new one automatically
-- The app token is encrypted with an Android Keystore key on the device and excluded from backups. All traffic is HTTPS only
+## Security
+
+- The app opens only after the owner's fingerprint or face (Android's BiometricPrompt, strong biometrics first). It locks again every time no screen of the app is visible. When the phone has no fingerprint or face set up, the screen lock PIN or pattern is used (Android 11 and later). The recent-apps preview is hidden (Android 13 and later)
+- The B2 key (keyID and applicationKey) is entered in Settings and stored encrypted with AES-256-GCM under a key that never leaves the Android Keystore. It is in the app's private storage, excluded from backups and device transfer (`data_extraction_rules.xml`), never shown again after saving (the field shows `********`), and can be deleted from the phone with the key-off button. Nothing secret is in the APK
+- The Keystore key does not itself ask for a fingerprint, so automatic sync keeps working in the background (the owner's choice). The biometric lock guards the screens
+- Only a key limited to one bucket is accepted. The account's master key, keys for all buckets, and keys that can manage keys or buckets (`writeKeys`, `deleteKeys`, `listKeys`, `writeBuckets`, `deleteBuckets`, `bypassGovernance`) are refused. When the key is limited to a folder (name prefix), the app stays inside it
+- Players, thumbnails and downloads never see the key: they use a download token from `b2_get_download_authorization`, limited to the folder and valid for 1 hour, sent only in the `Authorization` header (never in URLs, so not in cache keys or logs)
+- HTTPS only (`network_security_config.xml`), and every address B2 answers with must be `https://`
+- Names are checked before any call (no `..`, `.`, empty parts, leading `/`, backslash or NUL). Uploads and renames never overwrite an existing file (409). Uploads send the SHA-1 after the body, so B2 checks the content
 
 ## Layout
 
 | Path | Contents |
 | --- | --- |
-| `app/` | Android app (Kotlin, Jetpack Compose, Material 3, Media3, Room, Paging 3, WorkManager, Coil 3, Retrofit/OkHttp) |
-| `backend/` | Backend (Go, standard library only). `deploy/` has examples for systemd, Caddy and the environment variables |
+| `app/` | Android app (Kotlin, Jetpack Compose, Material 3, Media3, Room, Paging 3, WorkManager, Coil 3, OkHttp, AndroidX Biometric). The B2 client is `data/api/B2Direct.kt`, the stored key `data/settings/SecretStore.kt`, the lock `ui/lock/AppLock.kt` |
 | `docs/` | Feature list, test results, on-device checklist, missing features and limitations |
 
 | Item | Value |
 | --- | --- |
 | Minimum Android | 8.0 (API 26) |
 | targetSdk / compileSdk | 37 / 37.2 |
-| Main versions | AGP 9.5.3, Gradle 9.9.4, Kotlin 2.5.0, Compose BOM 2026.12.00, Media3 1.11.2, Room 2.8.5, Coil 3.7.0, OkHttp 5.5.1, Retrofit 3.0.0 (all pinned in `app/build.gradle.kts`) |
+| Main versions | AGP 9.5.3, Gradle 9.9.4, Kotlin 2.5.0, Compose BOM 2026.12.00, Media3 1.11.2, Room 2.8.5, Coil 3.7.0, OkHttp 5.5.1, Biometric 1.4.0 (all pinned in `app/build.gradle.kts`) |
 
 ## 1. Prepare B2
 
 1. In the Backblaze console, keep the bucket Private
-2. Create a new key under Application Keys. Restrict it to the target bucket and give it these capabilities
-   - View only: `listFiles`, `readFiles`, `shareFiles` (needed to issue time-limited download tokens)
-   - Also upload, move, rename and delete from the app: the above plus `writeFiles`, `deleteFiles`
-3. Put the keyID and applicationKey shown into the backend settings below (the applicationKey is shown only once)
+2. Create a new key under Application Keys. Set "Allow access to Bucket(s)" to the one bucket (not "All"), and optionally a "File name prefix" ending in `/` to limit it to one folder
+   - View only: Read Only (the app needs `listFiles`, `readFiles`, `shareFiles`)
+   - Also upload, move, rename and delete from the app: Read and Write (adds `writeFiles`, `deleteFiles`)
+3. Keep the keyID and applicationKey shown (the applicationKey is shown only once)
 
-## 2. Set up the backend
+## 2. Set up the app
 
-Build (Go 1.24 or later):
-
-```
-cd backend
-go test ./...
-CGO_ENABLED=0 go build -trimpath -o b2media-backend .
-```
-
-Settings are environment variables (`backend/deploy/backend.env.example`).
-
-| Variable | Meaning |
-| --- | --- |
-| `B2_KEY_ID` / `B2_APP_KEY` | B2 key |
-| `B2_BUCKET` | Bucket name |
-| `B2_PREFIX` | Optional. The folder the app can see (e.g. `media/`). Nothing outside it appears in listings or downloads |
-| `APP_TOKENS` | App tokens. `read:TOKEN` or `write:TOKEN`, comma-separated. At least 32 characters. Generate with `openssl rand -base64 33` or similar |
-| `DOWNLOAD_TTL_SECONDS` | Lifetime of download tokens (60 to 86400, default 3600) |
-| `LISTEN_ADDR` | Listen address (default `127.0.0.1:8787`) |
-| `TLS_CERT` / `TLS_KEY` | Optional. For serving HTTPS directly |
-
-Example of running it as a service with HTTPS (systemd, e.g. Arch Linux):
-
-```
-sudo install -m 755 b2media-backend /usr/local/bin/
-sudo install -d -m 700 /etc/b2media
-sudo install -m 600 deploy/backend.env.example /etc/b2media/backend.env   # edit its contents
-sudo install -m 644 deploy/b2media-backend.service /etc/systemd/system/
-sudo systemctl enable --now b2media-backend
-```
-
-The app connects over HTTPS only. Putting Caddy in front gets a certificate automatically (`deploy/Caddyfile.example`). If you do not want to expose a home server, Tailscale's `tailscale serve` or Cloudflare Tunnel also give you HTTPS.
-
-API (all with `Authorization: Bearer <app token>`):
-
-| Method | Path | Permission | Description |
-| --- | --- | --- | --- |
-| GET | `/healthz` | none | Health check |
-| GET | `/api/v1/info` | read | Bucket name, folder, permission, download host (for the connection test) |
-| GET | `/api/v1/files?prefix=&start=&limit=&delimiter=/` | read | File list, one page at a time (up to 10,000 per page). `delimiter=/` for the folder hierarchy |
-| GET | `/api/v1/file?id=` | read | Information on one file |
-| POST | `/api/v1/download-token` | read | Time-limited download token and base URL |
-| PUT | `/api/v1/upload?name=` | write | Streams the body straight to B2 (SHA-1 computed while streaming). Up to 5 GB |
-| POST | `/api/v1/rename` | write | Rename or move (copy, then delete the original. Files over 5 GB are copied in parts) |
-| POST | `/api/v1/delete` | write | Delete |
-| POST | `/api/v1/folder` | write | Create an empty folder (places `.bzEmpty`, the same as the B2 web console) |
-
-A client that fails authentication 5 times in a row is made to wait for a while.
-
-## 3. Set up the app
-
-1. Install the APK, open it, and open Settings (the gear at the top right)
-2. Enter `https://...` in the API server URL field and one of the values in `APP_TOKENS` in the app token field, then tap Save and test connection
-3. When the bucket name and permission appear, tap Sync now. After that, the list is also refreshed at the auto-sync interval (6 hours by default)
+1. Install the APK and open it. Unlock with your fingerprint or face
+2. Open Settings (the gear at the top right). Enter the keyID, the applicationKey and the bucket name. The folder is optional (empty = the whole bucket, or the key's folder)
+3. Tap Save and test connection. When the bucket name and permission (read only, or read and write) appear, tap Sync now. After that, the list is also refreshed at the auto-sync interval (6 hours by default)
 4. On Android 13 and later, the app asks for notification permission. Allowing it lets you control music from the notification shade and the lock screen
+5. To remove the key from the phone, tap the key-off button in Settings. To stop the key everywhere, delete it in the Backblaze console
 
-## 4. Build
+## 3. Build
 
 ```
 echo "sdk.dir=/path/to/android-sdk" > local.properties
@@ -114,7 +72,7 @@ The environment variables are `B2MEDIA_STORE_FILE`, `B2MEDIA_STORE_PASSWORD`, `B
 
 Where Maven Central returns 429, pointing Gradle at `https://maven-central.storage-download.googleapis.com/maven2/` with an init script works. For the Robolectric tests, set the same location with `ROBOLECTRIC_REPO_URL`.
 
-## 5. Documents
+## 4. Documents
 
 - [Features](docs/features.md)
 - [Test results](docs/test-results.md)

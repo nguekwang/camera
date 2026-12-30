@@ -8,8 +8,10 @@ import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import dev.nguekwang.media.data.LibraryRepository
-import dev.nguekwang.media.data.api.ApiFactory
+import dev.nguekwang.media.data.api.B2Credentials
+import dev.nguekwang.media.data.api.B2Direct
 import dev.nguekwang.media.data.api.ApiService
+import dev.nguekwang.media.core.NotConfiguredException
 import dev.nguekwang.media.data.api.DownloadAuth
 import dev.nguekwang.media.data.api.DownloadGrant
 import dev.nguekwang.media.data.db.AppDatabase
@@ -33,6 +35,8 @@ class AppContainer(private val context: Context) {
     val secrets = SecretStore(context)
     val db: AppDatabase = AppDatabase.create(context)
     val notices = PlaybackNotices()
+    /** Screen lock: fingerprint or face every time the app comes to the front. */
+    val lock = dev.nguekwang.media.ui.lock.AppLock()
     private val runtimePrefs = context.getSharedPreferences("runtime", Context.MODE_PRIVATE)
 
     /** Base client for everything; no auth here. */
@@ -43,20 +47,26 @@ class AppContainer(private val context: Context) {
         .retryOnConnectionFailure(true)
         .build()
 
-    @Volatile private var apiCache: Pair<String, ApiService>? = null
+    /** The B2 client: the key from [secrets], the bucket and folder from Settings. */
+    @Volatile private var bucketCache: Pair<String, String> = runBlocking { settings.current().let { it.bucket to it.prefix } }
+
+    private val b2 = B2Direct(baseHttp, credentials = {
+        val s = secrets.get() ?: throw NotConfiguredException()
+        val (bucket, prefix) = bucketCache
+        B2Credentials(s.keyId, s.appKey, bucket, prefix)
+    })
 
     suspend fun api(): ApiService {
-        val url = settings.current().apiBaseUrl
-        apiCache?.let { if (it.first == url) return it.second }
-        val created = ApiFactory.create(url, baseHttp) { secrets.getToken() }
-        apiCache = url to created
-        return created
+        if (secrets.get() == null || bucketCache.first.isBlank()) throw NotConfiguredException()
+        return b2
     }
 
-    /** Forget the cached API client and download token (after settings change). */
-    fun resetConnection() {
-        apiCache = null
+    /** Forget the B2 sign-in and download token (after settings change). */
+    suspend fun resetConnection() {
+        bucketCache = settings.current().let { it.bucket to it.prefix }
+        b2.reset()
         downloadAuth.clear()
+        runtimePrefs.edit().remove("base_url").apply()
     }
 
     val downloadAuth = DownloadAuth(

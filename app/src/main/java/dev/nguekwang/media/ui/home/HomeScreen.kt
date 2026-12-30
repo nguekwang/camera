@@ -106,7 +106,7 @@ fun HomeScreen(a: Actions) {
                 IconButton(onClick = { a.nav.navigate("settings") }) { Icon(Icons.Filled.Settings, "Settings") }
             },
         )
-        if (settings.apiBaseUrl.isBlank()) {
+        if (settings.bucket.isBlank()) {
             EmptyState(Icons.Filled.CloudOff, Icons.Filled.Settings to { a.nav.navigate("settings") })
             return@Column
         }

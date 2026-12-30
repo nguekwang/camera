@@ -15,7 +15,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 data class AppSettings(
-    val apiBaseUrl: String = "",
+    /** B2 bucket name. The key itself is in SecretStore. */
+    val bucket: String = "",
+    /** Optional folder inside the bucket ("" or "a/b/"). */
+    val prefix: String = "",
     val mediaCacheMb: Int = 2048,
     val imageCacheMb: Int = 512,
     val autoSync: Boolean = true,
@@ -35,6 +38,8 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(na
 class SettingsRepository(private val context: Context) {
     private object K {
         val API = stringPreferencesKey("api_base_url")
+        val BUCKET = stringPreferencesKey("b2_bucket")
+        val PREFIX = stringPreferencesKey("b2_prefix")
         val MEDIA_CACHE = intPreferencesKey("media_cache_mb")
         val IMAGE_CACHE = intPreferencesKey("image_cache_mb")
         val AUTO_SYNC = booleanPreferencesKey("auto_sync")
@@ -50,7 +55,8 @@ class SettingsRepository(private val context: Context) {
 
     val flow: Flow<AppSettings> = context.dataStore.data.map { p ->
         AppSettings(
-            apiBaseUrl = p[K.API] ?: "",
+            bucket = p[K.BUCKET] ?: "",
+            prefix = p[K.PREFIX] ?: "",
             mediaCacheMb = p[K.MEDIA_CACHE] ?: 2048,
             imageCacheMb = p[K.IMAGE_CACHE] ?: 512,
             autoSync = p[K.AUTO_SYNC] ?: true,
@@ -67,7 +73,12 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun current(): AppSettings = flow.first()
 
-    suspend fun setApiBaseUrl(v: String) = context.dataStore.edit { it[K.API] = v.trim().trimEnd('/') }
+    suspend fun setBucket(bucket: String, prefix: String) = context.dataStore.edit {
+        it[K.BUCKET] = bucket.trim()
+        it[K.PREFIX] = prefix
+        // The server URL of 0.5.0 and earlier is not used any more.
+        it.remove(K.API)
+    }
     suspend fun setMediaCacheMb(v: Int) = context.dataStore.edit { it[K.MEDIA_CACHE] = v }
     suspend fun setImageCacheMb(v: Int) = context.dataStore.edit { it[K.IMAGE_CACHE] = v }
     suspend fun setAutoSync(v: Boolean) = context.dataStore.edit { it[K.AUTO_SYNC] = v }
