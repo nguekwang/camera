@@ -5,6 +5,7 @@ A camera app for Android (Kotlin + CameraX). Requires Android 8.0 or later.
 ## Features
 
 - Four modes: Photo, Snap (photos that disappear when the app is closed), Video and Audio (recording). Switch by swiping the strip of icons above the shutter sideways or by tapping an icon (no switching while recording video or audio)
+- Photo shape: the button at the top left of the preview switches photos and snaps between 3:4, 9:16 and 1:1. The preview takes the same shape, so what is seen is what is saved. Video keeps the camera's own shape
 - Zoom: pinch the preview with two fingers. Tap the zoom level shown below to go back to 1.0x
 - Focus: tap the preview to set focus and exposure at that point (returns to auto after 5 seconds)
 - Events: Start event with a name creates a folder `yyyymmdd_{name}`, and photos, videos and recordings go into it
