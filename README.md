@@ -1,40 +1,40 @@
 # fons
 
-Android のカメラアプリ (Kotlin + CameraX)。対応: Android 8.0 以上。
+A camera app for Android (Kotlin + CameraX). Requires Android 8.0 or later.
 
-## 機能
+## Features
 
-- モードは Photo (写真)・Snap (アプリを閉じると消える写真)・Video (動画)・Audio (録音) の4つ。シャッターの上のアイコンの帯を横にスワイプするか、アイコンをタップして切り替える (録画中・録音中は切り替えない)
-- ズーム: プレビューを2本指でつまむ。下の倍率表示をタップすると 1.0x に戻る
-- ピント合わせ: プレビューをタップした場所にピントと明るさを合わせる (5秒後に自動に戻る)
-- イベント: Start event で名前を入れると `yyyymmdd_{名前}` のフォルダを作り、写真・動画・録音はそこに入る
-- スクショ: クイック設定に Screenshot ボタンを足すと、押した時の画面を PNG で保存する。イベント中はイベントのフォルダ、それ以外は Shots で選んだフォルダ (未設定なら Folder のフォルダ) に入る。Android 14 以降は毎回、画面を記録する許可を聞かれる
-- スクショのフォルダ: 未設定の間だけトグルの右に出る Shots のボタンで選ぶ。選んだ後は Folder のボタンの長押しで選び直す。本体のスクショ (電源+音量下) もイベント中のものはイベントのフォルダへ移し、残ったものは7日で消す
-- スナップの一覧: トグルの左のボタンで開く。スナップが1枚以上ある時だけ出る
-- 電源ボタン2回押し: 端末がカメラ起動に使う STILL_IMAGE_CAMERA と STILL_IMAGE_CAMERA_SECURE を受けるので、既定のカメラにできる
-- QR コードとバーコードの読み取り (Photo と Snap のとき)。URL は既定のブラウザで開く
-- ロック画面から起動したときは、フォルダ選びなどの操作の前にロック解除を求める
-- Audio の画面: カメラのプレビューの代わりに、日時と波形の枠を最初から出す (待機中も同じ形)。録音の開始・停止は動画と同じシャッターで行う。経過時間 (0.1秒単位) は動画と録音で同じ場所・同じ形で出す。右上のごみ箱で録音中のファイルを消す。一時停止と文字起こしは無い
-- 色: 黒・#666666・#F3F3F3 の3色だけ。#F3F3F3 は文字と記号にだけ使い、ボタン・丸・波形などの塗りは黒と #666666
-- 録音はアプリが画面に出ている間だけ。ホームに戻る・画面を消すと、そこまでを保存して止める
-- ファイル名の付け方は app/src/main/java/dev/nguekwang/camera/FileNaming.kt の1か所で決める
+- Four modes: Photo, Snap (photos that disappear when the app is closed), Video and Audio (recording). Switch by swiping the strip of icons above the shutter sideways or by tapping an icon (no switching while recording video or audio)
+- Zoom: pinch the preview with two fingers. Tap the zoom level shown below to go back to 1.0x
+- Focus: tap the preview to set focus and exposure at that point (returns to auto after 5 seconds)
+- Events: Start event with a name creates a folder `yyyymmdd_{name}`, and photos, videos and recordings go into it
+- Screenshots: add the Screenshot button to Quick Settings, and pressing it saves the screen at that moment as a PNG. During an event it goes into the event folder; otherwise into the folder chosen with Shots (the Folder folder if none is set). On Android 14 and later, the system asks for permission to record the screen every time
+- Screenshot folder: choose it with the Shots button, which appears to the right of the toggle only while none is set. After that, long-press the Folder button to choose again. System screenshots (power + volume down) taken during an event are also moved into the event folder, and the rest are deleted after 7 days
+- Snap list: opened with the button to the left of the toggle. It appears only when there is at least one snap
+- Double press of the power button: the app receives STILL_IMAGE_CAMERA and STILL_IMAGE_CAMERA_SECURE, which the device uses to launch the camera, so it can be set as the default camera
+- QR code and barcode scanning (in Photo and Snap). URLs open in the default browser
+- When launched from the lock screen, the app asks you to unlock before actions such as choosing a folder
+- Audio screen: instead of the camera preview, the date and time and a waveform frame are shown from the start (the same while on standby). Recording starts and stops with the same shutter as video. The elapsed time (in 0.1-second steps) is shown in the same place and format for video and audio. The trash can at the top right deletes the file being recorded. There is no pause and no transcription
+- Colors: only black, #666666 and #F3F3F3. #F3F3F3 is used only for text and symbols; fills such as buttons, circles and the waveform are black and #666666
+- Audio records only while the app is on screen. Going to Home or turning the screen off saves what has been recorded so far and stops
+- File naming is decided in one place, app/src/main/java/dev/nguekwang/camera/FileNaming.kt
 
-## ビルド
+## Build
 
 ```
 echo "sdk.dir=/path/to/android-sdk" > local.properties
 ./gradlew assembleDebug
 ```
 
-テストは `./gradlew testDebugUnitTest` (Robolectric)。
+Tests: `./gradlew testDebugUnitTest` (Robolectric).
 
-Maven Central が 429 を返すときは `--max-workers=1` を付けて再実行する。
-署名の鍵はリポジトリに入れない。
+If Maven Central returns 429, run again with `--max-workers=1`.
+Signing keys are not kept in the repository.
 
-## リリース
+## Release
 
-app/build.gradle.kts の versionName と同じタグ `v{versionName}` を push すると、GitHub Actions (.github/workflows/release.yml) が署名した APK `camera-{versionName}.apk` をリリースに出す。メジャー版が 0 のときはプレリリースにする。
+Pushing a tag `v{versionName}` that matches `versionName` in `app/build.gradle.kts` makes GitHub Actions (`.github/workflows/release.yml`) publish a signed APK `camera-{versionName}.apk` as a release. While the major version is 0, the release is marked as a pre-release.
 
-署名の鍵はリポジトリの Secrets に置く: `RELEASE_KEYSTORE_BASE64` (keystore を base64 にしたもの)、`RELEASE_KEYSTORE_PASSWORD`、`RELEASE_KEY_ALIAS`、`RELEASE_KEY_PASSWORD`。これまでの APK と同じ鍵なので、入っているアプリをそのまま上書きできる。
+The signing key lives in the repository's Actions secrets: `RELEASE_KEYSTORE_BASE64` (the keystore in base64), `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS` and `RELEASE_KEY_PASSWORD`. It is the same key as earlier APKs, so an installed app updates in place.
 
-端末では Obtainium にこのリポジトリの URL を登録すると、新しいリリースが出るたびに自動で更新する。
+On the device, add this repository's URL to Obtainium to update automatically whenever a new release is published.
