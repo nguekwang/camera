@@ -30,3 +30,11 @@ Tests: `./gradlew testDebugUnitTest` (Robolectric).
 
 If Maven Central returns 429, run again with `--max-workers=1`.
 Signing keys are not kept in the repository.
+
+## Release
+
+Pushing a tag `v{versionName}` that matches `versionName` in `app/build.gradle.kts` makes GitHub Actions (`.github/workflows/release.yml`) publish a signed APK `camera-{versionName}.apk` as a release. While the major version is 0, the release is marked as a pre-release.
+
+The signing key lives in the repository's Actions secrets: `RELEASE_KEYSTORE_BASE64` (the keystore in base64), `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS` and `RELEASE_KEY_PASSWORD`. It is the same key as earlier APKs, so an installed app updates in place.
+
+On the device, add this repository's URL to Obtainium to update automatically whenever a new release is published.
