@@ -1,12 +1,14 @@
 name: release
 
-# Push a tag vX.Y.Z (equal to versionName in app/build.gradle.kts) to publish a signed APK.
-# Versions with major 0 are published as pre-releases, so Obtainium (set to skip
-# pre-releases) updates the app only from 1.0.0 on.
+# When main gets a versionName (app/build.gradle.kts) that has no release yet, publish a
+# signed APK as release v{versionName}; the tag is made by the release itself. It can also
+# be run by hand (Actions > release > Run workflow). Versions with major 0 are published
+# as pre-releases, so Obtainium (set to skip pre-releases) updates the app only from 1.0.0 on.
 on:
   push:
-    tags:
-      - "v*"
+    branches:
+      - main
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -24,19 +26,21 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Check the tag against versionName
+      - name: Read versionName and look for its release
         id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          tag="${GITHUB_REF_NAME#v}"
           name=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
-          if [ "$tag" != "$name" ]; then
-            echo "Tag $GITHUB_REF_NAME does not match versionName $name" >&2
-            exit 1
-          fi
           echo "version=$name" >> "$GITHUB_OUTPUT"
           echo "major=${name%%.*}" >> "$GITHUB_OUTPUT"
+          if gh release view "v$name" > /dev/null 2>&1; then
+            echo "Release v$name already exists; nothing to publish."
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Build the signed APK
+        if: steps.version.outputs.exists != 'true'
         env:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
@@ -50,10 +54,12 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk "camera-${{ steps.version.outputs.version }}.apk"
 
       - name: Publish the release
+        if: steps.version.outputs.exists != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           flags=""
           if [ "${{ steps.version.outputs.major }}" = "0" ]; then flags="--prerelease"; fi
-          gh release create "$GITHUB_REF_NAME" "camera-${{ steps.version.outputs.version }}.apk" \
-            --title "$GITHUB_REF_NAME" --generate-notes $flags
+          tag="v${{ steps.version.outputs.version }}"
+          gh release create "$tag" "camera-${{ steps.version.outputs.version }}.apk" \
+            --target "$GITHUB_SHA" --title "$tag" --generate-notes $flags
