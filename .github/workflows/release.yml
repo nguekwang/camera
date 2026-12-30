@@ -1,13 +1,17 @@
 name: release
 
 # When main gets a versionName (app/build.gradle.kts) that has no release yet, publish a
-# signed APK as release v{versionName}; the tag is made by the release itself. It can also
-# be run by hand (Actions > release > Run workflow). Versions with major 0 are published
-# as pre-releases, so Obtainium (set to skip pre-releases) updates the app only from 1.0.0 on.
+# signed APK as release v{versionName}; the release makes the tag. It can also be run by
+# hand (Actions > release > Run workflow). Pull requests only build, to check the build.
+# Versions with major 0 are published as pre-releases.
+#
+# The keystore comes from the secret RELEASE_KEYSTORE_BASE64. The alias and passwords
+# fall back to the values of the shared app key when their secrets are not set.
 on:
   push:
     branches:
       - main
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -34,32 +38,41 @@ jobs:
           name=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
           echo "version=$name" >> "$GITHUB_OUTPUT"
           echo "major=${name%%.*}" >> "$GITHUB_OUTPUT"
-          if gh release view "v$name" > /dev/null 2>&1; then
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          elif gh release view "v$name" > /dev/null 2>&1; then
             echo "Release v$name already exists; nothing to publish."
-            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Build the signed APK
-        if: steps.version.outputs.exists != 'true'
+        if: steps.version.outputs.publish == 'true' || github.event_name == 'pull_request'
         env:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
-          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
-          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
-          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD || 'android' }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS || 'camera' }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD || 'android' }}
         run: |
-          export RELEASE_KEYSTORE="$RUNNER_TEMP/release.keystore"
-          echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > "$RELEASE_KEYSTORE"
+          if [ -n "$RELEASE_KEYSTORE_BASE64" ]; then
+            export RELEASE_KEYSTORE="$RUNNER_TEMP/release.keystore"
+            echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > "$RELEASE_KEYSTORE"
+          elif [ "${{ steps.version.outputs.publish }}" = "true" ]; then
+            echo "The secret RELEASE_KEYSTORE_BASE64 is not set." >&2
+            exit 1
+          fi
           ./gradlew --no-daemon assembleRelease
-          rm -f "$RELEASE_KEYSTORE"
-          cp app/build/outputs/apk/release/app-release.apk "camera-${{ steps.version.outputs.version }}.apk"
+          rm -f "$RUNNER_TEMP/release.keystore"
 
       - name: Publish the release
-        if: steps.version.outputs.exists != 'true'
+        if: steps.version.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          version="${{ steps.version.outputs.version }}"
+          cp app/build/outputs/apk/release/app-release.apk "camera-$version.apk"
           flags=""
           if [ "${{ steps.version.outputs.major }}" = "0" ]; then flags="--prerelease"; fi
-          tag="v${{ steps.version.outputs.version }}"
-          gh release create "$tag" "camera-${{ steps.version.outputs.version }}.apk" \
-            --target "$GITHUB_SHA" --title "$tag" --generate-notes $flags
+          gh release create "v$version" "camera-$version.apk" \
+            --target "$GITHUB_SHA" --title "v$version" --generate-notes $flags
