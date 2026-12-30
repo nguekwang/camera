@@ -37,4 +37,4 @@ When `main` has a `versionName` in `app/build.gradle.kts` that has no release ye
 
 The keystore lives in the repository's Actions secret `RELEASE_KEYSTORE_BASE64` (the keystore in base64). `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS` and `RELEASE_KEY_PASSWORD` are optional and fall back to the values of the key shared by the owner's apps. It is the same key as earlier APKs, so an installed app updates in place.
 
-On the device, add this repository's URL to Obtainium to update automatically whenever a new release is published.
+The app updates itself (`SelfUpdate.kt`): when it comes to the front (at most once an hour) it reads the latest release of this repository and downloads the APK if it is newer; it installs it when the app goes to the background, so an update never cuts a recording short. Pre-releases are not the latest release, so 0.x versions are not taken. The first update asks for "Install unknown apps" and one confirmation; on Android 12 and later the following ones install without asking.

@@ -7,5 +7,6 @@ class CameraApp : Application() {
         super.onCreate()
         Snaps.clear(this)
         Screenshots.schedule(this)
+        SelfUpdate.start(this)
     }
 }
