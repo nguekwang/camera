@@ -198,11 +198,9 @@ class MainActivity : AppCompatActivity() {
         eventButton.setOnClickListener {
             if (events.current == null) startEvent(null) else completeEvent()
         }
-        findViewById<View>(R.id.folder_button).apply {
-            setOnClickListener { unlocked { openRootPicker(null) } }
-            // The screenshot folder is chosen once, so after that it is changed by a long press here.
-            setOnLongClickListener { unlocked { askScreenshotFolder() }; true }
-        }
+        // The folder button is gone from the screen: the save folder is chosen when the first event
+        // starts. Until a settings screen takes it over, a long press on the event button changes it.
+        eventButton.setOnLongClickListener { unlocked { openRootPicker(null) }; true }
         screenshotsButton = findViewById(R.id.screenshots_button)
         screenshotsButton.setOnClickListener {
             unlocked { askScreenshotFolder() }
@@ -763,7 +761,7 @@ class MainActivity : AppCompatActivity() {
         eventLabel.visibility = if (event != null) View.VISIBLE else View.INVISIBLE
         eventButton.setImageResource(if (event == null) R.drawable.ic_event_start else R.drawable.ic_event_done)
         eventButton.contentDescription = getString(if (event == null) R.string.start_event else R.string.complete_event)
-        // Shown only until the screenshot folder is chosen; then a long press on the folder button changes it.
+        // Shown only until the screenshot folder is chosen.
         screenshotsButton.visible(screenshotFolder.uri == null)
         showSnapCount()
     }
