@@ -13,7 +13,8 @@ import androidx.core.content.ContextCompat
 /**
  * A row of mode icons that scrolls sideways. The icon in the middle is the
  * selected one: a swipe moves to the next or previous icon, a tap on an icon
- * selects it, and the selected icon sits on a rounded band.
+ * selects it, and the selected icon sits on a rounded band. The strip has a
+ * dark gray frame (set in the layout), and the icons are cut off at its edge.
  */
 class ModeStrip @JvmOverloads constructor(
     context: Context,
@@ -44,6 +45,8 @@ class ModeStrip @JvmOverloads constructor(
     init {
         isHorizontalScrollBarEnabled = false
         overScrollMode = OVER_SCROLL_NEVER
+        // Icons scrolled to the side end at the rounded frame instead of crossing it.
+        clipToOutline = true
         addView(row, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
     }
 
