@@ -55,6 +55,7 @@ class PlaybackService : MediaLibraryService() {
 
     override fun onCreate() {
         super.onCreate()
+        running = true
         bluetoothRequired = kotlinx.coroutines.runBlocking { c.settings.current().bluetoothRequired }
         monitor = AudioOutputMonitor(this)
         monitor.start()
@@ -221,6 +222,8 @@ class PlaybackService : MediaLibraryService() {
         exo.release()
         scope.cancel()
         super.onDestroy()
+        running = false
+        dev.nguekwang.media.SelfUpdate.idle()
     }
 
     private inner class LibraryCallback : MediaLibrarySession.Callback {
@@ -290,5 +293,9 @@ class PlaybackService : MediaLibraryService() {
         const val NODE_RECENT = "node:recent"
         const val NODE_FAVORITES = "node:favorites"
         const val NODE_ALL = "node:all"
+
+        /** True while the service exists; app updates wait until it is gone. */
+        @Volatile var running = false
+            private set
     }
 }

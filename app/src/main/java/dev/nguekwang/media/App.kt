@@ -12,6 +12,7 @@ import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import dev.nguekwang.media.data.work.WorkScheduler
 import dev.nguekwang.media.image.Images
+import dev.nguekwang.media.playback.PlaybackService
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -31,6 +32,9 @@ class App : Application(), SingletonImageLoader.Factory {
         ProcessLifecycleOwner.get().lifecycle.addObserver(LifecycleEventObserver { _, e ->
             if (e == Lifecycle.Event.ON_STOP) container.lock.lock()
         })
+        // Install updates only while nothing plays in the background.
+        SelfUpdate.mayInstall = { !PlaybackService.running }
+        if (!BuildConfig.DEBUG) SelfUpdate.start(this)
         container.appScope.launch {
             container.settings.flow
                 .map { it.autoSync to it.syncIntervalHours }
