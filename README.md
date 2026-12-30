@@ -33,8 +33,8 @@ Signing keys are not kept in the repository.
 
 ## Release
 
-Pushing a tag `v{versionName}` that matches `versionName` in `app/build.gradle.kts` makes GitHub Actions (`.github/workflows/release.yml`) publish a signed APK `camera-{versionName}.apk` as a release. While the major version is 0, the release is marked as a pre-release.
+When `main` has a `versionName` in `app/build.gradle.kts` that has no release yet, GitHub Actions (`.github/workflows/release.yml`) publishes a signed APK `camera-{versionName}.apk` as release `v{versionName}` and makes the tag. Merging a pull request that raises `versionName` is enough; the workflow can also be run by hand from the Actions tab. Pull requests only build.
 
-The signing key lives in the repository's Actions secrets: `RELEASE_KEYSTORE_BASE64` (the keystore in base64), `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS` and `RELEASE_KEY_PASSWORD`. It is the same key as earlier APKs, so an installed app updates in place.
+The keystore lives in the repository's Actions secret `RELEASE_KEYSTORE_BASE64` (the keystore in base64). `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS` and `RELEASE_KEY_PASSWORD` are optional and fall back to the values of the key shared by the owner's apps. It is the same key as earlier APKs, so an installed app updates in place.
 
-On the device, add this repository's URL to Obtainium to update automatically whenever a new release is published.
+The app updates itself (`SelfUpdate.kt`): when it comes to the front (at most once an hour) it reads the latest release of this repository and downloads the APK if it is newer; it installs it when the app goes to the background, so an update never cuts a recording short. The first update asks for "Install unknown apps" and one confirmation; on Android 12 and later the following ones install without asking.
