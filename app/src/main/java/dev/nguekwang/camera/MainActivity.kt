@@ -95,6 +95,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var recDot: View
     private lateinit var recTimer: TextView
     private lateinit var analysisExecutor: ExecutorService
+    private lateinit var shutterFlash: ShutterFlash
 
     private val uploader: Uploader = NotConfigured
     private var mode = Mode.PHOTO
@@ -251,6 +252,7 @@ class MainActivity : AppCompatActivity() {
         setUpGestures()
         zoomLabel.setOnClickListener { camera?.cameraControl?.setZoomRatio(1f) }
 
+        shutterFlash = ShutterFlash(this)
         window.decorView.quiet()
 
         showLabels()
@@ -515,6 +517,7 @@ class MainActivity : AppCompatActivity() {
             return toast(getString(R.string.save_failed, name))
         }
         capturing = true
+        shutterFlash.fire()
         val options = ImageCapture.OutputFileOptions.Builder(stream).build()
         capture.takePicture(options, ContextCompat.getMainExecutor(this),
             object : ImageCapture.OnImageSavedCallback {
@@ -539,6 +542,7 @@ class MainActivity : AppCompatActivity() {
         if (capturing) return
         val file = File(Snaps.dir(this), FileNaming.snapName())
         capturing = true
+        shutterFlash.fire()
         SnapCleaner.start(this)
         capture.takePicture(
             ImageCapture.OutputFileOptions.Builder(file).build(),
