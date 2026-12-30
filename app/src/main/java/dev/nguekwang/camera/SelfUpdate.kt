@@ -47,6 +47,9 @@ object SelfUpdate : DefaultLifecycleObserver {
     private const val KEY_ASK_USER = "ask_user"
     private const val APK = "update.apk"
 
+    /** Set by the app to hold the install back while it is busy in the background. */
+    @Volatile var mayInstall: () -> Boolean = { true }
+
     private lateinit var app: Context
     private val busy = AtomicBoolean(false)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -78,7 +81,11 @@ object SelfUpdate : DefaultLifecycleObserver {
         }
     }
 
-    override fun onStop(owner: LifecycleOwner) {
+    override fun onStop(owner: LifecycleOwner) = idle()
+
+    /** Installs a downloaded update if the app is in the background and not busy. */
+    fun idle() {
+        if (!::app.isInitialized || inFront() || !mayInstall()) return
         if (!prefs(app).getBoolean(KEY_ASK_USER, false)) install()
     }
 
