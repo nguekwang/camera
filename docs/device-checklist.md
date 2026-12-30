@@ -4,14 +4,19 @@ The build environment has no real device or emulator, so every item below is "Un
 
 | # | Item | Steps | Expected | Result |
 | --- | --- | --- | --- | --- |
-| B1 | Connect to a private bucket | In Settings, enter the URL and token and tap Save and test connection | The bucket name and permission appear | Unchecked |
+| B1 | Connect to a private bucket | In Settings, enter the keyID, applicationKey and bucket and tap Save and test connection | The bucket name and permission appear | Unchecked |
+| L1 | Lock on open | Open the app | The fingerprint or face prompt appears; nothing of the app is visible before it passes | Unchecked |
+| L2 | Lock again | After unlocking, go to the home screen and come back | The prompt appears again | Unchecked |
+| L3 | Cancel | Cancel the prompt | The black screen with the fingerprint button stays; tapping it asks again | Unchecked |
+| L4 | Refused keys | Enter a key for all buckets, or the master key | Refused with a message; nothing is synced | Unchecked |
+| L5 | Delete the key | Tap the key-off button in Settings | The key fields empty; sync says the key is not set | Unchecked |
 | B2 | Fetch the list | Tap Sync now | Home shows the counts | Unchecked |
 | B3 | A list of tens of thousands | Sync a bucket with tens of thousands of files | Does not crash midway; counts match; scrolling stays smooth | Unchecked |
 | B4 | Video streaming | Open a video | Playback starts within a few seconds | Unchecked |
 | B5 | Seek | During playback, drag the seek bar forward | Playback continues without reloading from the start | Unchecked |
 | B6 | Music streaming | Tap a song (with Bluetooth connected) | It plays | Unchecked |
 | B7 | Photo display | Open a photo, zoom and swipe | Display, zoom and moving between photos work | Unchecked |
-| B8 | Recovery from token expiry | Play with `DOWNLOAD_TTL_SECONDS=60`, then seek 2 minutes later | Continues without stopping (the token is refetched automatically) | Unchecked |
+| B8 | Recovery from token expiry | Play a long video, then seek after more than 1 hour | Continues without stopping (the token is refetched automatically) | Unchecked |
 | M1 | Play, pause, next, previous | Use the controls on the playing screen | They work as pressed | Unchecked |
 | M2 | Shuffle and repeat | Toggle the buttons | Order and repetition change | Unchecked |
 | M3 | Background and screen lock | Go to Home, turn the screen off | Playback continues | Unchecked |
@@ -32,8 +37,8 @@ The build environment has no real device or emulator, so every item below is "Un
 | BT13 | No playback without Bluetooth | With the earphones removed, tap a song or press play in the notification | Does not play, and shows "Cannot play: no Bluetooth earphones connected" | Unchecked |
 | BT14 | No playback on app restart | While playing, remove the app from recents and open it again | The last song appears, paused | Unchecked |
 | BT15 | Incoming call | While playing, answer a call and hang up | Stops during the call and resumes after. Does not resume if Bluetooth disconnected during the call | Unchecked |
-| F1 | Upload | Pick a photo from the bottom right of the folder view | It goes up to B2 and appears in the list (write token) | Unchecked |
-| F2 | Rename, move, delete | Long-press actions | Reflected on B2 (write token) | Unchecked |
+| F1 | Upload | Pick a photo from the bottom right of the folder view | It goes up to B2 and appears in the list (Read and Write key) | Unchecked |
+| F2 | Rename, move, delete | Long-press actions | Reflected on B2 (Read and Write key) | Unchecked |
 | F3 | Download and offline playback | Download, then play in airplane mode | It plays | Unchecked |
 
 Android versions to check: behavior differs between 8.0 to 12 (output is estimated) and 13 and later (actual output is read), so checking both is best.
@@ -47,5 +52,5 @@ Android versions to check: behavior differs between 8.0 to 12 (output is estimat
 - [ ] After moving or deleting photos, the gallery app reflects it too
 - [ ] When moving a large video to the memory card, the line at the top shows progress
 - [ ] Share hands the file to another app
-- [ ] Upload to B2, and it appears in the B2 folder view (with a write token)
+- [ ] Upload to B2, and it appears in the B2 folder view (with a Read and Write key)
 - [ ] No sound, vibration or tap ripple (same as the rule for the whole app)

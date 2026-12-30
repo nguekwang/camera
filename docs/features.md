@@ -6,7 +6,7 @@ What was built for each chapter of the specification, and where it lives. For ch
 
 | Feature | Implementation | Location |
 | --- | --- | --- |
-| File list, folder hierarchy, name, size, modified time and Content-Type of files in the bucket | B2 `b2_list_file_names`, one page at a time. Folders are built from the `/` in file names | `backend/server.go`, `app/.../data/SyncEngine.kt` |
+| File list, folder hierarchy, name, size, modified time and Content-Type of files in the bucket | B2 `b2_list_file_names`, one page at a time. Folders are built from the `/` in file names | `app/.../data/api/B2Direct.kt`, `app/.../data/SyncEngine.kt` |
 | Paging | Backend up to 10,000 per page, app sync 5,000 per page, 500 at a time into the DB. Screens load 60 at a time with Paging 3 | `SyncEngine.kt`, `LibraryRepository.kt` |
 | Tens to hundreds of thousands of files | The whole list is never held in memory. Checked with 100,000 files (test) | `SyncEngineTest` |
 | Room cache | Shows the previous list right away. Sync deletes only files no longer found, and keeps titles and other data for unchanged files | `data/db/` |
@@ -16,12 +16,14 @@ What was built for each chapter of the specification, and where it lives. For ch
 
 ## 2-3. Security
 
-- The B2 key is only on the backend. No key, token or URL is embedded in the APK
-- App to backend uses an app token (two kinds: read / write). App to B2 uses a time-limited, folder-scoped download token
+- No server: the app talks to the B2 native API (v3) directly (`data/api/B2Direct.kt`)
+- Fingerprint or face lock every time the app comes to the front (`ui/lock/AppLock.kt`); the screen lock PIN or pattern only when no biometric is set up (Android 11+). The recent-apps preview is hidden (Android 13+)
+- The B2 key (keyID and applicationKey) is stored encrypted with AES-256-GCM under an Android Keystore key, excluded from backups and device transfer, never shown again after saving, and can be deleted from the phone in Settings. No key, token or URL is embedded in the APK
+- Only a key limited to one bucket is accepted; the master key, all-bucket keys and keys that can manage keys or buckets are refused. A key limited to a folder keeps the app inside that folder. Write actions need `writeFiles` and `deleteFiles`, otherwise the app is read only
+- Players, thumbnails and downloads use a time-limited (1 hour), folder-scoped download token, never the key
 - Tokens are never put in URLs; they are sent only in the Authorization header (so they do not end up in cache keys or logs)
-- The app token is stored encrypted with an AES-GCM key in the Android Keystore, and excluded from backups
-- Any traffic other than HTTPS is blocked by the OS setting (network_security_config)
-- Backend: tokens are kept as SHA-256 and compared in constant time. A client that fails 5 times is made to wait. Folder arguments such as `..` are rejected. Uploads and renames that would overwrite are rejected with 409
+- Any traffic other than HTTPS is blocked by the OS setting (network_security_config), and every address B2 answers with must be https
+- Names such as `..` are rejected before any call. Uploads and renames that would overwrite are rejected with 409
 - Signed URLs from the S3-compatible API were considered, but they put the signature in the URL, where it ends up in cache keys and logs, so the B2 native download authorization token, which can be sent in a header, was chosen
 
 ## 3. Home screen
@@ -97,9 +99,9 @@ List (Room), thumbnails and photos (Coil disk cache; video thumbnails are saved 
 
 ## 9. Settings
 
-API server URL and token, connection test (shows bucket, permission and download host), Sync now, auto-sync, sync interval, re-reading song information, playback and image cache limits, clearing the cache, Bluetooth-only mode (also shows the current output), saving the playback position, default video playback speed, shuffle, repeat, app version.
+B2 keyID, applicationKey, bucket and optional folder, connection test (shows bucket, permission and download host), Sync now, auto-sync, sync interval, re-reading song information, playback and image cache limits, clearing the cache, Bluetooth-only mode (also shows the current output), saving the playback position, default video playback speed, shuffle, repeat, app version.
 
-Because the B2 key itself is never put in the app, the "B2 connection settings" are the backend's environment variables, and the app checks the bucket name and so on with the connection test.
+The applicationKey is shown as `********` after saving. The key-off button deletes the key from the phone.
 
 ## 10. Permissions
 
@@ -109,7 +111,7 @@ From 0.4.0, MANAGE_EXTERNAL_STORAGE ("All files access" on Android 11 and later)
 
 ## 12. Error handling
 
-Failure to connect to B2 or the API server, authentication failure, missing permission, deleted file, fetch failure, streaming failure, unsupported codec or format, network drop, Bluetooth disconnect, output change and low device storage are each shown as an English message (`core/UserError.kt`). Playback errors have a retry button.
+Failure to connect to B2, authentication failure, missing permission, deleted file, fetch failure, streaming failure, unsupported codec or format, network drop, Bluetooth disconnect, output change and low device storage are each shown as an English message (`core/UserError.kt`). Playback errors have a retry button.
 
 ## 13. Colors (0.5.0, `ui/theme/Theme.kt`)
 

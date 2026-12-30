@@ -26,22 +26,24 @@ Results of runs on 2026-12-27 in the build environment (Linux, no real device or
 | MediaTypesTest (4) | Every extension in the specification maps to the right type; path handling; URL encoding; display of durations and sizes |
 | SmokeTest (3) | MainActivity renders up to Home without crashing; the playback service creates a MediaSession and can shut down; opening a missing video shows an error without crashing |
 
-## Backend tests (all 10 passed)
+## B2 client tests (B2DirectTest, all 10 passed)
 
-`go test ./...`. A fake server that answers in the same shape stands in for the B2 API.
+A fake B2 (MockWebServer) answers in the shape of the B2 native API v3.
 
 | Test | What it checks |
 | --- | --- |
-| TestAuthRequired | No token or a wrong token is 401; deleting with a read token is 403 |
-| TestBruteForceIsSlowedDown | A client that failed 5 times gets 429 for a while, even with the right token |
-| TestListPagingAndPrefix | 25 files come in 3 pages of 10; nothing outside `B2_PREFIX` is visible; names are relative to the folder |
-| TestListFoldersWithDelimiter | `delimiter=/` splits folders and files |
-| TestPathTraversalRejected | Rejects `..`, a leading `/`, and empty folder names |
-| TestDownloadTokenScopedToPrefix | The download token is limited to `B2_PREFIX` and expires in the future |
-| TestExpiredAccountTokenIsRenewed | When the B2 token expires, a new one is fetched and the call succeeds |
-| TestUploadRenameDelete | Upload (the SHA-1-at-the-end method passes B2's check), same name is 409, rename removes the original, 404 after delete |
-| TestMakeFolder | Creates a folder with `.bzEmpty` |
-| TestShortTokensRejected | Does not start with a token shorter than 32 characters or an unknown permission name |
+| refusesKeysThatAreNotLimitedToTheBucket | Keys for all buckets, or for another bucket, are refused |
+| refusesMasterKeyAndAdminCapabilities | The master key and keys with `writeKeys` are refused |
+| infoShowsBucketAndRole | Connection test shows the bucket and read or write; a key without `shareFiles` is refused |
+| staysInsideTheKeysFolder | With a key limited to `media/`, nothing outside is listed or found by ID, the download token is limited to the folder, and a folder setting outside it is refused |
+| rejectsBadNames | `..` and a leading `/` are refused before any call |
+| uploadSendsSha1AtTheEndAndRefusesOverwrite | The body is followed by its SHA-1 (`hex_digits_at_end`); the name header is percent-encoded with `/` kept; the same name again is 409 |
+| renameCopiesThenDeletes | Rename to an existing name is 409; rename copies then deletes the original; delete; make folder with `.bzEmpty` |
+| readOnlyKeyCannotWrite | A key without `writeFiles`/`deleteFiles` gets 403 and nothing is sent to B2 |
+| signsInAgainWhenTheTokenExpired | On `expired_auth_token` the app signs in again once and the call succeeds |
+| normalizesFolders | Folder setting is normalized to `a/b/`; `..` and empty parts are refused |
+
+LockAndSettingsShotTest draws the lock screen and the B2 settings to `app/build/screens/`.
 
 ## Not checked on a real device or real B2
 

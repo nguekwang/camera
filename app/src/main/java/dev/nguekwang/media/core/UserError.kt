@@ -10,29 +10,31 @@ import javax.net.ssl.SSLException
 /** An error the user can understand. [message] is shown as is. */
 class UserError(message: String, cause: Throwable? = null) : Exception(message, cause)
 
-/** Thrown when the API server answers with an error body. */
+/** A B2 failure or a refused request, with a message the user can read. */
 class ApiException(val status: Int, val code: String, message: String) : IOException(message)
 
 /** Thrown when the app has not been set up yet. */
-class NotConfiguredException : IOException("The API server URL and token are not set. Enter them in Settings")
+class NotConfiguredException : IOException("The B2 key and bucket are not set. Enter them in Settings")
 
 object ErrorText {
     fun of(t: Throwable): String = when (t) {
         is UserError -> t.message ?: "An error occurred"
         is NotConfiguredException -> t.message!!
         is ApiException -> when (t.status) {
-            401 -> "Authentication failed. Check the token in Settings"
-            403 -> "Access denied (${t.message})"
+            401 -> t.message ?: "The B2 key is not valid. Check it in Settings"
+            403 -> t.message ?: "Access denied"
             404 -> "File not found. It may have been deleted"
             409 -> t.message ?: "A file with the same name already exists"
             413 -> t.message ?: "The file is too large"
             429 -> t.message ?: "Too many requests. Wait a while and retry"
             502, 503, 504 -> "Could not connect to B2: ${t.message}"
             507 -> "B2 storage limit reached"
-            else -> "API server error (${t.status}): ${t.message}"
+            400 -> t.message ?: "Invalid request"
+            411 -> t.message ?: "File size is unknown"
+            else -> "B2 error (${t.status}): ${t.message}"
         }
-        is UnknownHostException -> "Server not found. Check the network and the API server URL"
-        is ConnectException -> "Cannot connect to the API server"
+        is UnknownHostException -> "B2 not found. Check the network"
+        is ConnectException -> "Cannot connect to B2"
         is SocketTimeoutException -> "The connection timed out"
         is SSLException -> "Could not establish a secure (HTTPS) connection"
         is StorageFullException -> "Not enough free space on the device (${Format.size(t.needed)} needed)"

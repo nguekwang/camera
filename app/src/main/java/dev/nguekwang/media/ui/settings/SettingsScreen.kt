@@ -59,6 +59,8 @@ import dev.nguekwang.media.BuildConfig
 import dev.nguekwang.media.core.ErrorText
 import dev.nguekwang.media.core.Format
 import dev.nguekwang.media.data.settings.AppSettings
+import dev.nguekwang.media.data.settings.B2Secret
+import dev.nguekwang.media.data.api.B2Direct
 import dev.nguekwang.media.data.work.WorkScheduler
 import dev.nguekwang.media.playback.AudioOutputMonitor
 import dev.nguekwang.media.ui.Actions
@@ -75,15 +77,26 @@ fun SettingsScreen(a: Actions) {
     val s by a.c.settings.flow.collectAsState(initial = AppSettings())
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    var url by remember { mutableStateOf("") }
-    var token by remember { mutableStateOf("") }
+    var keyId by remember { mutableStateOf("") }
+    var appKey by remember { mutableStateOf("") }
+    var bucket by remember { mutableStateOf("") }
+    var prefix by remember { mutableStateOf("") }
+    var confirmForget by remember { mutableStateOf(false) }
     var testResult by remember { mutableStateOf<TestResult?>(null) }
     var testing by remember { mutableStateOf(false) }
     var confirmBtOff by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
     var cacheInfo by remember { mutableStateOf("") }
-    LaunchedEffect(s.apiBaseUrl) { if (url.isEmpty()) url = s.apiBaseUrl }
-    LaunchedEffect(Unit) { token = if (a.c.secrets.getToken() != null) TOKEN_MASK else "" }
+    LaunchedEffect(s.bucket) {
+        if (bucket.isEmpty()) bucket = s.bucket
+        if (prefix.isEmpty()) prefix = s.prefix
+    }
+    LaunchedEffect(Unit) {
+        val stored = withContext(Dispatchers.IO) { a.c.secrets.get() }
+        // The keyID is not secret (it is like a user name); the applicationKey is never shown again.
+        keyId = stored?.keyId.orEmpty()
+        appKey = if (stored != null) TOKEN_MASK else ""
+    }
     val monitor = remember { AudioOutputMonitor(context.applicationContext) }
     DisposableEffect(Unit) {
         monitor.start()
@@ -107,26 +120,48 @@ fun SettingsScreen(a: Actions) {
             SectionHeader(Icons.Filled.Cloud)
             Column(Modifier.padding(horizontal = 16.dp)) {
                 OutlinedTextField(
-                    value = url, onValueChange = { url = it }, singleLine = true,
-                    leadingIcon = { Icon(Icons.Filled.Link, "API server URL") }, placeholder = { Text("https://") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    value = keyId, onValueChange = { keyId = it.trim() }, singleLine = true,
+                    leadingIcon = { Icon(Icons.Filled.Badge, "B2 keyID") }, placeholder = { Text("keyID") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, autoCorrectEnabled = false),
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 )
                 OutlinedTextField(
-                    value = token, onValueChange = { token = it }, singleLine = true,
-                    leadingIcon = { Icon(Icons.Filled.Key, "App token") },
-                    visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    value = appKey, onValueChange = { appKey = it.trim() }, singleLine = true,
+                    leadingIcon = { Icon(Icons.Filled.Key, "B2 applicationKey") }, placeholder = { Text("applicationKey") },
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                )
+                OutlinedTextField(
+                    value = bucket, onValueChange = { bucket = it.trim() }, singleLine = true,
+                    leadingIcon = { Icon(Icons.Filled.Inventory2, "Bucket") }, placeholder = { Text("bucket") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, autoCorrectEnabled = false),
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                )
+                OutlinedTextField(
+                    value = prefix, onValueChange = { prefix = it }, singleLine = true,
+                    leadingIcon = { Icon(Icons.Filled.Folder, "Folder (optional)") }, placeholder = { Text("/") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 )
                 Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Button(enabled = !testing, onClick = {
-                        val u = url.trim().trimEnd('/')
-                        if (!u.startsWith("https://")) {
-                            testResult = TestResult.Failed("https://")
+                        val p = B2Direct.normalizePrefix(prefix)
+                        if (keyId.isBlank() || appKey.isBlank() || bucket.isBlank() || p == null) {
+                            testResult = TestResult.Failed(if (p == null) "Invalid folder" else "Enter the keyID, applicationKey and bucket")
                             return@Button
                         }
                         testing = true
                         scope.launch {
-                            a.c.settings.setApiBaseUrl(u)
-                            if (token != TOKEN_MASK) a.c.secrets.setToken(token)
+                            val changed = s.bucket != bucket || s.prefix != p
+                            a.c.settings.setBucket(bucket, p)
+                            withContext(Dispatchers.IO) {
+                                val key = if (appKey == TOKEN_MASK) a.c.secrets.get()?.appKey.orEmpty() else appKey
+                                a.c.secrets.set(B2Secret(keyId, key))
+                                if (changed) a.c.mediaCache.keys.toList().forEach { k -> runCatching { a.c.mediaCache.removeResource(k) } }
+                            }
+                            appKey = TOKEN_MASK
+                            prefix = p
                             a.c.resetConnection()
                             testResult = try {
                                 val info = a.c.api().info()
@@ -142,6 +177,7 @@ fun SettingsScreen(a: Actions) {
                         else Icon(Icons.Filled.CloudSync, "Save and test connection")
                     }
                     OutlinedButton(onClick = { a.syncNow() }, modifier = Modifier.padding(start = 8.dp)) { Icon(Icons.Filled.Refresh, "Sync now") }
+                    OutlinedButton(onClick = { confirmForget = true }, modifier = Modifier.padding(start = 8.dp)) { Icon(Icons.Filled.KeyOff, "Delete the key from this phone") }
                 }
                 when (val r = testResult) {
                     is TestResult.Ok -> Column(Modifier.padding(top = 8.dp)) {
@@ -220,6 +256,23 @@ fun SettingsScreen(a: Actions) {
         }
     }
 
+    if (confirmForget) AlertDialog(
+        onDismissRequest = { confirmForget = false },
+        title = { DialogTitle(Icons.Filled.KeyOff) },
+        confirmButton = {
+            OkButton({
+                confirmForget = false
+                scope.launch {
+                    withContext(Dispatchers.IO) { a.c.secrets.forget() }
+                    a.c.resetConnection()
+                    keyId = ""
+                    appKey = ""
+                    testResult = null
+                }
+            })
+        },
+        dismissButton = { CancelButton { confirmForget = false } },
+    )
     if (confirmBtOff) AlertDialog(
         onDismissRequest = { confirmBtOff = false },
         title = { DialogTitle(Icons.Filled.BluetoothDisabled) },
