@@ -5,6 +5,7 @@ A camera app for Android (Kotlin + CameraX). Requires Android 8.0 or later.
 ## Features
 
 - Four modes: Photo, Snap (photos that disappear when the app is closed), Video and Audio (recording). Switch by swiping the strip of icons above the shutter sideways or by tapping an icon (no switching while recording video or audio)
+- Shutter flash: when a photo or snap is taken, the whole screen turns #F3F3F3 for a moment and fades back (about 0.25 seconds), with no sound and no vibration. Video and audio do not flash
 - Zoom: pinch the preview with two fingers. Tap the zoom level shown below to go back to 1.0x
 - Focus: tap the preview to set focus and exposure at that point (returns to auto after 5 seconds)
 - Events: Start event with a name creates a folder `yyyymmdd_{name}`, and photos, videos and recordings go into it
@@ -15,7 +16,7 @@ A camera app for Android (Kotlin + CameraX). Requires Android 8.0 or later.
 - QR code and barcode scanning (in Photo and Snap). URLs open in the default browser
 - When launched from the lock screen, the app asks you to unlock before actions such as choosing a folder
 - Audio screen: instead of the camera preview, the date and time and a waveform frame are shown from the start (the same while on standby). Recording starts and stops with the same shutter as video. The elapsed time (in 0.1-second steps) is shown in the same place and format for video and audio. The trash can at the top right deletes the file being recorded. There is no pause and no transcription
-- Colors: only black, #666666 and #F3F3F3. #F3F3F3 is used only for text and symbols; fills such as buttons, circles and the waveform are black and #666666
+- Colors: only black, #666666 and #F3F3F3. #F3F3F3 is used only for text, symbols and the shutter flash; fills such as buttons, circles and the waveform are black and #666666
 - Audio records only while the app is on screen. Going to Home or turning the screen off saves what has been recorded so far and stops
 - File naming is decided in one place, app/src/main/java/dev/nguekwang/camera/FileNaming.kt
 
