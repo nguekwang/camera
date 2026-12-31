@@ -24,7 +24,6 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.ImageButton
-import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -66,6 +65,8 @@ import dev.nguekwang.vnitas.ui.theme.LightGray
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.sp
 import dev.nguekwang.vnitas.ui.PlayerConnection
+import androidx.compose.ui.res.vectorResource
+import dev.nguekwang.vnitas.ui.common.NameDialog
 import dev.nguekwang.vnitas.ui.theme.VNITASTheme
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.Dispatchers
@@ -130,7 +131,7 @@ class MainActivity : AppCompatActivity() {
     private var libraryShown = false
     /** Set when the notification or lock screen asked to open the player. */
     private val openPlayerRequest = MutableStateFlow(false)
-    /** Voice search ("play ... on VNITAS-mobile"): songs matching this text are played. */
+    /** Voice search ("play ... on VNITAS"): songs matching this text are played. */
     private val playFromSearch = MutableStateFlow<String?>(null)
     /** The tab for the Compose screens to show (TopTab name), taken once. */
     private val openTab = MutableStateFlow<String?>(null)
@@ -170,6 +171,8 @@ class MainActivity : AppCompatActivity() {
     private var secure = false
     private var afterFolderPick: (() -> Unit)? = null
     private var dialogOpen = false
+    /** While set, the event dialog is open; it gets the typed name. */
+    private val eventPrompt = androidx.compose.runtime.mutableStateOf<((String) -> Unit)?>(null)
     private var lastCode: String? = null
     private var lastCodeAt = 0L
 
@@ -254,6 +257,22 @@ class MainActivity : AppCompatActivity() {
             VNITASTheme { TimeText(recMs.longValue, style = TextStyle(fontSize = 24.sp), color = LightGray) }
         }
         audioDiscard.setOnClickListener { confirmDiscard() }
+        // The event dialog is the app's one name dialog (NameDialog): a text box, and OK only once a
+        // usable name is typed (owner, 2026-12-31: the bare dialog did not say what to enter).
+        addContentView(ComposeView(this).apply {
+            setContent {
+                VNITASTheme {
+                    eventPrompt.value?.let { onName ->
+                        NameDialog(
+                            icon = androidx.compose.ui.graphics.vector.ImageVector.vectorResource(R.drawable.ic_event_start),
+                            initial = "",
+                            onDismiss = { eventPrompt.value = null; dialogOpen = false },
+                            valid = { FileNaming.eventName(it) != null },
+                        ) { typed -> eventPrompt.value = null; dialogOpen = false; onName(typed) }
+                    }
+                }
+            }
+        }, ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         findViewById<androidx.compose.ui.platform.ComposeView>(R.id.top_tabs).setContent {
             VNITASTheme {
                 TopTabsBar(
@@ -423,23 +442,12 @@ class MainActivity : AppCompatActivity() {
 
     private fun startEvent(then: (() -> Unit)?) {
         val tree = root.uri ?: return unlocked { openRootPicker { startEvent(then) } }
-        val input = EditText(this).apply {
-            contentDescription = getString(R.string.start_event)
-            setSingleLine(true)
-        }
         dialogOpen = true
-        AlertDialog.Builder(this)
-            .setIcon(R.drawable.ic_event_start)
-            .setTitle(" ")
-            .setView(input)
-            .setPositiveButton(R.string.start) { _, _ ->
-                val name = FileNaming.eventName(input.text.toString())
-                    ?: return@setPositiveButton toast(getString(R.string.event_name_invalid))
-                createEvent(tree, FileNaming.eventFolder(name), then)
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .setOnDismissListener { dialogOpen = false }
-            .showQuietly()
+        eventPrompt.value = { typed ->
+            val name = FileNaming.eventName(typed)
+            if (name == null) toast(getString(R.string.event_name_invalid))
+            else createEvent(tree, FileNaming.eventFolder(name), then)
+        }
     }
 
     private fun createEvent(tree: Uri, folderName: String, then: (() -> Unit)?) {

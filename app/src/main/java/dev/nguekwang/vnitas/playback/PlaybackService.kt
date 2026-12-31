@@ -211,7 +211,7 @@ class PlaybackService : MediaLibraryService() {
             session: MediaLibrarySession, browser: MediaSession.ControllerInfo, params: LibraryParams?,
         ): ListenableFuture<LibraryResult<MediaItem>> =
             com.google.common.util.concurrent.Futures.immediateFuture(
-                LibraryResult.ofItem(MediaItems.folderItem(ROOT, "VNITAS-mobile"), params)
+                LibraryResult.ofItem(MediaItems.folderItem(ROOT, "VNITAS"), params)
             )
 
         override fun onGetItem(

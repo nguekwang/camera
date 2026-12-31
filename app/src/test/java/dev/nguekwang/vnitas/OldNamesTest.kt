@@ -5,7 +5,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * The app is VNITAS-mobile. No text in the code or resources may still name it fons, Promus or unitas (the name is VNITAS, with V).
+ * The app is VNITAS. No text in the code or resources may still name it fons, Promus or unitas (the name is VNITAS, with V).
  * Allowed: the fons tab's label, and names kept for data already on phones or the repository.
  */
 class OldNamesTest {

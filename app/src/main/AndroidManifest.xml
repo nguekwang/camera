@@ -72,7 +72,7 @@
                 <action android:name="android.media.action.VIDEO_CAMERA" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
-            <!-- Voice search ("play ... on VNITAS-mobile"): opens horrea and plays the songs found. -->
+            <!-- Voice search ("play ... on VNITAS"): opens horrea and plays the songs found. -->
             <intent-filter>
                 <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
                 <category android:name="android.intent.category.DEFAULT" />

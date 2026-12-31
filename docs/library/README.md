@@ -1,6 +1,6 @@
 # The library (horrea, B2 media)
 
-Formerly Promus, its own app (repository nguekwang/promus); part of the app (now VNITAS-mobile) since 0.24.0, and since 0.35.0 no longer a part apart: its code is in the package `dev.nguekwang.vnitas` (`core/`, `data/`, `image/`, `playback/`, `studio/`, `ui/` under `app/src/main/java/dev/nguekwang/vnitas/`), its screens are the officina, horrea and temperatio tabs of the one screen, and its version, signing, releases and self update are the app's (see the README at the top of the repository). Where the notes below say `app/` or `docs/`, read `app/src/main/java/dev/nguekwang/vnitas/` and `docs/library/`.
+Formerly Promus, its own app (repository nguekwang/promus); part of the app (now VNITAS) since 0.24.0, and since 0.35.0 no longer a part apart: its code is in the package `dev.nguekwang.vnitas` (`core/`, `data/`, `image/`, `playback/`, `studio/`, `ui/` under `app/src/main/java/dev/nguekwang/vnitas/`), its screens are the officina, horrea and temperatio tabs of the one screen, and its version, signing, releases and self update are the app's (see the README at the top of the repository). Where the notes below say `app/` or `docs/`, read `app/src/main/java/dev/nguekwang/vnitas/` and `docs/library/`.
 
 A native Android app for watching and listening to the videos, music and photos in a private Backblaze B2 bucket. It also manages files: storage breakdown, cleanup of duplicate and large files, upload, move, rename, delete, and download for offline use.
 
@@ -66,4 +66,4 @@ Where Maven Central returns 429, pointing Gradle at `https://maven-central.stora
 
 ## Release
 
-The library is released with VNITAS-mobile: see Release in the README at the top of the repository.
+The library is released with VNITAS: see Release in the README at the top of the repository.

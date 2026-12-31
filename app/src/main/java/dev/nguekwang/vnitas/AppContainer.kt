@@ -102,7 +102,7 @@ class AppContainer(private val context: Context) {
      * (Range requests) through the on-disk cache, keyed by file path.
      */
     val mediaDataSourceFactory: DefaultDataSource.Factory by lazy {
-        val http = OkHttpDataSource.Factory(mediaHttp).setUserAgent("VNITAS-mobile/${BuildConfig.VERSION_NAME}")
+        val http = OkHttpDataSource.Factory(mediaHttp).setUserAgent("VNITAS/${BuildConfig.VERSION_NAME}")
         val cached = CacheDataSource.Factory()
             .setCache(mediaCache)
             .setUpstreamDataSourceFactory(http)

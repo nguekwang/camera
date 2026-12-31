@@ -1,6 +1,6 @@
-# VNITAS-mobile
+# VNITAS
 
-VNITAS-mobile is an Android app (Kotlin) for taking things in (camera, recorder, screen capture), making things (officina) and keeping them (horrea: a Backblaze B2 bucket for media, GitHub for documents). Requires Android 8.0 or later.
+VNITAS is an Android app (Kotlin) for taking things in (camera, recorder, screen capture), making things (officina) and keeping them (horrea: a Backblaze B2 bucket for media, GitHub for documents). Requires Android 8.0 or later.
 
 ## One app
 
@@ -68,7 +68,7 @@ Signing keys are not kept in the repository.
 
 ## Release
 
-When `main` has a `versionName` in `app/build.gradle.kts` that has no release yet, GitHub Actions (`.github/workflows/release.yml`) publishes a signed APK `VNITAS-mobile-{versionName}.apk` as release `v{versionName}` and makes the tag. Merging a pull request that raises `versionName` is enough; the workflow can also be run by hand from the Actions tab. Pull requests only build.
+When `main` has a `versionName` in `app/build.gradle.kts` that has no release yet, GitHub Actions (`.github/workflows/release.yml`) publishes a signed APK `VNITAS-{versionName}.apk` as release `v{versionName}` and makes the tag. Merging a pull request that raises `versionName` is enough; the workflow can also be run by hand from the Actions tab. Pull requests only build.
 
 The keystore lives in the repository's Actions secret `RELEASE_KEYSTORE_BASE64` (the keystore in base64). `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS` and `RELEASE_KEY_PASSWORD` are optional and fall back to the values of the key shared by the owner's apps. It is the same key as earlier APKs, so an installed app updates in place.
 

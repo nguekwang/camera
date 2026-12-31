@@ -172,7 +172,7 @@ class GitHub(
             .header("Authorization", "Bearer $t")
             .header("Accept", "application/vnd.github+json")
             .header("X-GitHub-Api-Version", "2022-11-28")
-            .header("User-Agent", "VNITAS-mobile")
+            .header("User-Agent", "VNITAS")
     }
 
     private suspend fun get(u: HttpUrl, allow404: Boolean = false): String? = exec(request(u).get().build(), allow404)
