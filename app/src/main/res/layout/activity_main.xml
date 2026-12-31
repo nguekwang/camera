@@ -14,7 +14,7 @@
     android:layout_height="match_parent">
     <LinearLayout
         android:id="@+id/header"
-        android:gravity="center_vertical"
+        android:gravity="center"
         android:orientation="horizontal"
         android:paddingTop="8dp"
         android:layout_width="match_parent"
@@ -22,9 +22,8 @@
         android:paddingHorizontal="12dp">
         <TextView
             android:id="@+id/event_label"
-            android:layout_width="0dp"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
             android:textColor="@color/gray_light"
             android:ellipsize="start"
             android:singleLine="true"

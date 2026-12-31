@@ -18,6 +18,8 @@ import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -33,7 +35,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Info
@@ -117,9 +118,9 @@ fun PhotoGridScreen(a: Actions, header: HorreaHeader = { ToolRow(actions = it) }
             )
         }
         folder?.let { f ->
-            Row(Modifier.fillMaxWidth().clickable { folder = null }.padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", Modifier.size(18.dp))
-                Text(" /" + f, maxLines = 1, overflow = TextOverflow.StartEllipsis, style = MaterialTheme.typography.bodySmall)
+            // The opened folder, centered. No back symbol: the device's back gesture leaves it.
+            Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), contentAlignment = Alignment.Center) {
+                dev.nguekwang.unitas.ui.common.PathTitle("/" + f)
             }
         }
         if (byFolder && folder == null) {
@@ -158,12 +159,13 @@ fun PhotoGrid(a: Actions, query: FileQuery) {
     ) {
         items(items.itemCount) { i ->
             val f = items[i]
-            if (f == null) Box(Modifier.aspectRatio(1f).background(MaterialTheme.colorScheme.surfaceVariant))
+            // Round corners on every tile (AGENTS.md), the same as Thumbnail's.
+            if (f == null) Box(Modifier.aspectRatio(1f).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceVariant))
             else Thumbnail(
                 f,
                 modifier = Modifier.fillMaxWidth().aspectRatio(1f)
                     .combinedClickable(onClick = { a.open(f, query, i) }, onLongClick = { menuFor = f.path }),
-                size = androidx.compose.ui.unit.Dp.Unspecified, corner = 0.dp,
+                size = androidx.compose.ui.unit.Dp.Unspecified,
             )
         }
     }
@@ -230,7 +232,7 @@ fun PhotoViewerScreen(a: Actions, queryId: Int, index: Int, path: String) {
             else ZoomableImage(Thumb(f), f.name, f.path, onTap = { chrome = !chrome }, onZoomChanged = { if (page == pager.currentPage) zoomed = it })
         }
         if (chrome && current != null) {
-            ViewerBar(current.name, onBack = { a.nav.popBackStack() }) {
+            ViewerBar(current.name) {
                     IconButton(onClick = { slideshow = !slideshow }) {
                         Icon(if (slideshow) Icons.Filled.Pause else Icons.Filled.Slideshow, "Slideshow", tint = LightGray)
                     }
@@ -247,8 +249,12 @@ fun PhotoViewerScreen(a: Actions, queryId: Int, index: Int, path: String) {
 @Composable
 private fun PhotoInfo(a: Actions, f: MediaFile, modifier: Modifier) {
     val taken by produceState(f.takenAt, f.path) { value = f.takenAt ?: PhotoExif.takenAt(a.c, f) }
-    Column(modifier.fillMaxWidth().background(Ground).navigationBarsPadding().padding(16.dp)) {
-        Text(f.name, color = LightGray, style = MaterialTheme.typography.titleSmall)
+    // A rounded panel, its lines centered (AGENTS.md).
+    Column(
+        modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).background(Ground).navigationBarsPadding().padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(f.name, color = LightGray, style = MaterialTheme.typography.titleSmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         InfoLine(Icons.Filled.PhotoCamera, taken?.let { Format.date(it) } ?: "?", "Taken", LightGray)
         InfoLine(Icons.Filled.Update, Format.date(f.modified), "Modified", LightGray)
         InfoLine(Icons.Filled.Straighten, Format.size(f.size), "Size", LightGray)

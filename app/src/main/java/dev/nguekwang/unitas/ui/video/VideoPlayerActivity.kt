@@ -148,7 +148,7 @@ class VideoPlayerActivity : ComponentActivity() {
                         },
                     )
                     if (controlsVisible) {
-                        ViewerBar(title, onBack = { finish() }) { SpeedButton(speed) { player.setPlaybackSpeed(it) } }
+                        ViewerBar(title) { SpeedButton(speed) { player.setPlaybackSpeed(it) } }
                     }
                     error?.let { msg ->
                         Column(
@@ -157,7 +157,7 @@ class VideoPlayerActivity : ComponentActivity() {
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             Icon(Icons.Filled.Warning, null, tint = LightGray)
-                            Text(msg, color = LightGray)
+                            Text(msg, color = LightGray, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                             FillButton(onClick = {
                                 error = null
                                 player.prepare()

@@ -57,7 +57,6 @@ import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -167,7 +166,8 @@ fun DocsPane(a: Actions) {
                             })
                             DropdownMenuItem(text = {}, leadingIcon = { Icon(Icons.Filled.Output, "Write out") }, onClick = {
                                 menuFor = null
-                                a.message(if (exportDoc(context, f)) "\u2713" else "\u26A0")
+                                // Only a failure is told (AGENTS.md: no word on a successful save).
+                                if (!exportDoc(context, f)) a.message("\u26A0")
                             })
                             DropdownMenuItem(text = {}, leadingIcon = { Icon(Icons.Filled.Delete, "Delete") }, onClick = { deleting = f.name; menuFor = null })
                         }
@@ -361,7 +361,6 @@ private fun DocEditor(a: Actions, store: DocStore, name: String, initial: String
 
     Column(Modifier.fillMaxSize().background(Ground).imePadding()) {
         EditorBar(
-            onBack = { leave() },
             canUndo = undos.isNotEmpty() && !preview,
             onUndo = { redos.add(value); value = undos.removeAt(undos.size - 1); lastPush = 0 },
             canRedo = redos.isNotEmpty() && !preview,
@@ -388,7 +387,7 @@ private fun DocEditor(a: Actions, store: DocStore, name: String, initial: String
                 MarkButton(Icons.Filled.Link, "Link") { insert("[", "]()") }
             }
         }
-        HorizontalDivider(color = DarkGray)
+        dev.nguekwang.unitas.ui.common.SectionDivider()
         if (preview) {
             DocPreview(value.text, lang, Modifier.fillMaxSize())
         } else {

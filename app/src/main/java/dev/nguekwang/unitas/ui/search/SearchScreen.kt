@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -97,7 +96,6 @@ fun SearchScreen(a: Actions) {
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { a.nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
             OutlinedTextField(
                 value = text, onValueChange = { text = it }, singleLine = true,
                 leadingIcon = { Icon(Icons.Filled.Search, null) },
@@ -107,7 +105,7 @@ fun SearchScreen(a: Actions) {
         }
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf(MediaKind.VIDEO, MediaKind.AUDIO, MediaKind.IMAGE).forEach { k ->
-                FilterChip(selected = k in kinds, onClick = { kinds = if (k in kinds) kinds - k else kinds + k; ext = null }, label = { Icon(k.icon(), k.label, Modifier.size(18.dp)) })
+                FilterChip(selected = k in kinds, onClick = { kinds = if (k in kinds) kinds - k else kinds + k; ext = null }, label = { Icon(k.icon(), k.label, Modifier.size(18.dp)) }, shape = Pill)
             }
             val exts = (if (kinds.isEmpty()) MediaTypes.VIDEO_EXT + MediaTypes.AUDIO_EXT + MediaTypes.IMAGE_EXT else kinds.flatMap {
                 when (it) {
@@ -141,6 +139,9 @@ fun SearchScreen(a: Actions) {
     menu?.let { FileActionsSheet(a, listOf(it), onDismiss = { menu = null }) }
 }
 
+/** Filters are toggles, so they share the one pill shape (AGENTS.md). */
+private val Pill = androidx.compose.foundation.shape.RoundedCornerShape(percent = 50)
+
 /** One menu entry: a short value (a format, "1w", "<10MB") or an icon. A null option means "any". */
 private data class Option(val text: String? = null, val icon: ImageVector? = null)
 
@@ -156,6 +157,7 @@ private fun <T> ChipMenu(
             selected = selected, onClick = { open = true },
             leadingIcon = { Icon(icon, null, Modifier.size(18.dp)) },
             label = { Text(value ?: "") },
+            shape = Pill,
         )
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             options.forEach { (option, v) ->

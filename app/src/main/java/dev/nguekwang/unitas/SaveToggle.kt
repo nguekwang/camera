@@ -32,9 +32,9 @@ class SaveToggle @JvmOverloads constructor(
     private val density = resources.displayMetrics.density
     private val track = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ContextCompat.getColor(context, R.color.gray_dark) }
     private val thumb = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ContextCompat.getColor(context, R.color.ground) }
-    // Fills are black and dark gray only; light gray is for text and symbols.
-    private val onThumb = ContextCompat.getColor(context, R.color.gray_light)
-    private val offThumb = ContextCompat.getColor(context, R.color.ground)
+    // Both marks are light gray (symbols are #F3F3F3); the chosen side shows by the knob behind
+    // its mark, not by a different color (AGENTS.md).
+    private val mark = ContextCompat.getColor(context, R.color.gray_light)
     private val snapIcon = icon(R.drawable.ic_mode_snap)
     private val saveIcon = icon(R.drawable.ic_save_folder)
     private val rect = RectF()
@@ -86,8 +86,8 @@ class SaveToggle @JvmOverloads constructor(
         val rightX = w - h / 2
         val knobX = leftX + (rightX - leftX) * knob
         canvas.drawCircle(knobX, h / 2, radius, thumb)
-        drawIcon(canvas, snapIcon, leftX, h / 2, if (knob < 0.5f) onThumb else offThumb)
-        drawIcon(canvas, saveIcon, rightX, h / 2, if (knob >= 0.5f) onThumb else offThumb)
+        drawIcon(canvas, snapIcon, leftX, h / 2, mark)
+        drawIcon(canvas, saveIcon, rightX, h / 2, mark)
     }
 
     private fun drawIcon(canvas: Canvas, icon: android.graphics.drawable.Drawable, cx: Float, cy: Float, color: Int) {

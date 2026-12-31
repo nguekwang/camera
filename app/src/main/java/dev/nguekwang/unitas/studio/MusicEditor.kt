@@ -52,7 +52,6 @@ import androidx.compose.material.icons.filled.Straighten
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -230,7 +229,6 @@ private fun MusicEditor(a: Actions, project: Project, store: ProjectStore, initi
 
     Column(Modifier.fillMaxSize().background(Ground)) {
         EditorBar(
-            onBack = { save { a.nav.popBackStack() } },
             canUndo = undos.isNotEmpty(),
             onUndo = { redos.add(song); song = undos.removeAt(undos.size - 1); changed = true; restartIfPlaying(song) },
             canRedo = redos.isNotEmpty(),
@@ -283,7 +281,7 @@ private fun MusicEditor(a: Actions, project: Project, store: ProjectStore, initi
         }
         if (track != null) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconToggleButton(checked = track.muted, onCheckedChange = { edit(SongEdit.replace(song, trackIndex, track.copy(muted = it))) }) {
+                ToggleSymbol(checked = track.muted, onCheckedChange = { edit(SongEdit.replace(song, trackIndex, track.copy(muted = it))) }) {
                     Icon(if (track.muted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp, "Mute")
                 }
                 Slider(

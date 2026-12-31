@@ -76,7 +76,6 @@ import androidx.compose.material.icons.filled.HorizontalRule
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
@@ -375,9 +374,9 @@ private fun ImageEditor(a: Actions, s: ImageEditorState, project: Project, store
 
     Column(Modifier.fillMaxSize().background(Ground)) {
         // Top: leave, undo, redo, layers, adjust, turn, mirror, export.
-        EditorBar(onBack = { leave() }, canUndo = s.canUndo, onUndo = { s.undo() }, canRedo = s.canRedo, onRedo = { s.redo() }) {
-            IconToggleButton(checked = showLayers, onCheckedChange = { showLayers = it; showAdjust = false }) { Icon(Icons.Filled.Layers, "Layers") }
-            IconToggleButton(checked = showAdjust, onCheckedChange = {
+        EditorBar(canUndo = s.canUndo, onUndo = { s.undo() }, canRedo = s.canRedo, onRedo = { s.redo() }) {
+            ToggleSymbol(checked = showLayers, onCheckedChange = { showLayers = it; showAdjust = false }) { Icon(Icons.Filled.Layers, "Layers") }
+            ToggleSymbol(checked = showAdjust, onCheckedChange = {
                 showAdjust = it; showLayers = false
                 brightness = 0f; contrast = 1f; saturation = 1f
             }) { Icon(Icons.Filled.Exposure, "Adjust") }
@@ -563,7 +562,8 @@ private fun ImageEditor(a: Actions, s: ImageEditorState, project: Project, store
                 SliderRow(Icons.Filled.LightMode, "Brightness", brightness, -1f..1f) { brightness = it }
                 SliderRow(Icons.Filled.Contrast, "Contrast", contrast, 0f..2f) { contrast = it }
                 SliderRow(Icons.Filled.Palette, "Saturation", saturation, 0f..2f) { saturation = it }
-                Row(Modifier.align(Alignment.End)) {
+                // Centered (AGENTS.md), cancel then apply as in every dialog.
+                Row(Modifier.align(Alignment.CenterHorizontally)) {
                     IconButton(onClick = { showAdjust = false }) { Icon(Icons.Filled.Close, "Cancel") }
                     IconButton(onClick = {
                         val m = ImageOps.adjustMatrix(brightness, contrast, saturation)
@@ -585,7 +585,7 @@ private fun ImageEditor(a: Actions, s: ImageEditorState, project: Project, store
             Spacer(Modifier.width(8.dp))
             Icon(Icons.Filled.LineWeight, "Size", Modifier.size(20.dp))
             Slider(value = brushSize, onValueChange = { brushSize = it }, valueRange = 1f..200f, modifier = Modifier.weight(1f))
-            IconToggleButton(checked = filled, onCheckedChange = { filled = it }) {
+            ToggleSymbol(checked = filled, onCheckedChange = { filled = it }) {
                 Icon(if (filled) Icons.Filled.Square else Icons.Filled.CropSquare, "Filled shapes")
             }
         }
@@ -678,7 +678,7 @@ private fun LayersPanel(s: ImageEditorState, onAddPhoto: () -> Unit) {
                     val l = s.layers[i]
                     var opacity by remember(l, s.tick) { mutableFloatStateOf(l.opacity) }
                     Row(
-                        Modifier.fillMaxWidth().clickable { s.active = i }
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { s.active = i }
                             .background(if (i == s.active) DarkGray else Ground)
                             .padding(horizontal = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,

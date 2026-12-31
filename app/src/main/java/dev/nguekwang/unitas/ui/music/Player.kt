@@ -137,7 +137,8 @@ fun NowPlayingScreen(a: Actions) {
         }
     }
 
-    Column(Modifier.fillMaxSize()) {
+    // Centered across and down (AGENTS.md).
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
         if (now.mediaId == null) {
             EmptyState(Icons.Filled.MusicOff)
             return@Column
@@ -151,13 +152,9 @@ fun NowPlayingScreen(a: Actions) {
                 else Icon(Icons.Filled.Album, null, modifier = Modifier.size(96.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Spacer(Modifier.height(20.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(now.title, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(listOf(now.artist, now.album).filter { it.isNotBlank() }.joinToString("  "), style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
+            Text(now.title, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+            Text(listOf(now.artist, now.album).filter { it.isNotBlank() }.joinToString("  "), style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
             Spacer(Modifier.height(8.dp))
             val dur = now.durationMs.coerceAtLeast(1)
             Slider(

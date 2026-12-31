@@ -1,5 +1,6 @@
 package dev.nguekwang.unitas.studio
 
+import dev.nguekwang.unitas.ui.common.ToggleSymbol
 import dev.nguekwang.unitas.ui.common.AppAlertDialog
 import dev.nguekwang.unitas.ui.common.PlayIcon
 import dev.nguekwang.unitas.ui.common.EditorBar
@@ -64,7 +65,6 @@ import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.Slider
@@ -211,7 +211,6 @@ private fun MovieEditor(a: Actions, project: Project, store: ProjectStore, initi
 
     Column(Modifier.fillMaxSize().background(Ground)) {
         EditorBar(
-            onBack = { save { a.nav.popBackStack() } },
             canUndo = undos.isNotEmpty(),
             onUndo = { redos.add(movie); movie = undos.removeAt(undos.size - 1); changed = true },
             canRedo = redos.isNotEmpty(),
@@ -253,7 +252,7 @@ private fun MovieEditor(a: Actions, project: Project, store: ProjectStore, initi
 
         // Preview.
         Box(Modifier.weight(1f).fillMaxWidth().padding(8.dp), contentAlignment = Alignment.Center) {
-            Box(Modifier.aspectRatio(movie.width.toFloat() / movie.height).background(DarkGray)) {
+            Box(Modifier.aspectRatio(movie.width.toFloat() / movie.height).clip(RoundedCornerShape(8.dp)).background(DarkGray)) {
                 AndroidView(
                     factory = { SurfaceView(it).also { v -> player.setVideoSurfaceView(v) } },
                     modifier = Modifier.fillMaxSize(),
@@ -292,8 +291,11 @@ private fun MovieEditor(a: Actions, project: Project, store: ProjectStore, initi
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(start = if (i == 0) 8.dp else 0.dp)) {
                     Box(
-                        Modifier.size(72.dp).clip(RoundedCornerShape(8.dp)).background(DarkGray)
-                            .border(2.dp, if (i == selected) LightGray else Ground, RoundedCornerShape(8.dp))
+                        // The chosen clip has a #666666 ring around it, apart from the tile (lines are
+                        // #666666, AGENTS.md); the others have none.
+                        Modifier.size(80.dp)
+                            .border(2.dp, if (i == selected) DarkGray else Ground, RoundedCornerShape(12.dp))
+                            .padding(4.dp).clip(RoundedCornerShape(8.dp)).background(DarkGray)
                             .clickable { selected = if (selected == i) -1 else i },
                         contentAlignment = Alignment.Center,
                     ) {
@@ -347,7 +349,7 @@ private fun MovieEditor(a: Actions, project: Project, store: ProjectStore, initi
                     }
                     IconButton(onClick = { captioning = true }) { Icon(Icons.Filled.Title, "Caption") }
                     if (!clip.image) {
-                        IconToggleButton(checked = clip.muted, onCheckedChange = { edit(MovieEdit.replace(movie, selected, clip.copy(muted = it))) }) {
+                        ToggleSymbol(checked = clip.muted, onCheckedChange = { edit(MovieEdit.replace(movie, selected, clip.copy(muted = it))) }) {
                             Icon(if (clip.muted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp, "Clip sound")
                         }
                     }

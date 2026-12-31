@@ -88,7 +88,8 @@ fun FileActionsSheet(a: Actions, paths: List<String>, onDismiss: () -> Unit, onC
             Column(Modifier.navigationBarsPadding()) {
                 Text(
                     single?.name ?: "${files.size}",
-                    style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                    style = MaterialTheme.typography.titleMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
                 )
                 val items = mutableListOf<Triple<ImageVector, String, () -> Unit>>()
                 fun Item(icon: ImageVector, label: String, onClick: () -> Unit) { items += Triple(icon, label, onClick) }
@@ -178,11 +179,14 @@ fun FileActionsSheet(a: Actions, paths: List<String>, onDismiss: () -> Unit, onC
 private fun ActionGrid(items: List<Triple<ImageVector, String, () -> Unit>>) {
     Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
         items.chunked(4).forEach { row ->
+            // A short last row is centered (AGENTS.md): the free room is split on both sides.
+            val free = (4 - row.size) / 2f
             Row(Modifier.fillMaxWidth()) {
+                if (free > 0f) Spacer(Modifier.weight(free))
                 row.forEach { (icon, label, onClick) ->
                     IconButton(onClick = onClick, modifier = Modifier.weight(1f).height(64.dp)) { Icon(icon, label) }
                 }
-                repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+                if (free > 0f) Spacer(Modifier.weight(free))
             }
         }
     }

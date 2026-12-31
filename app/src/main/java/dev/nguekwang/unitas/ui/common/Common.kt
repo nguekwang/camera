@@ -136,6 +136,8 @@ fun ListRow(
     Row(
         Modifier
             .fillMaxWidth()
+            // Round corners on the selected row's #666666 box too (AGENTS.md).
+            .clip(MaterialTheme.shapes.extraSmall)
             .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)
             .then(click)
             .padding(horizontal = 16.dp, vertical = 8.dp),
@@ -402,15 +404,15 @@ typealias HorreaHeader = @Composable (actions: @Composable RowScope.() -> Unit) 
 
 /**
  * The one row of symbols under the bottom tabs that picks a sub tab (horrea, officina), with the
- * shown screen's own symbols, if any, at its right end.
+ * shown screen's own symbols, if any, at its right end. The shown sub tab sits on the shared pill
+ * ([ToggleSymbol]), like the selected mode (AGENTS.md), not on an underline.
  */
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun SubTabs(selected: Int, tabs: List<Pair<ImageVector, String>>, onSelect: (Int) -> Unit, actions: @Composable RowScope.() -> Unit = {}) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        androidx.compose.material3.PrimaryTabRow(selectedTabIndex = selected, modifier = Modifier.weight(1f)) {
+        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
             tabs.forEachIndexed { i, (icon, label) ->
-                androidx.compose.material3.Tab(selected = selected == i, onClick = { onSelect(i) }, icon = { Icon(icon, label) })
+                ToggleSymbol(checked = selected == i, onCheckedChange = { onSelect(i) }) { Icon(icon, label) }
             }
         }
         actions()

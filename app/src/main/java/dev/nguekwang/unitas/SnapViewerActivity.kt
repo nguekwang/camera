@@ -128,7 +128,7 @@ class SnapViewerActivity : ComponentActivity() {
                         )
                     }
                     if (chrome || file == null) {
-                        ViewerBar("", onBack = { finish() }) {
+                        ViewerBar("") {
                             if (file != null && !Snaps.isPhoto(file)) SpeedButton(speed) { player.setPlaybackSpeed(it) }
                             if (file != null) {
                                 IconButton(onClick = { deleteCurrent() }) { Icon(Icons.Filled.Delete, "Delete", tint = LightGray) }
