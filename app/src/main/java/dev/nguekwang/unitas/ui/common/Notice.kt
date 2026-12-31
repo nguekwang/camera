@@ -1,6 +1,7 @@
 package dev.nguekwang.unitas.ui.common
 
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -52,12 +53,18 @@ fun NoticeSnackbar(data: SnackbarData) {
         color = MaterialTheme.colorScheme.inverseSurface,
         contentColor = MaterialTheme.colorScheme.inverseOnSurface,
     ) {
+        // A sentence starts at the left; a symbol alone or a short label is centered (AGENTS.md).
+        val sentence = icon == null && dev.nguekwang.unitas.isSentence(message)
         Row(
             Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 6.dp),
+            horizontalArrangement = if (sentence) Arrangement.Start else Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (icon != null) {
                 Icon(icon, null)
+            } else if (message == "\u26A0") {
+                // The warning sign alone: drawn once, not as a symbol and the same sign in text.
+                Icon(Icons.Filled.Warning, null)
             } else {
                 // The reason stays as text: the warning sign alone would not say how to fix it.
                 Icon(Icons.Filled.Warning, null)

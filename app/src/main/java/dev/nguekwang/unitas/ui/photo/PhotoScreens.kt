@@ -249,12 +249,9 @@ fun PhotoViewerScreen(a: Actions, queryId: Int, index: Int, path: String) {
 @Composable
 private fun PhotoInfo(a: Actions, f: MediaFile, modifier: Modifier) {
     val taken by produceState(f.takenAt, f.path) { value = f.takenAt ?: PhotoExif.takenAt(a.c, f) }
-    // A rounded panel, its lines centered (AGENTS.md).
-    Column(
-        modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).background(Ground).navigationBarsPadding().padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(f.name, color = LightGray, style = MaterialTheme.typography.titleSmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+    // A rounded panel (AGENTS.md). The name is centered; the lines under it are records, left-aligned.
+    Column(modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).background(Ground).navigationBarsPadding().padding(16.dp)) {
+        Text(f.name, color = LightGray, style = MaterialTheme.typography.titleSmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth())
         InfoLine(Icons.Filled.PhotoCamera, taken?.let { Format.date(it) } ?: "?", "Taken", LightGray)
         InfoLine(Icons.Filled.Update, Format.date(f.modified), "Modified", LightGray)
         InfoLine(Icons.Filled.Straighten, Format.size(f.size), "Size", LightGray)
