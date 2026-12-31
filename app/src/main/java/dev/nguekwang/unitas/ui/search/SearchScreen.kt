@@ -18,7 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.DropdownMenu
+import dev.nguekwang.unitas.ui.common.AppDropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -157,7 +157,7 @@ private fun <T> ChipMenu(
             leadingIcon = { Icon(icon, null, Modifier.size(18.dp)) },
             label = { Text(value ?: "") },
         )
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        AppDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             options.forEach { (option, v) ->
                 DropdownMenuItem(
                     text = {

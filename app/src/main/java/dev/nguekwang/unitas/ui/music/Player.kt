@@ -87,7 +87,7 @@ fun MiniPlayer(now: NowPlaying, player: PlayerConnection, onOpen: () -> Unit) {
             delay(1000)
         }
     }
-    Surface(tonalElevation = 3.dp) {
+    Surface {
         Column {
             LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().height(2.dp))
             Row(

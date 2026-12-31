@@ -54,9 +54,9 @@ import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Output
 import androidx.compose.material.icons.filled.Title
 import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material3.DropdownMenu
+import dev.nguekwang.unitas.ui.common.AppDropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FloatingActionButton
+import dev.nguekwang.unitas.ui.common.AppFab
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -160,7 +160,7 @@ fun DocsPane(a: Actions) {
                             // A document that goes to GitHub: send it from here too.
                             if (linked[f.name] != null) SendButton(sender, f.name)
                         }
-                        DropdownMenu(expanded = menuFor == f.name, onDismissRequest = { menuFor = null }) {
+                        AppDropdownMenu(expanded = menuFor == f.name, onDismissRequest = { menuFor = null }) {
                             DropdownMenuItem(text = {}, leadingIcon = { Icon(Icons.Filled.DriveFileRenameOutline, "Rename") }, onClick = { renaming = f.name; menuFor = null })
                             DropdownMenuItem(text = {}, leadingIcon = { Icon(Icons.Filled.ContentCopy, "Copy") }, onClick = {
                                 store.duplicate(f.name); menuFor = null; version++
@@ -176,11 +176,11 @@ fun DocsPane(a: Actions) {
             }
         }
         Column(Modifier.align(Alignment.BottomEnd).padding(16.dp), horizontalAlignment = Alignment.End) {
-            FloatingActionButton(onClick = { importFile.launch(arrayOf("text/*", "application/json", "application/xml", "image/svg+xml", "application/octet-stream")) }) {
+            AppFab(onClick = { importFile.launch(arrayOf("text/*", "application/json", "application/xml", "image/svg+xml", "application/octet-stream")) }) {
                 Icon(Icons.Filled.FileOpen, "Open a file")
             }
             Spacer(Modifier.size(12.dp))
-            FloatingActionButton(onClick = { creating = true }) { Icon(Icons.Filled.Add, "New") }
+            AppFab(onClick = { creating = true }) { Icon(Icons.Filled.Add, "New") }
         }
     }
 

@@ -88,7 +88,6 @@ class MainActivity : AppCompatActivity() {
     private class ModeIcon(val mode: Mode, val icon: Int, val label: Int)
 
     private lateinit var root: SaveFolder
-    private lateinit var screenshotFolder: SaveFolder
     private lateinit var events: EventStore
     private lateinit var preview: PreviewView
     private lateinit var eventLabel: TextView
@@ -165,7 +164,6 @@ class MainActivity : AppCompatActivity() {
     /** Opened from the lock screen: anything that leaves the camera asks to unlock first. */
     private var secure = false
     private var afterFolderPick: (() -> Unit)? = null
-    private var afterShotsPick: (() -> Unit)? = null
     private var dialogOpen = false
     private var lastCode: String? = null
     private var lastCodeAt = 0L
@@ -196,24 +194,10 @@ class MainActivity : AppCompatActivity() {
         if (tree != null) {
             root.set(tree)
             showLabels()
-            // There is no screenshot folder button: the folder is asked right after the save folder.
-            if (screenshotFolder.uri == null) askScreenshotFolder(next) else next?.invoke()
+            // The screenshot folder (Shots) is chosen in the settings tab only (AGENTS.md: rarely
+            // changed values live there), so nothing more is asked here.
+            next?.invoke()
         }
-    }
-
-    private val pickScreenshots = registerForActivityResult(
-        ActivityResultContracts.OpenDocumentTree()
-    ) { tree: Uri? ->
-        val next = afterShotsPick
-        afterShotsPick = null
-        if (tree != null) {
-            screenshotFolder.set(tree)
-            showLabels()
-            lifecycleScope.launch {
-                withContext(Dispatchers.IO) { Screenshots.purge(this@MainActivity) }
-            }
-        }
-        next?.invoke()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -236,7 +220,6 @@ class MainActivity : AppCompatActivity() {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
         root = SaveFolder(this, SaveFolder.ROOT)
-        screenshotFolder = SaveFolder(this, SaveFolder.SCREENSHOTS)
         events = EventStore(this)
         analysisExecutor = Executors.newSingleThreadExecutor()
         preview = findViewById(R.id.preview)
@@ -1031,22 +1014,6 @@ class MainActivity : AppCompatActivity() {
     private fun openRootPicker(then: (() -> Unit)?) {
         afterFolderPick = then
         pickRoot.launch(root.uri?.let(SaveFolder::rootDocument))
-    }
-
-    /** Asks for the screenshot folder, then runs [then] (also when it is not chosen: the save folder is used). */
-    private fun askScreenshotFolder(then: (() -> Unit)?) {
-        var picking = false
-        AlertDialog.Builder(this)
-            .setIcon(R.drawable.ic_screenshots)
-            .setTitle(R.string.screenshots)
-            .setPositiveButton(R.string.pick) { _, _ ->
-                picking = true
-                afterShotsPick = then
-                pickScreenshots.launch(screenshotFolder.uri?.let(SaveFolder::rootDocument))
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .setOnDismissListener { if (!picking) then?.invoke() }
-            .showQuietly()
     }
 
     private fun newDocument(event: Event, name: String, mime: String): Uri? {

@@ -44,7 +44,7 @@ import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
+import dev.nguekwang.unitas.ui.common.AppFab
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -253,7 +253,7 @@ fun BrowseScreen(a: Actions, path: String) {
                 if (folders.isEmpty() && items.itemCount == 0) item { EmptyState(Icons.Filled.FolderOpen) }
             }
         }
-        if (selected.isEmpty()) FloatingActionButton(
+        if (selected.isEmpty()) AppFab(
             onClick = { picker.launch(arrayOf("*/*")) },
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
         ) { Icon(Icons.Filled.Upload, "Upload") }

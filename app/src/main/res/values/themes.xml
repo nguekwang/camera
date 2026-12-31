@@ -70,6 +70,9 @@
         <!-- No see-through shade behind the dialog (owner, 2026-12-31: nothing see-through);
              the dialog is the ground with a #666666 outline (dialog_background), like the app's other dialogs. -->
         <item name="android:backgroundDimEnabled">false</item>
+        <!-- No shadow under the dialog (AGENTS.md: no shadows). The platform dialog theme lifts the
+             window 16dp, which draws a shadow around the box; the outline alone marks its edge. -->
+        <item name="android:windowElevation">0dp</item>
         <item name="android:colorBackground">@color/ground</item>
         <item name="colorBackgroundFloating">@color/ground</item>
         <item name="android:textColorPrimary">@color/gray_light</item>

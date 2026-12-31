@@ -491,16 +491,37 @@ fun AppAlertDialog(
     text: (@Composable () -> Unit)? = null,
     properties: androidx.compose.ui.window.DialogProperties = androidx.compose.ui.window.DialogProperties(),
 ) {
+    // Everything centered, across and down (AGENTS.md): Material puts the title and text at the
+    // start and the buttons at the end, so each slot is laid out centered here, and cancel and OK
+    // go in one centered row in the confirm slot.
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismissRequest,
-        confirmButton = { NoDimBehind(); confirmButton() },
+        confirmButton = {
+            NoDimBehind()
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                dismissButton?.invoke()
+                confirmButton()
+            }
+        },
         modifier = modifier.border(1.dp, dev.nguekwang.unitas.ui.theme.DarkGray, MaterialTheme.shapes.extraLarge),
-        dismissButton = dismissButton,
-        icon = icon,
-        title = title,
-        text = text,
+        dismissButton = null,
+        icon = if (icon == null) null else ({ Centered(icon) }),
+        title = if (title == null) null else ({ Centered(title) }),
+        text = if (text == null) null else ({ Centered(text) }),
         properties = properties,
+        tonalElevation = 0.dp,
     )
+}
+
+/** A dialog slot centered across, with its text centered too. */
+@Composable
+private fun Centered(content: @Composable () -> Unit) {
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        androidx.compose.material3.ProvideTextStyle(
+            androidx.compose.ui.text.TextStyle(textAlign = androidx.compose.ui.text.style.TextAlign.Center),
+            content,
+        )
+    }
 }
 
 /** Call inside a dialog's content: turns off the see-through shade the window puts behind the dialog. */
