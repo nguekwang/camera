@@ -1,5 +1,7 @@
 package dev.nguekwang.unitas.studio
 
+import dev.nguekwang.unitas.ui.common.ToggleSymbol
+import dev.nguekwang.unitas.ui.common.ShownIconButton
 import androidx.compose.foundation.shape.RoundedCornerShape
 import android.graphics.Bitmap
 import android.graphics.Paint
@@ -374,8 +376,8 @@ private fun ImageEditor(a: Actions, s: ImageEditorState, project: Project, store
         // Top: leave, undo, redo, layers, adjust, turn, mirror, export.
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { leave() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
-            IconButton(onClick = { s.undo() }, enabled = s.canUndo) { Icon(Icons.AutoMirrored.Filled.Undo, "Undo") }
-            IconButton(onClick = { s.redo() }, enabled = s.canRedo) { Icon(Icons.AutoMirrored.Filled.Redo, "Redo") }
+            ShownIconButton(onClick = { s.undo() }, enabled = s.canUndo) { Icon(Icons.AutoMirrored.Filled.Undo, "Undo") }
+            ShownIconButton(onClick = { s.redo() }, enabled = s.canRedo) { Icon(Icons.AutoMirrored.Filled.Redo, "Redo") }
             IconToggleButton(checked = showLayers, onCheckedChange = { showLayers = it; showAdjust = false }) { Icon(Icons.Filled.Layers, "Layers") }
             IconToggleButton(checked = showAdjust, onCheckedChange = {
                 showAdjust = it; showLayers = false
@@ -591,11 +593,11 @@ private fun ImageEditor(a: Actions, s: ImageEditorState, project: Project, store
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
             ImageTool.entries.forEach { t ->
-                IconToggleButton(checked = tool == t, onCheckedChange = {
+                ToggleSymbol(checked = tool == t, onCheckedChange = {
                     tool = t
                     cropRect = null
                 }) {
-                    Icon(t.icon, t.label, tint = if (tool == t) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f))
+                    Icon(t.icon, t.label)
                 }
             }
         }
@@ -639,21 +641,21 @@ private fun LayersPanel(s: ImageEditorState, onAddPhoto: () -> Unit) {
                     }
                 }) { Icon(Icons.Filled.Add, "New layer") }
                 IconButton(onClick = onAddPhoto) { Icon(Icons.Filled.AddPhotoAlternate, "Photo as a layer") }
-                IconButton(enabled = s.active < s.layers.size - 1, onClick = {
+                ShownIconButton(enabled = s.active < s.layers.size - 1, onClick = {
                     s.whole {
                         val l = layers.removeAt(active)
                         layers.add(active + 1, l)
                         active += 1
                     }
                 }) { Icon(Icons.Filled.ArrowUpward, "Up") }
-                IconButton(enabled = s.active > 0, onClick = {
+                ShownIconButton(enabled = s.active > 0, onClick = {
                     s.whole {
                         val l = layers.removeAt(active)
                         layers.add(active - 1, l)
                         active -= 1
                     }
                 }) { Icon(Icons.Filled.ArrowDownward, "Down") }
-                IconButton(enabled = s.active > 0, onClick = {
+                ShownIconButton(enabled = s.active > 0, onClick = {
                     s.whole {
                         val top = layers[active]
                         val below = layers[active - 1]
@@ -664,7 +666,7 @@ private fun LayersPanel(s: ImageEditorState, onAddPhoto: () -> Unit) {
                         active -= 1
                     }
                 }) { Icon(Icons.Filled.MergeType, "Merge down") }
-                IconButton(enabled = s.layers.size > 1, onClick = {
+                ShownIconButton(enabled = s.layers.size > 1, onClick = {
                     s.whole {
                         layers.removeAt(active)
                         active = active.coerceAtMost(layers.size - 1).coerceAtLeast(0)

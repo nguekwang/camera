@@ -1,5 +1,6 @@
 package dev.nguekwang.unitas.ui.temperatio
 
+import dev.nguekwang.unitas.ui.common.FillButton
 import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
@@ -144,13 +145,14 @@ object Guides {
 fun KeyButtons(guide: Guide, testing: Boolean, connectDescription: String, onConnect: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(enabled = !testing, onClick = onConnect, modifier = Modifier.weight(1f)) {
+        // Not disabled while testing (Material would make it see-through): a second tap does nothing.
+        FillButton(onClick = { if (!testing) onConnect() }, modifier = Modifier.weight(1f)) {
             if (testing) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
             else Icon(Icons.Filled.CloudSync, connectDescription, Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
             Text("Connect")
         }
-        Button(onClick = { open = true }, modifier = Modifier.weight(1f)) {
+        FillButton(onClick = { open = true }, modifier = Modifier.weight(1f)) {
             Icon(Icons.AutoMirrored.Filled.MenuBook, null, Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
             Text("Guide")
