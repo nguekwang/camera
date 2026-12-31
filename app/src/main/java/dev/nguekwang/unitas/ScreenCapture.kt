@@ -31,17 +31,7 @@ import android.widget.Toast
 /** The "Screenshot" button in Quick Settings: opens [ScreenshotActivity]. */
 class ScreenshotTile : TileService() {
     override fun onClick() {
-        val intent = Intent(this, ScreenshotActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            val pending = PendingIntent.getActivity(
-                this, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-            )
-            startActivityAndCollapse(pending)
-        } else {
-            @Suppress("DEPRECATION", "StartActivityAndCollapseDeprecated")
-            startActivityAndCollapse(intent)
-        }
+        Projection.openFromTile(this, Intent(this, ScreenshotActivity::class.java))
     }
 }
 
@@ -51,9 +41,7 @@ class ScreenshotActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val manager = getSystemService(MediaProjectionManager::class.java)
-        @Suppress("DEPRECATION")
-        startActivityForResult(manager.createScreenCaptureIntent(), REQUEST)
+        Projection.ask(this, REQUEST)
     }
 
     @Deprecated("Deprecated in Java")
@@ -63,9 +51,7 @@ class ScreenshotActivity : Activity() {
         if (requestCode == REQUEST && resultCode == RESULT_OK && data != null) {
             ScreenshotService.start(this, resultCode, data)
         }
-        finish()
-        @Suppress("DEPRECATION")
-        overridePendingTransition(0, 0)
+        Projection.close(this)
     }
 
     private companion object {
@@ -89,15 +75,11 @@ class ScreenshotService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         goForeground()
-        val code = intent?.getIntExtra(EXTRA_CODE, 0) ?: 0
-        @Suppress("DEPRECATION")
-        val data = intent?.getParcelableExtra<Intent>(EXTRA_DATA)
-        if (data == null || projection != null) {
+        if (projection != null) {
             stopSelf()
             return START_NOT_STICKY
         }
-        val manager = getSystemService(MediaProjectionManager::class.java)
-        projection = manager.getMediaProjection(code, data)?.also {
+        projection = Projection.open(this, intent)?.also {
             it.registerCallback(object : MediaProjection.Callback() {
                 override fun onStop() = finish()
             }, main)
@@ -113,9 +95,7 @@ class ScreenshotService : Service() {
 
     private fun capture() {
         val proj = projection ?: return
-        val metrics = DisplayMetrics()
-        @Suppress("DEPRECATION")
-        getSystemService(WindowManager::class.java).defaultDisplay.getRealMetrics(metrics)
+        val metrics = Projection.metrics(this)
         val w = metrics.widthPixels
         val h = metrics.heightPixels
         val worker = HandlerThread("screenshot").also { it.start() }
@@ -151,10 +131,7 @@ class ScreenshotService : Service() {
     /** Saves the picture; returns what went wrong, or null when it was saved. */
     private fun save(bitmap: Bitmap): String? {
         val name = FileNaming.screenshotName()
-        val parent: Uri = EventStore(this).current?.folder
-            ?: SaveFolder(this, SaveFolder.SCREENSHOTS).uri?.let(SaveFolder::rootDocument)
-            ?: SaveFolder(this, SaveFolder.ROOT).uri?.let(SaveFolder::rootDocument)
-            ?: return getString(R.string.shot_no_folder)
+        val parent: Uri = Projection.folder(this) ?: return getString(R.string.shot_no_folder)
         val doc = runCatching { Docs.create(this, parent, FileNaming.SCREENSHOT_MIME, name) }.getOrNull()
             ?: return getString(R.string.save_failed, name)
         val ok = runCatching {
@@ -189,33 +166,19 @@ class ScreenshotService : Service() {
     }
 
     private fun goForeground() {
-        val manager = getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(
-            NotificationChannel(CHANNEL, getString(R.string.shot_channel), NotificationManager.IMPORTANCE_LOW)
-        )
-        val notification = Notification.Builder(this, CHANNEL)
-            .setSmallIcon(android.R.drawable.ic_menu_camera)
-            .setContentTitle(getString(R.string.shot_taking))
-            .build()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
-        } else {
-            startForeground(NOTIFICATION_ID, notification)
+        Projection.foreground(this, NOTIFICATION_ID, CHANNEL, getString(R.string.shot_channel)) {
+            setSmallIcon(android.R.drawable.ic_menu_camera)
+            setContentTitle(getString(R.string.shot_taking))
         }
     }
 
     companion object {
-        private const val EXTRA_CODE = "code"
-        private const val EXTRA_DATA = "data"
         private const val CHANNEL = "screenshot"
         private const val NOTIFICATION_ID = 1
         private const val DELAY_MS = 700L
 
         fun start(context: Context, code: Int, data: Intent) {
-            val intent = Intent(context, ScreenshotService::class.java)
-                .putExtra(EXTRA_CODE, code)
-                .putExtra(EXTRA_DATA, data)
-            context.startForegroundService(intent)
+            context.startForegroundService(Projection.put(Intent(context, ScreenshotService::class.java), code, data))
         }
     }
 }

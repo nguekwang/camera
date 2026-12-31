@@ -1,5 +1,7 @@
 package dev.nguekwang.unitas.studio
 
+import dev.nguekwang.unitas.ui.common.PlayIcon
+import dev.nguekwang.unitas.ui.common.EditorBar
 import dev.nguekwang.unitas.ui.common.ToggleSymbol
 import dev.nguekwang.unitas.ui.common.ShownIconButton
 import android.graphics.Bitmap
@@ -227,14 +229,13 @@ private fun MusicEditor(a: Actions, project: Project, store: ProjectStore, initi
     val track = song.tracks.getOrNull(trackIndex)
 
     Column(Modifier.fillMaxSize().background(Ground)) {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { save { a.nav.popBackStack() } }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
-            ShownIconButton(enabled = undos.isNotEmpty(), onClick = {
-                redos.add(song); song = undos.removeAt(undos.size - 1); changed = true; restartIfPlaying(song)
-            }) { Icon(Icons.AutoMirrored.Filled.Undo, "Undo") }
-            ShownIconButton(enabled = redos.isNotEmpty(), onClick = {
-                undos.add(song); song = redos.removeAt(redos.size - 1); changed = true; restartIfPlaying(song)
-            }) { Icon(Icons.AutoMirrored.Filled.Redo, "Redo") }
+        EditorBar(
+            onBack = { save { a.nav.popBackStack() } },
+            canUndo = undos.isNotEmpty(),
+            onUndo = { redos.add(song); song = undos.removeAt(undos.size - 1); changed = true; restartIfPlaying(song) },
+            canRedo = redos.isNotEmpty(),
+            onRedo = { undos.add(song); song = redos.removeAt(redos.size - 1); changed = true; restartIfPlaying(song) },
+        ) {
             IconButton(onClick = {
                 if (playing) {
                     playing = false
@@ -243,7 +244,7 @@ private fun MusicEditor(a: Actions, project: Project, store: ProjectStore, initi
                     playing = true
                     restartIfPlaying(song)
                 }
-            }) { Icon(if (playing) Icons.Filled.Stop else Icons.Filled.PlayArrow, if (playing) "Stop" else "Play") }
+            }) { PlayIcon(playing) }
             Icon(Icons.Filled.Speed, "Tempo", Modifier.padding(start = 8.dp).size(20.dp))
             IconButton(onClick = { edit(song.copy(tempo = (song.tempo - 5).coerceAtLeast(Song.MIN_TEMPO))) }) { Icon(Icons.Filled.Remove, "Slower") }
             Text("${song.tempo}")

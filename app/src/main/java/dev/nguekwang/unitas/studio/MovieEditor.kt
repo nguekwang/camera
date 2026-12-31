@@ -1,5 +1,7 @@
 package dev.nguekwang.unitas.studio
 
+import dev.nguekwang.unitas.ui.common.PlayIcon
+import dev.nguekwang.unitas.ui.common.EditorBar
 import dev.nguekwang.unitas.ui.common.ShownIconButton
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
@@ -208,14 +210,13 @@ private fun MovieEditor(a: Actions, project: Project, store: ProjectStore, initi
     }
 
     Column(Modifier.fillMaxSize().background(Ground)) {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { save { a.nav.popBackStack() } }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
-            ShownIconButton(enabled = undos.isNotEmpty(), onClick = {
-                redos.add(movie); movie = undos.removeAt(undos.size - 1); changed = true
-            }) { Icon(Icons.AutoMirrored.Filled.Undo, "Undo") }
-            ShownIconButton(enabled = redos.isNotEmpty(), onClick = {
-                undos.add(movie); movie = redos.removeAt(redos.size - 1); changed = true
-            }) { Icon(Icons.AutoMirrored.Filled.Redo, "Redo") }
+        EditorBar(
+            onBack = { save { a.nav.popBackStack() } },
+            canUndo = undos.isNotEmpty(),
+            onUndo = { redos.add(movie); movie = undos.removeAt(undos.size - 1); changed = true },
+            canRedo = redos.isNotEmpty(),
+            onRedo = { undos.add(movie); movie = redos.removeAt(redos.size - 1); changed = true },
+        ) {
             ShownIconButton(enabled = movie.clips.isNotEmpty(), onClick = {
                 if (playing) {
                     playing = false
@@ -227,7 +228,7 @@ private fun MovieEditor(a: Actions, project: Project, store: ProjectStore, initi
                     player.play()
                     playing = true
                 }
-            }) { Icon(if (playing) Icons.Filled.Stop else Icons.Filled.PlayArrow, if (playing) "Stop" else "Play") }
+            }) { PlayIcon(playing) }
             IconButton(onClick = { pickClips.launch(arrayOf("image/*", "video/*")) }) { Icon(Icons.Filled.AddPhotoAlternate, "Add videos and pictures") }
             IconButton(onClick = { choosing = StudioKind.IMAGE }) { Icon(Icons.Filled.Brush, "Add a studio picture") }
             IconButton(onClick = { pickMusic.launch(arrayOf("audio/*")) }) { Icon(Icons.Filled.LibraryMusic, "Music from a file") }
