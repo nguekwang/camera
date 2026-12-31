@@ -1,6 +1,7 @@
 package dev.nguekwang.unitas.ui.local
 
 import dev.nguekwang.unitas.ui.common.ShownIconButton
+import dev.nguekwang.unitas.ui.common.ValueBar
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import dev.nguekwang.unitas.ui.common.ConfirmDialog
@@ -369,8 +370,7 @@ private fun VolumeList(volumes: List<Volume>, onOpen: (Volume) -> Unit) {
                 Column(Modifier.weight(1f)) {
                     val total = v.root.totalSpace
                     val used = total - v.root.freeSpace
-                    Text("${Format.size(used)} / ${Format.size(total)}", style = MaterialTheme.typography.bodyLarge)
-                    if (total > 0) LinearProgressIndicator(progress = { used.toFloat() / total }, Modifier.fillMaxWidth().padding(top = 6.dp))
+                    ValueBar(Format.size(used), Format.size(total), if (total > 0) used.toFloat() / total else 0f)
                 }
             }
         }

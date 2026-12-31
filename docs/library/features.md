@@ -33,7 +33,7 @@ What was built for each chapter of the specification, and where it lives. For ch
 - Thumbnail rows for recently played and recently added. Sync status and failures are shown
 - Dark theme only. There is no light theme and no setting to switch
 - The UI language is English only, whatever the device language
-- All dates and times are shown as YYYY/MM/DD HH:MM:SS (24-hour) (`date` in `core/Format.kt`)
+- All dates and times are shown as YYYY-MM-DD HH:MM:SS (24-hour) (`date` in `core/Format.kt`)
 
 ## 4. Video player (`ui/video/VideoPlayerActivity.kt`)
 
