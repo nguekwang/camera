@@ -27,7 +27,7 @@ private val HORREA_TABS = listOf(
 /**
  * The horrea tab (storage): one bottom tab for what used to be the Videos, Music, Photos and
  * Files tabs (now documents; no Home row). The row of symbols at the top picks which one is shown, and the shown
- * screen's own symbols (search, sort, view) sit at the right end of that row: there is no top bar.
+ * screen's own symbols (search, sort, view) sit on a row under it, at the right end: there is no top bar.
  */
 @UnstableApi
 @Composable

@@ -401,19 +401,23 @@ fun ToolRow(title: (@Composable () -> Unit)? = null, actions: @Composable RowSco
 typealias HorreaHeader = @Composable (actions: @Composable RowScope.() -> Unit) -> Unit
 
 /**
- * The one row of symbols under the bottom tabs that picks a sub tab (horrea, officina), with the
- * shown screen's own symbols, if any, at its right end.
+ * The one row of symbols under the bottom tabs that picks a sub tab (horrea, officina), always the
+ * full width, with the shown screen's own symbols, if any, on a row under it at its right end.
  */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun SubTabs(selected: Int, tabs: List<Pair<ImageVector, String>>, onSelect: (Int) -> Unit, actions: @Composable RowScope.() -> Unit = {}) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        androidx.compose.material3.PrimaryTabRow(selectedTabIndex = selected, modifier = Modifier.weight(1f)) {
+    Column(Modifier.fillMaxWidth()) {
+        // The sub tabs always take the full width, so they sit in the same place on every screen
+        // whether or not that screen has symbols of its own.
+        androidx.compose.material3.PrimaryTabRow(selectedTabIndex = selected, modifier = Modifier.fillMaxWidth()) {
             tabs.forEachIndexed { i, (icon, label) ->
                 androidx.compose.material3.Tab(selected = selected == i, onClick = { onSelect(i) }, icon = { Icon(icon, label) })
             }
         }
-        actions()
+        // The shown screen's own symbols (search, sort) go on a thin row under the tabs, at the
+        // right end; a screen with none adds no height.
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically, content = actions)
     }
 }
 
