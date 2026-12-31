@@ -47,7 +47,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -241,7 +240,8 @@ fun BrowseScreen(a: Actions, path: String) {
                         supportingContent = {
                             Column {
                                 Text(
-                                    Format.duration(at.positionMs) + if (at.durationMs > 0) " / " + Format.duration(at.durationMs) else "",
+                                    // One number, the whole length: the line below shows how far it was played.
+                                    Format.duration(if (at.durationMs > 0) at.durationMs else at.positionMs),
                                     style = MaterialTheme.typography.bodySmall,
                                 )
                                 if (at.durationMs > 0) ProgressLine(at.positionMs.toFloat() / at.durationMs, Modifier.padding(top = 4.dp))
@@ -316,8 +316,9 @@ fun DownloadsScreen(a: Actions) {
                                     Text("  ${d.error ?: ""}", color = MaterialTheme.colorScheme.error)
                                 }
                                 else -> {
-                                    Text("${Format.size(d.bytes)} / ${Format.size(d.total)}")
-                                    LinearProgressIndicator(progress = { if (d.total > 0) d.bytes.toFloat() / d.total else 0f }, modifier = Modifier.fillMaxWidth())
+                                    // One number, the whole size: the line below shows how much has come.
+                                    Text(Format.size(d.total))
+                                    ProgressLine(if (d.total > 0) d.bytes.toFloat() / d.total else 0f, Modifier.padding(top = 4.dp))
                                 }
                             }
                         }

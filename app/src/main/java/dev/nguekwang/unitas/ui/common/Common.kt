@@ -203,15 +203,39 @@ fun SectionHeader(icon: ImageVector, modifier: Modifier = Modifier, text: String
  */
 @Composable
 fun SectionDivider() {
-    androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).height(1.dp)) {
+    RuleLine(dev.nguekwang.unitas.ui.theme.DarkGray, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp))
+}
+
+/** The one line of the app: 1dp, round ends (a half circle at each end), drawn across [modifier]'s width. */
+@Composable
+fun RuleLine(color: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier) {
+    androidx.compose.foundation.Canvas(modifier.height(1.dp)) {
         val r = size.height / 2
         drawLine(
-            color = dev.nguekwang.unitas.ui.theme.DarkGray,
+            color = color,
             start = androidx.compose.ui.geometry.Offset(r, r),
             end = androidx.compose.ui.geometry.Offset(size.width - r, r),
             strokeWidth = size.height,
             cap = androidx.compose.ui.graphics.StrokeCap.Round,
         )
+    }
+}
+
+/**
+ * Where you are among [count] items, like the bars at the top of a story: the screen's width is
+ * split into [count] equal pieces of [RuleLine], those up to [index] in #F3F3F3, the rest in #666666.
+ * It takes the place of a "3 / 10" count.
+ */
+@Composable
+fun StepBar(count: Int, index: Int, modifier: Modifier = Modifier) {
+    if (count <= 0) return
+    Row(modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        repeat(count) { i ->
+            RuleLine(
+                if (i <= index) dev.nguekwang.unitas.ui.theme.LightGray else dev.nguekwang.unitas.ui.theme.DarkGray,
+                Modifier.weight(1f),
+            )
+        }
     }
 }
 
