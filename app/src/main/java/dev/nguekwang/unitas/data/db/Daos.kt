@@ -226,6 +226,12 @@ interface DownloadDao {
     @Query("SELECT * FROM downloads ORDER BY createdAt DESC")
     fun all(): Flow<List<Download>>
 
+    @Query("SELECT * FROM downloads")
+    suspend fun allOnce(): List<Download>
+
+    @Query("UPDATE downloads SET localPath = :localPath WHERE path = :path")
+    suspend fun setLocalPath(path: String, localPath: String)
+
     @Query("UPDATE downloads SET status = :status, bytes = :bytes, total = :total, error = :error WHERE path = :path")
     suspend fun update(path: String, status: Int, bytes: Long, total: Long, error: String?)
 
