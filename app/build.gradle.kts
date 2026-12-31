@@ -24,8 +24,8 @@ android {
         applicationId = "dev.nguekwang.camera"
         minSdk = 26
         targetSdk = 37
-        versionCode = 31
-        versionName = "0.28.0"
+        versionCode = 32
+        versionName = "0.29.0"
     }
 
     // Release builds are signed in GitHub Actions (.github/workflows/release.yml).
@@ -52,6 +52,11 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+    // Native libraries are packed compressed. The OCR library (ML Kit) is about 11 MB for each
+    // of the four CPU types; stored uncompressed it would more than double the APK's size.
+    packaging {
+        jniLibs.useLegacyPackaging = true
     }
     buildFeatures {
         compose = true
@@ -139,6 +144,9 @@ dependencies {
     implementation("androidx.camera:camera-view:$camerax")
     implementation("androidx.camera:camera-video:$camerax")
     implementation("com.google.zxing:core:3.5.3")
+    // Document mode (OCR): ML Kit text recognition with the Japanese model packed in the app
+    // (it also reads Latin letters). Runs on the phone only; the picture is never sent anywhere.
+    implementation("com.google.mlkit:text-recognition-japanese:16.0.1")
     implementation("androidx.appcompat:appcompat:1.7.0")
 
     testImplementation("junit:junit:4.13.2")
