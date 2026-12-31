@@ -1,0 +1,55 @@
+name: r8-check
+
+# Opens every tab of the release build after R8 on an emulator (app/src/androidTest), so code
+# that R8 removed or renamed but is still needed fails here instead of on the phone.
+# Runs on every pull request and on main.
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Allow the emulator to use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Build the R8 build and its test
+        run: ./gradlew --no-daemon assembleR8check assembleR8checkAndroidTest
+
+      # x86_64 image with ARM translation (Android 11 and later), because the app packs
+      # native code for arm64 only.
+      - name: Open every tab on the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: ./gradlew --no-daemon connectedR8checkAndroidTest
+
+      - name: Keep the test report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r8-check-report
+          path: app/build/reports/androidTests/
