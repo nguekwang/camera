@@ -5,6 +5,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import dev.nguekwang.unitas.ui.common.NameDialog
+import dev.nguekwang.unitas.ui.common.TimeText
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
@@ -89,7 +90,6 @@ import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
-import dev.nguekwang.unitas.core.Format
 import dev.nguekwang.unitas.ui.Actions
 import dev.nguekwang.unitas.ui.common.CancelButton
 import dev.nguekwang.unitas.ui.common.DialogTitle
@@ -268,7 +268,7 @@ private fun MovieEditor(a: Actions, project: Project, store: ProjectStore, initi
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Filled.Timer, "Length", Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
-            Text(Format.duration(MovieEdit.totalMs(movie)))
+            TimeText(MovieEdit.totalMs(movie))
             Spacer(Modifier.weight(1f))
             val bed = movie.music
             if (bed != null) {
@@ -300,7 +300,7 @@ private fun MovieEditor(a: Actions, project: Project, store: ProjectStore, initi
                         if (clip.text.isNotBlank()) Icon(Icons.Filled.Title, null, Modifier.align(Alignment.TopEnd).size(14.dp))
                         if (clip.muted) Icon(Icons.AutoMirrored.Filled.VolumeOff, null, Modifier.align(Alignment.TopStart).size(14.dp))
                     }
-                    Text(Format.duration(clip.lengthMs), color = LightGray)
+                    TimeText(clip.lengthMs, color = LightGray)
                 }
             }
         }
@@ -309,15 +309,16 @@ private fun MovieEditor(a: Actions, project: Project, store: ProjectStore, initi
         movie.clips.getOrNull(selected)?.let { clip ->
             Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
                 if (clip.image) {
-                    var seconds by remember(selected, clip.durationMs) { mutableFloatStateOf(clip.durationMs / 1000f) }
+                    // Whole seconds, so the length reads like every other time in the app.
+                    var seconds by remember(selected, clip.durationMs) { mutableFloatStateOf((clip.durationMs / 1000f).coerceIn(1f, 15f)) }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Filled.Timer, "Seconds", Modifier.size(20.dp))
                         Slider(
-                            value = seconds, onValueChange = { seconds = it }, valueRange = 0.5f..15f,
+                            value = seconds, onValueChange = { seconds = it }, valueRange = 1f..15f, steps = 13,
                             onValueChangeFinished = { edit(MovieEdit.replace(movie, selected, clip.copy(durationMs = (seconds * 1000).toLong()))) },
                             modifier = Modifier.weight(1f),
                         )
-                        Text(String.format(java.util.Locale.US, "%.1f", seconds))
+                        TimeText(seconds.toLong() * 1000)
                     }
                 } else if (clip.sourceMs > 0) {
                     val end = if (clip.endMs > 0) clip.endMs else clip.sourceMs

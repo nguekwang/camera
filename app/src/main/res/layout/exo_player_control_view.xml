@@ -48,13 +48,15 @@
         android:importantForAccessibility="noHideDescendants">
 
       <TextView android:id="@id/exo_position"
-          style="@style/ExoStyledControls.TimeText.Position"/>
+          style="@style/ExoStyledControls.TimeText.Position"
+          android:fontFeatureSettings="tnum"/>
 
       <TextView
           style="@style/ExoStyledControls.TimeText.Separator"/>
 
       <TextView android:id="@id/exo_duration"
-          style="@style/ExoStyledControls.TimeText.Duration"/>
+          style="@style/ExoStyledControls.TimeText.Duration"
+          android:fontFeatureSettings="tnum"/>
 
     </LinearLayout>
 
