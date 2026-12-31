@@ -5,8 +5,8 @@ import android.content.Context
 import androidx.compose.ui.graphics.vector.ImageVector
 
 /**
- * What the fons app around Promus provides. Promus is a library module of fons: it cannot see
- * the app's code, so the app fills these in when it starts (CameraApp).
+ * What the camera side of fons gives Promus. Promus (dev.nguekwang.media) does not call the
+ * camera's code (dev.nguekwang.camera) directly; the app fills these in when it starts (CameraApp).
  */
 object Host {
     /** The app's version, for the settings screen and the user agent. */

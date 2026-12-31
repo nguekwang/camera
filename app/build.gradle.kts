@@ -1,5 +1,10 @@
 plugins {
     id("com.android.application")
+    // Promus (dev.nguekwang.media, under app/src/main/java/dev/nguekwang/media): Compose screens,
+    // kotlinx serialization for the B2 API, and Room through KSP.
+    id("org.jetbrains.kotlin.plugin.compose")
+    id("org.jetbrains.kotlin.plugin.serialization")
+    id("com.google.devtools.ksp")
 }
 
 android {
@@ -49,9 +54,11 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures {
+        compose = true
         buildConfig = true
     }
     testOptions {
+        unitTests.isReturnDefaultValues = true
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
             // Robolectric fetches its Android jars itself; Maven Central often answers 429.
@@ -63,15 +70,62 @@ android {
     }
 }
 
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 dependencies {
-    // Promus: the media library screens, playback and B2 sync (promus/).
-    implementation(project(":promus"))
-    // Icons for the camera's rows on Promus's settings screen.
+    // Compose, for Promus's screens and the camera's rows on its settings screen.
     implementation(platform("androidx.compose:compose-bom:2026.12.00"))
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.ui:ui-tooling-preview")
+    implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
-    // CameraApp extends Promus's App, whose supertypes come from these.
-    implementation("io.coil-kt.coil3:coil-compose:3.7.0")
-    implementation("androidx.media3:media3-common:1.11.2")
+    implementation("androidx.activity:activity-compose:1.13.1")
+    // Promus: fingerprint or face lock every time the library comes to the front.
+    implementation("androidx.biometric:biometric:1.4.0")
+    implementation("androidx.core:core-ktx:1.20.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.11.1")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1")
+    implementation("androidx.lifecycle:lifecycle-process:2.11.1")
+    implementation("androidx.navigation:navigation-compose:2.10.2")
+
+    val media3 = "1.11.2"
+    implementation("androidx.media3:media3-common:$media3")
+    implementation("androidx.media3:media3-exoplayer:$media3")
+    implementation("androidx.media3:media3-session:$media3")
+    implementation("androidx.media3:media3-ui:$media3")
+    implementation("androidx.media3:media3-datasource-okhttp:$media3")
+    implementation("androidx.media3:media3-database:$media3")
+    // Studio movies (MV): joining clips, pictures and music into one MP4.
+    implementation("androidx.media3:media3-transformer:$media3")
+    implementation("androidx.media3:media3-effect:$media3")
+
+    val room = "2.8.5"
+    implementation("androidx.room:room-runtime:$room")
+    implementation("androidx.room:room-ktx:$room")
+    implementation("androidx.room:room-paging:$room")
+    ksp("androidx.room:room-compiler:$room")
+
+    implementation("androidx.paging:paging-compose:3.5.3")
+    implementation("androidx.paging:paging-runtime-ktx:3.5.3")
+    implementation("androidx.work:work-runtime-ktx:2.12.0")
+    implementation("androidx.datastore:datastore-preferences:1.3.0")
+    implementation("androidx.exifinterface:exifinterface:1.4.2")
+
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-guava:1.11.0")
+
+    implementation("com.squareup.okhttp3:okhttp:5.5.1")
+
+    val coil = "3.7.0"
+    implementation("io.coil-kt.coil3:coil-compose:$coil")
+    implementation("io.coil-kt.coil3:coil-network-okhttp:$coil")
+    implementation("io.coil-kt.coil3:coil-gif:$coil")
+
+    // The camera.
     val camerax = "1.4.1"
     implementation("androidx.camera:camera-camera2:$camerax")
     implementation("androidx.camera:camera-lifecycle:$camerax")
@@ -79,11 +133,10 @@ dependencies {
     implementation("androidx.camera:camera-video:$camerax")
     implementation("com.google.zxing:core:3.5.3")
     implementation("androidx.appcompat:appcompat:1.7.0")
-    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
-    implementation("androidx.lifecycle:lifecycle-process:2.8.7")
-    implementation("androidx.work:work-runtime-ktx:2.9.1")
-    implementation("androidx.exifinterface:exifinterface:1.3.7")
-    testImplementation("junit:junit:4.13.2")
-    testImplementation("org.robolectric:robolectric:4.18.1")
-}
 
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
+    testImplementation("com.squareup.okhttp3:mockwebserver:5.5.1")
+    testImplementation("org.robolectric:robolectric:4.18.1")
+    testImplementation("androidx.test:core:1.7.0")
+}

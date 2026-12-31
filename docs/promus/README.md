@@ -1,6 +1,6 @@
 # Promus (B2 media)
 
-Part of fons since 0.24.0: this folder is the library module `:promus`, built into the fons APK (package `dev.nguekwang.camera`) with its own launcher icon. Its version, signing, releases and self update are fons's (see the README at the top of the repository). The notes below are from when Promus was its own app.
+Part of fons since 0.24.0, and in the fons module `app` since 0.25.0: the code is in `app/src/main/java/dev/nguekwang/media/`, its resources and manifest entries in `app/src/main/`, its tests in `app/src/test/java/dev/nguekwang/media/` and its Room schemas in `app/schemas/`. It is built into the fons APK (package `dev.nguekwang.camera`) with its own launcher icon. Its version, signing, releases and self update are fons's (see the README at the top of the repository). The notes below are from when Promus was its own app; where they say `app/` or `docs/`, read `app/src/main/java/dev/nguekwang/media/` and `docs/promus/`.
 
 A native Android app for watching and listening to the videos, music and photos in a private Backblaze B2 bucket. It also manages files: storage breakdown, cleanup of duplicate and large files, upload, move, rename, delete, and download for offline use.
 
@@ -84,7 +84,7 @@ The app updates itself (`app/src/main/java/dev/nguekwang/media/SelfUpdate.kt`, r
 
 ## 4. Documents
 
-- [Features](docs/features.md)
-- [Test results](docs/test-results.md)
-- [On-device checklist](docs/device-checklist.md)
-- [Missing features and known limitations](docs/limitations.md)
+- [Features](features.md)
+- [Test results](test-results.md)
+- [On-device checklist](device-checklist.md)
+- [Missing features and known limitations](limitations.md)

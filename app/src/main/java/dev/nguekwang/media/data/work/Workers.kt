@@ -25,7 +25,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import dev.nguekwang.media.App
-import dev.nguekwang.media.R
+import dev.nguekwang.camera.R
 import dev.nguekwang.media.core.ErrorText
 import dev.nguekwang.media.core.MediaTypes
 import dev.nguekwang.media.core.StorageFullException
