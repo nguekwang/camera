@@ -17,7 +17,7 @@ These rules apply to every screen of the app. When a rule cannot be met, tell th
 - Use the Noto Sans font.
 - Build screens from symbols (icons), not text. Where text is unavoidable, tell the user.
 - Do not put a text label on a symbol. Where a symbol alone does not make its meaning clear, propose options and let the user choose.
-- Put every persistent setting (a value that stays the same across sessions) in temperatio, and nowhere else. Values the user changes often while using a screen, such as playback speed or shuffle, stay on that screen.
+- Put values that rarely change in the settings tab, and nowhere else. Values the user changes while using a screen stay on that screen.
 - English only and dark theme only. Do not offer settings to change the language or theme.
 - Show date and time as YYYY-MM-DD HH:MM:SS (24-hour, one half-width space).
 
@@ -29,14 +29,10 @@ These rules apply to every screen of the app. When a rule cannot be met, tell th
 - Round the corners of every rectangular frame.
 - Toggles, the selected mode and the bottom buttons share one pill shape.
 - Show a control only when it is needed, at the moment it is needed. Do not keep controls on screen for occasional actions.
-- One launcher icon only, as an adaptive icon.
 
 ## Behavior
 
 - Silent everywhere: no sounds, vibration, ripples or focus frames on tap. Do not announce successful saves; report only failures.
-- On capture, flash the whole screen white (#FFFFFF) so the user knows the shot was taken. No sound.
-- The same kind of content always uses the same screen and the same gestures, whichever tab or list it is opened from. Build one viewer per content type (one image viewer, one video player, one audio player, one document viewer) and reuse it everywhere.
-- The play button shows ∥ while playing and ▶ while stopped.
-- Screens do not distinguish where data is stored. Internally, media goes to B2 and documents go to GitHub.
-- No authentication inside the app (no fingerprint lock or similar). Do not add one.
+- The same kind of content always uses the same screen and the same gestures, whichever tab or list it is opened from. Build one viewer per content type and reuse it everywhere.
+- No authentication inside the app.
 - Always save the playback position, with no setting for it. Show a progress line up to the last position in lists, and a "continue" entry at the top of the folder.
