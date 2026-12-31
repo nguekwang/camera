@@ -89,6 +89,8 @@ fun SettingsScreen(a: Actions) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
             dev.nguekwang.camera.ui.home.HomePanel(a)
             SectionDivider()
+            dev.nguekwang.camera.ui.files.StoragePanel(a)
+            SectionDivider()
             Column(Modifier.padding(horizontal = 16.dp)) {
                 KeyField(keyId, { keyId = it }, Icons.Filled.Badge, "B2 keyID", "keyID")
                 KeyField(appKey, { appKey = it }, Icons.Filled.Key, "B2 applicationKey", "applicationKey", secret = true)
