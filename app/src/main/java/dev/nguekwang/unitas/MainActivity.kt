@@ -58,6 +58,10 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.ui.platform.ComposeView
 import androidx.media3.common.util.UnstableApi
 import dev.nguekwang.unitas.ui.AppRoot
+import dev.nguekwang.unitas.ui.common.TimeText
+import dev.nguekwang.unitas.ui.theme.LightGray
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.sp
 import dev.nguekwang.unitas.ui.PlayerConnection
 import dev.nguekwang.unitas.ui.theme.UnitasTheme
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -65,7 +69,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.util.Locale
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.Executors
@@ -108,7 +111,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var audioDiscard: View
     private lateinit var recTimerRow: View
     private lateinit var modeControls: View
-    private lateinit var recTimer: TextView
+    /** The recording time shown by the rec timer (rec_timer.xml), in ms. */
+    private val recMs = androidx.compose.runtime.mutableLongStateOf(0L)
     private lateinit var analysisExecutor: ExecutorService
     private lateinit var shutterFlash: ShutterFlash
 
@@ -256,7 +260,9 @@ class MainActivity : AppCompatActivity() {
         audioDiscard = findViewById(R.id.audio_discard)
         recTimerRow = findViewById(R.id.rec_timer_row)
         modeControls = findViewById(R.id.mode_controls)
-        recTimer = findViewById(R.id.rec_timer)
+        findViewById<androidx.compose.ui.platform.ComposeView>(R.id.rec_timer).setContent {
+            UnitasTheme { TimeText(recMs.longValue, style = TextStyle(fontSize = 24.sp), color = LightGray) }
+        }
         audioDiscard.setOnClickListener { confirmDiscard() }
         findViewById<androidx.compose.ui.platform.ComposeView>(R.id.top_tabs).setContent {
             UnitasTheme {
@@ -953,8 +959,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showRecTime() {
-        recTimer.text = if (busy) formatDuration(SystemClock.elapsedRealtime() - recStartedAt)
-        else getString(R.string.rec_timer_zero)
+        recMs.longValue = if (busy) SystemClock.elapsedRealtime() - recStartedAt else 0L
     }
 
     private fun stopAudio() {
@@ -1151,14 +1156,6 @@ class MainActivity : AppCompatActivity() {
         const val REPEAT_MS = 3000L
         const val TICK_MS = 100L
 
-        /** 00:03.5, or 1:02:03.5 past an hour. */
-        fun formatDuration(ms: Long): String {
-            val tenths = ms.coerceAtLeast(0) / 100
-            val s = tenths / 10
-            val h = s / 3600
-            return if (h > 0) String.format(Locale.US, "%d:%02d:%02d.%d", h, s / 60 % 60, s % 60, tenths % 10)
-            else String.format(Locale.US, "%02d:%02d.%d", s / 60, s % 60, tenths % 10)
-        }
         const val FOCUS_HOLD_S = 5L
         const val SEARCH_URL = "https://www.google.com/search?q="
     }
