@@ -197,7 +197,7 @@ fun SectionHeader(icon: ImageVector, modifier: Modifier = Modifier, text: String
 }
 
 /**
- * Divides the settings tab's groups in place of headings: a thin line, a little lighter than the
+ * Divides the temperatio tab's groups in place of headings: a thin line, a little lighter than the
  * ground, stopping short of both edges, with round ends (a half circle at each end).
  */
 @Composable

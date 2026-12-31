@@ -14,14 +14,14 @@ open class UserError(message: String, cause: Throwable? = null) : Exception(mess
 class ApiException(val status: Int, val code: String, message: String) : IOException(message)
 
 /** Thrown when the app has not been set up yet. */
-class NotConfiguredException : IOException("The B2 key and bucket are not set. Enter them in Settings")
+class NotConfiguredException : IOException("The B2 key and bucket are not set. Enter them in temperatio")
 
 object ErrorText {
     fun of(t: Throwable): String = when (t) {
         is UserError -> t.message ?: "An error occurred"
         is NotConfiguredException -> t.message!!
         is ApiException -> when (t.status) {
-            401 -> t.message ?: "The B2 key is not valid. Check it in Settings"
+            401 -> t.message ?: "The B2 key is not valid. Check it in temperatio"
             403 -> t.message ?: "Access denied"
             404 -> "File not found. It may have been deleted"
             409 -> t.message ?: "A file with the same name already exists"
@@ -44,7 +44,7 @@ object ErrorText {
 
     /**
      * A failed sync of the B2 list in two short lines: what went wrong, then what to do
-     * (owner, 2026-12-31). Stored as is and shown in the settings tab.
+     * (owner, 2026-12-31). Stored as is and shown in the temperatio tab.
      */
     fun sync(t: Throwable): String {
         val (cause, next) = when (t) {

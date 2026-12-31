@@ -1,4 +1,4 @@
-package dev.nguekwang.unitas.ui.settings
+package dev.nguekwang.unitas.ui.temperatio
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

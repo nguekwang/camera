@@ -34,7 +34,7 @@ import dev.nguekwang.unitas.ui.Actions
 import dev.nguekwang.unitas.ui.common.ErrorBanner
 
 /**
- * The top of the settings tab: manual sync of the B2 list with the time of the last sync,
+ * The top of the temperatio tab: manual sync of the B2 list with the time of the last sync,
  * and why the last sync failed (owner, 2026-12-31).
  */
 @UnstableApi

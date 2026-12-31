@@ -78,7 +78,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
-        <!-- The folder picker started from the settings tab. -->
+        <!-- The folder picker started from the temperatio tab. -->
         <activity
             android:name=".FolderPickActivity"
             android:exported="false"
