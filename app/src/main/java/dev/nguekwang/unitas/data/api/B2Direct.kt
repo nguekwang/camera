@@ -37,7 +37,7 @@ import okio.sink
 import java.io.IOException
 import java.net.URLEncoder
 
-/** What the user enters in Settings. [appKey] is kept encrypted by SecretStore. */
+/** What the user enters in temperatio. [appKey] is kept encrypted by SecretStore. */
 data class B2Credentials(val keyId: String, val appKey: String, val bucket: String, val prefix: String = "")
 
 /**
@@ -45,7 +45,7 @@ data class B2Credentials(val keyId: String, val appKey: String, val bucket: Stri
  * application key. There is no server in between.
  *
  * Safety rules, checked at every sign-in:
- * - the key must be limited to one bucket (the bucket entered in Settings);
+ * - the key must be limited to one bucket (the bucket entered in temperatio);
  *   the account's master key and keys that can manage keys or delete
  *   buckets are refused,
  * - when the key is limited to a folder (name prefix), the app stays inside it,
@@ -576,7 +576,7 @@ class B2Direct(
             "bypassGovernance",
         )
 
-        /** Normalizes the folder from Settings to "" or "a/b/". Returns null when it is not a valid folder. */
+        /** Normalizes the folder from temperatio to "" or "a/b/". Returns null when it is not a valid folder. */
         fun normalizePrefix(raw: String): String? {
             val p = raw.trim().trim('/')
             if (p.isEmpty()) return ""

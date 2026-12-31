@@ -198,7 +198,7 @@ fun SectionHeader(icon: ImageVector, modifier: Modifier = Modifier, text: String
 }
 
 /**
- * Divides the settings tab's groups in place of headings: a thin #666666 line (the color of every
+ * Divides the temperatio tab's groups in place of headings: a thin #666666 line (the color of every
  * line, owner 2026-12-31), stopping short of both edges, with round ends (a half circle at each end).
  */
 @Composable

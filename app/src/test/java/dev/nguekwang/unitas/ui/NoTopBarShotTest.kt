@@ -54,7 +54,7 @@ class NoTopBarShotTest {
         controller.pause().stop().destroy()
     }
 
-    @Test fun settings() = shoot("settings", "settings")
+    @Test fun settings() = shoot("settings", "temperatio")
     @Test fun videos() = shoot("horrea-videos", "horrea", 0)
     @Test fun music() = shoot("horrea-music", "horrea", 1)
     @Test fun photos() = shoot("horrea-photos", "horrea", 2)

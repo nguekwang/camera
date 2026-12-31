@@ -1,6 +1,5 @@
-package dev.nguekwang.unitas.ui.settings
+package dev.nguekwang.unitas.ui.temperatio
 
-import dev.nguekwang.unitas.ui.common.FillButton
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import dev.nguekwang.unitas.ui.common.KeyField
@@ -51,10 +50,12 @@ fun GitHubSettings(a: Actions) {
 
     Column(Modifier.padding(horizontal = 16.dp)) {
         KeyField(token, { token = it }, Icons.Filled.Code, "GitHub token", "github_pat_", secret = true)
-        Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            // Not disabled (Material would make it see-through): while testing or with no token a tap does nothing.
-            FillButton(onClick = {
-                if (testing || token.isBlank()) return@FillButton
+        // Connect and Guide side by side, the same as the B2 key's.
+        KeyButtons(Guides.GH, testing, "Save and check the GitHub token", onConnect = {
+                if (token.isBlank()) {
+                    result = false to "Enter the GitHub token"
+                    return@KeyButtons
+                }
                 testing = true
                 scope.launch {
                     if (token != TOKEN_MASK) withContext(Dispatchers.IO) { a.c.ghToken.set(token) }
@@ -66,15 +67,7 @@ fun GitHubSettings(a: Actions) {
                     }
                     testing = false
                 }
-            }) {
-                if (testing) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                else Icon(Icons.Filled.CloudSync, "Save and check the GitHub token")
-            }
-        }
-        // How to get the token on a device's terminal, the same as the B2 key's guide.
-        Row(Modifier.padding(top = 8.dp)) {
-            GuideButton(Guides.GH)
-        }
+        })
         when (val r = result) {
             null -> {}
             else -> if (r.first) InfoLine(Icons.Filled.CheckCircle, r.second, "Connected. GitHub user")

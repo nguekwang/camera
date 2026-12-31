@@ -1,6 +1,5 @@
-package dev.nguekwang.unitas.ui.settings
+package dev.nguekwang.unitas.ui.temperatio
 
-import dev.nguekwang.unitas.ui.common.FillButton
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import dev.nguekwang.unitas.ui.common.ConfirmDialog
@@ -58,7 +57,7 @@ import java.io.File
 @OptIn(ExperimentalMaterial3Api::class)
 @UnstableApi
 @Composable
-fun SettingsScreen(a: Actions) {
+fun TemperatioScreen(a: Actions) {
     val s by a.c.settings.flow.collectAsState(initial = AppSettings())
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -96,13 +95,11 @@ fun SettingsScreen(a: Actions) {
                 KeyField(keyId, { keyId = it }, Icons.Filled.Badge, "B2 keyID", "keyID")
                 KeyField(appKey, { appKey = it }, Icons.Filled.Key, "B2 applicationKey", "applicationKey", secret = true)
                 KeyField(bucket, { bucket = it }, Icons.Filled.Inventory2, "Bucket", "bucket")
-                Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    // Not disabled while testing (Material would make it see-through): a second tap does nothing.
-                    FillButton(onClick = {
-                        if (testing) return@FillButton
+                // Connect and Guide side by side, as wide as the fields above.
+                KeyButtons(Guides.B2, testing, "Save and test connection", onConnect = {
                         if (keyId.isBlank() || appKey.isBlank() || bucket.isBlank()) {
                             testResult = TestResult.Failed("Enter the keyID, applicationKey and bucket")
-                            return@FillButton
+                            return@KeyButtons
                         }
                         testing = true
                         scope.launch {
@@ -124,14 +121,7 @@ fun SettingsScreen(a: Actions) {
                             }
                             testing = false
                         }
-                    }) {
-                        if (testing) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                        else Icon(Icons.Filled.CloudSync, "Save and test connection")
-                    }
-                }
-                Row(Modifier.padding(top = 8.dp)) {
-                    GuideButton(Guides.B2)
-                }
+                    })
                 when (val r = testResult) {
                     is TestResult.Ok -> Column(Modifier.padding(top = 8.dp)) {
                         InfoLine(Icons.Filled.CheckCircle, r.info.bucket, "Connected. Bucket")

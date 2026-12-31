@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The one screen of the app. fons (the camera) is the views below; officina, horrea and
-     Settings are the Compose screens in "library". -->
+     temperatio are the Compose screens in "library". -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:background="@color/ground"
     android:layout_width="match_parent"

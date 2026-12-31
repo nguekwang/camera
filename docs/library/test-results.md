@@ -43,7 +43,7 @@ A fake B2 (MockWebServer) answers in the shape of the B2 native API v3.
 | signsInAgainWhenTheTokenExpired | On `expired_auth_token` the app signs in again once and the call succeeds |
 | normalizesFolders | Folder setting is normalized to `a/b/`; `..` and empty parts are refused |
 
-LockAndSettingsShotTest draws the lock screen and the B2 settings to `app/build/screens/`.
+TemperatioShotTest draws the temperatio tab to `app/build/screens/`.
 
 ## Not checked on a real device or real B2
 

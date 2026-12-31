@@ -92,7 +92,7 @@ import dev.nguekwang.unitas.ui.theme.DarkGray
 /** The file manager overview: storage by type, clean-up suggestions, categories, folders. */
 /**
  * The horrea documents tab: every file that is not a video, song or photo (PDF, text, office
- * files...), the same way officina ends with its documents tab. The folders are in the settings tab.
+ * files...), the same way officina ends with its documents tab. The folders are in the temperatio tab.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @UnstableApi
@@ -119,7 +119,7 @@ fun FilesScreen(a: Actions, header: HorreaHeader = { ToolRow(actions = it) }) {
     menu?.let { FileActionsSheet(a, listOf(it), onDismiss = { menu = null }) }
 }
 
-/** The ways into folders: B2 from its root, and this phone. Shown in the settings tab under the space used. */
+/** The ways into folders: B2 from its root, and this phone. Shown in the temperatio tab under the space used. */
 @Composable
 fun FolderEntries(a: Actions) {
     ListItem(
@@ -136,7 +136,7 @@ fun FolderEntries(a: Actions) {
 
 /**
  * Space used on B2 and on this phone, and the cleanup entries (duplicates, large files,
- * downloads). Shown in the settings tab; horrea only has the folders.
+ * downloads). Shown in the temperatio tab; horrea only has the folders.
  */
 @UnstableApi
 @Composable
@@ -148,7 +148,7 @@ fun StoragePanel(a: Actions) {
     val large by a.c.db.files().largest(1).collectAsState(initial = emptyList())
     val total = usage.sumOf { it.bytes }
     val dupBytes = dups.sumOf { it.size * (it.count - 1) }
-    // A plain column inside the settings tab's scrolling column.
+    // A plain column inside the temperatio tab's scrolling column.
     Column {
         Card(Modifier.fillMaxWidth().padding(16.dp), shape = RoundedCornerShape(16.dp)) {
             Column(Modifier.padding(16.dp)) {
@@ -195,7 +195,7 @@ fun StoragePanel(a: Actions) {
         CleanCard(Icons.Filled.SdStorage, "Large files",
             large.firstOrNull()?.let { "${it.name}  ${Format.size(it.size)}" } ?: "0",
             enabled = large.isNotEmpty()) { a.nav.navigate("cleanup/large") }
-        // No entry for the downloads list: the owner removed that button from the settings tab (2026-12-31).
+        // No entry for the downloads list: the owner removed that button from the temperatio tab (2026-12-31).
         SectionDivider()
         FolderEntries(a)
     }
