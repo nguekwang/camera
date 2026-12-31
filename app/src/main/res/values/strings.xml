@@ -1,7 +1,7 @@
 <resources>
     <!-- On screen the app shows symbols; the words below that name a button are read by TalkBack only. Failures show a warning sign and a short reason. -->
     <string name="copy_label">Copy</string>
-    <string name="app_name">unitas-mobile</string>
+    <string name="app_name">VNITAS-mobile</string>
     <string name="audio_denied">\u26A0 mic</string>
     <string name="camera_denied">\u26A0 camera</string>
     <string name="cancel">\u2715</string>

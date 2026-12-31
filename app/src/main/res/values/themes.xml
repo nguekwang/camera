@@ -1,6 +1,6 @@
 <resources>
     <!-- Dark only: there is no light theme and no setting to switch. -->
-    <style name="Theme.Unitas" parent="Theme.AppCompat.NoActionBar">
+    <style name="Theme.VNITAS" parent="Theme.AppCompat.NoActionBar">
         <item name="android:windowBackground">@color/ground</item>
         <item name="android:statusBarColor">@color/ground</item>
         <item name="android:navigationBarColor">@color/ground</item>
@@ -20,12 +20,12 @@
         <item name="colorControlHighlight">@android:color/transparent</item>
         <item name="android:colorControlHighlight">@android:color/transparent</item>
         <item name="colorButtonNormal">@color/gray_dark</item>
-        <item name="buttonStyle">@style/Widget.Unitas.Button</item>
-        <item name="android:buttonStyle">@style/Widget.Unitas.Button</item>
-        <item name="alertDialogTheme">@style/Theme.Unitas.Dialog</item>
+        <item name="buttonStyle">@style/Widget.VNITAS.Button</item>
+        <item name="android:buttonStyle">@style/Widget.VNITAS.Button</item>
+        <item name="alertDialogTheme">@style/Theme.VNITAS.Dialog</item>
     </style>
 
-    <style name="Widget.Unitas.Button" parent="Widget.AppCompat.Button">
+    <style name="Widget.VNITAS.Button" parent="Widget.AppCompat.Button">
         <item name="android:textColor">@color/gray_light</item>
         <item name="android:fontFamily">@font/noto_sans</item>
         <item name="fontFamily">@font/noto_sans</item>
@@ -51,8 +51,8 @@
         <item name="android:stateListAnimator">@null</item>
     </style>
 
-    <!-- A pill with a symbol in place of a label: same background and size as Widget.Unitas.Button. -->
-    <style name="Widget.Unitas.IconButton" parent="Widget.AppCompat.ImageButton">
+    <!-- A pill with a symbol in place of a label: same background and size as Widget.VNITAS.Button. -->
+    <style name="Widget.VNITAS.IconButton" parent="Widget.AppCompat.ImageButton">
         <item name="android:background">@drawable/pill</item>
         <item name="backgroundTint">@null</item>
         <item name="android:backgroundTint">@null</item>
@@ -63,7 +63,7 @@
         <item name="android:stateListAnimator">@null</item>
     </style>
 
-    <style name="Theme.Unitas.Dialog" parent="Theme.AppCompat.Dialog.Alert">
+    <style name="Theme.VNITAS.Dialog" parent="Theme.AppCompat.Dialog.Alert">
         <item name="android:fontFamily">@font/noto_sans</item>
         <item name="fontFamily">@font/noto_sans</item>
         <item name="android:windowBackground">@drawable/dialog_background</item>
@@ -87,7 +87,7 @@
     </style>
 
     <!-- The video player: full screen, the same ground. -->
-    <style name="Theme.Unitas.Player" parent="Theme.Unitas">
+    <style name="Theme.VNITAS.Player" parent="Theme.VNITAS">
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>

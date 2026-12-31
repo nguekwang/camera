@@ -1,14 +1,14 @@
-# unitas-mobile
+# VNITAS-mobile
 
-unitas-mobile is an Android app (Kotlin) for taking things in (camera, recorder, screen capture), making things (officina) and keeping them (horrea: a Backblaze B2 bucket for media, GitHub for documents). Requires Android 8.0 or later.
+VNITAS-mobile is an Android app (Kotlin) for taking things in (camera, recorder, screen capture), making things (officina) and keeping them (horrea: a Backblaze B2 bucket for media, GitHub for documents). Requires Android 8.0 or later.
 
 ## One app
 
 - One screen (`MainActivity`) with four bottom tabs that switch in place: fons (the camera), officina (the studio), horrea (the B2 library) and temperatio (the settings). The camera button and the lock screen camera open it on fons
-- One package, `dev.nguekwang.unitas`: the camera at its top, the rest in `core/`, `data/`, `image/`, `playback/`, `studio/` and `ui/`. One `App`, one theme (`Theme.Unitas`, `UnitasTheme` in Compose), one `Fixed` (English, dark, YYYY-MM-DD HH:MM:SS)
+- One package, `dev.nguekwang.vnitas`: the camera at its top, the rest in `core/`, `data/`, `image/`, `playback/`, `studio/` and `ui/`. One `App`, one theme (`Theme.VNITAS`, `VNITASTheme` in Compose), one `Fixed` (English, dark, YYYY-MM-DD HH:MM:SS)
 - One Gradle module, `app`: code, resources and one manifest in `app/src/main/`, tests in `app/src/test/`, the Room schemas in `app/schemas/`. More on the library in `docs/library/README.md`
 - No fingerprint or face lock (dropped by the owner on 2026-12-31). The camera opened from the phone's lock screen asks for the phone's unlock before leaving fons
-- The library came from the nguekwang/promus repository (as Promus, with its full history); its parts no longer stand apart. Old names stay where a new one would break the app already on phones: the application ID `dev.nguekwang.camera` (a new one would not update in place; the code package is `dev.nguekwang.unitas` since 0.41.0), the Keystore aliases of the B2 key (`promus_b2_key`) and the GitHub token (`fons_github_token`), and old queued work under `dev.nguekwang.media` and `dev.nguekwang.camera` names, which `MovedWorkers` starts with the new classes
+- The library came from the nguekwang/promus repository (as Promus, with its full history); its parts no longer stand apart. Old names stay where a new one would break the app already on phones: the application ID `dev.nguekwang.camera` (a new one would not update in place; the code package is `dev.nguekwang.vnitas`, lower case as Java packages are; it was `dev.nguekwang.unitas` from 0.41.0), the Keystore aliases of the B2 key (`promus_b2_key`) and the GitHub token (`fons_github_token`), and old queued work under `dev.nguekwang.media`, `dev.nguekwang.camera` and `dev.nguekwang.unitas` names, which `MovedWorkers` starts with the new classes
 - The camera's folders (save folder and screenshot folder) are changed on the temperatio tab
 
 ## Features
@@ -42,7 +42,7 @@ unitas-mobile is an Android app (Kotlin) for taking things in (camera, recorder,
   - Sending: a document that goes to GitHub has the cloud symbol in the list and in the editor. Writing is saved on the phone only; the cloud symbol sends it. It never goes to the default branch directly: every send is a commit on one branch, `edits`, which first takes in the latest default branch; there is one pull request from `edits` into the default branch, opened when there is none, and the next sends add commits to it. The repository's checks and preview run on the pull request, and the owner merges it on GitHub. The message shows ✓ and the pull request's number
   - If the file on GitHub was changed elsewhere since the phone last saw it, nothing is sent and the app asks: send the phone's text over it (cloud up) or take GitHub's text into the phone (cloud down)
   - Opening a document whose phone copy is unchanged takes GitHub's newer text from the default branch first (not while this phone's pull request for it is open). Renaming or deleting a document changes only the phone's copy
-- File naming is decided in one place, app/src/main/java/dev/nguekwang/unitas/FileNaming.kt
+- File naming is decided in one place, app/src/main/java/dev/nguekwang/vnitas/FileNaming.kt
 
 ## Size
 
@@ -68,7 +68,7 @@ Signing keys are not kept in the repository.
 
 ## Release
 
-When `main` has a `versionName` in `app/build.gradle.kts` that has no release yet, GitHub Actions (`.github/workflows/release.yml`) publishes a signed APK `unitas-mobile-{versionName}.apk` as release `v{versionName}` and makes the tag. Merging a pull request that raises `versionName` is enough; the workflow can also be run by hand from the Actions tab. Pull requests only build.
+When `main` has a `versionName` in `app/build.gradle.kts` that has no release yet, GitHub Actions (`.github/workflows/release.yml`) publishes a signed APK `VNITAS-mobile-{versionName}.apk` as release `v{versionName}` and makes the tag. Merging a pull request that raises `versionName` is enough; the workflow can also be run by hand from the Actions tab. Pull requests only build.
 
 The keystore lives in the repository's Actions secret `RELEASE_KEYSTORE_BASE64` (the keystore in base64). `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS` and `RELEASE_KEY_PASSWORD` are optional and fall back to the values of the key shared by the owner's apps. It is the same key as earlier APKs, so an installed app updates in place.
 

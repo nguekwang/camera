@@ -48,11 +48,11 @@
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:label="@string/app_name"
-        android:theme="@style/Theme.Unitas">
+        android:theme="@style/Theme.VNITAS">
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:taskAffinity="dev.nguekwang.unitas"
+            android:taskAffinity="dev.nguekwang.vnitas"
             android:launchMode="singleTask"
             android:screenOrientation="portrait"
             android:windowSoftInputMode="adjustResize">
@@ -72,7 +72,7 @@
                 <action android:name="android.media.action.VIDEO_CAMERA" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
-            <!-- Voice search ("play ... on unitas-mobile"): opens horrea and plays the songs found. -->
+            <!-- Voice search ("play ... on VNITAS-mobile"): opens horrea and plays the songs found. -->
             <intent-filter>
                 <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -145,14 +145,14 @@
             android:name=".UpdateResult"
             android:exported="false" />
         <activity
-            android:name="dev.nguekwang.unitas.ui.video.VideoPlayerActivity"
+            android:name="dev.nguekwang.vnitas.ui.video.VideoPlayerActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"
             android:exported="false"
             android:supportsPictureInPicture="false"
-            android:theme="@style/Theme.Unitas.Player" />
+            android:theme="@style/Theme.VNITAS.Player" />
 
         <service
-            android:name="dev.nguekwang.unitas.playback.PlaybackService"
+            android:name="dev.nguekwang.vnitas.playback.PlaybackService"
             android:exported="true"
             android:foregroundServiceType="mediaPlayback">
             <intent-filter>
