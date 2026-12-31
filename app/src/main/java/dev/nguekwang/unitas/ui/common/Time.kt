@@ -10,9 +10,9 @@ import dev.nguekwang.unitas.core.Format
 
 /**
  * A length or a position on screen (players, editors): the text of [Format.duration] with
- * digits of one width, so a running time does not shift. The recording timer
- * (res/layout/rec_timer.xml) and the video player (res/layout/exo_player_control_view.xml)
- * are Views; they use the same text and the same digit width (tnum).
+ * digits of one width, so a running time does not shift. Every time on screen uses it: the
+ * recording timer (rec_timer.xml), the video player (AppPlayer), the music player and the
+ * movie editor. Lists and file details put [Format.duration] in their text lines.
  */
 @Composable
 fun TimeText(ms: Long, modifier: Modifier = Modifier, style: TextStyle = LocalTextStyle.current, color: Color = Color.Unspecified) {
