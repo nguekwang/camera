@@ -8,7 +8,7 @@ plugins {
 }
 
 android {
-    namespace = "dev.nguekwang.camera"
+    namespace = "dev.nguekwang.unitas"
     compileSdk {
         version = release(37) {
             minorApiLevel = 2
