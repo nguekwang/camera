@@ -12,6 +12,9 @@ val Ground = Color(0xFF333333)
 val DarkGray = Color(0xFF666666)
 val LightGray = Color(0xFFF3F3F3)
 
+/** The settings tab's dividers: a gray just a little lighter than the ground (owner, 12/31). */
+val Rule = Color(0xFF434343)
+
 private val Dark = darkColorScheme(
     primary = DarkGray,
     onPrimary = LightGray,
