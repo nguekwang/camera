@@ -1,7 +1,7 @@
 plugins {
     id("com.android.application")
-    // Promus (dev.nguekwang.media, under app/src/main/java/dev/nguekwang/media): Compose screens,
-    // kotlinx serialization for the B2 API, and Room through KSP.
+    // Compose screens (officina, horrea, Settings), kotlinx serialization for the B2 and GitHub
+    // APIs, and Room through KSP.
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.kotlin.plugin.serialization")
     id("com.google.devtools.ksp")
@@ -24,8 +24,8 @@ android {
         applicationId = "dev.nguekwang.camera"
         minSdk = 26
         targetSdk = 37
-        versionCode = 37
-        versionName = "0.34.0"
+        versionCode = 38
+        versionName = "0.35.0"
     }
 
     // Release builds are signed in GitHub Actions (.github/workflows/release.yml).
@@ -80,14 +80,14 @@ ksp {
 }
 
 dependencies {
-    // Compose, for Promus's screens and the camera's rows on its settings screen.
+    // Compose, for the officina, horrea and Settings tabs and the bottom tab bar.
     implementation(platform("androidx.compose:compose-bom:2026.12.00"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.activity:activity-compose:1.13.1")
-    // Promus: fingerprint or face lock every time the library comes to the front.
+    // Fingerprint or face lock over every tab (AppLock).
     implementation("androidx.biometric:biometric:1.4.0")
     implementation("androidx.core:core-ktx:1.20.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.11.1")

@@ -48,6 +48,7 @@ object Screenshots {
         override suspend fun doWork(): Result {
             EventStore(applicationContext).current?.let { sweepInto(applicationContext, it) }
             purge(applicationContext)
+            Snaps.purge(applicationContext)
             return Result.success()
         }
     }

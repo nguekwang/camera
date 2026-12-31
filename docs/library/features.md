@@ -1,0 +1,117 @@
+# Features
+
+What was built for each chapter of the specification, and where it lives. For checks on a real device, see [device-checklist.md](device-checklist.md) (none of them done as of this document).
+
+## 2. B2 integration
+
+| Feature | Implementation | Location |
+| --- | --- | --- |
+| File list, folder hierarchy, name, size, modified time and Content-Type of files in the bucket | B2 `b2_list_file_names`, one page at a time. Folders are built from the `/` in file names | `app/.../data/api/B2Direct.kt`, `app/.../data/SyncEngine.kt` |
+| Paging | Backend up to 10,000 per page, app sync 5,000 per page, 500 at a time into the DB. Screens load 60 at a time with Paging 3 | `SyncEngine.kt`, `LibraryRepository.kt` |
+| Tens to hundreds of thousands of files | The whole list is never held in memory. Checked with 100,000 files (test) | `SyncEngineTest` |
+| Room cache | Shows the previous list right away. Sync deletes only files no longer found, and keeps titles and other data for unchanged files | `data/db/` |
+| Manual and periodic refresh | Refresh button on Home and Sync now in Settings; periodic WorkManager job (1 to 24 hours) | `data/work/Workers.kt` |
+| Download and Range streaming | Directly from B2 with a time-limited token. Seeking fetches only the needed part with Range. Parts already read come from the on-device cache | `DownloadAuth.kt`, `AppContainer.kt`, `RangeCacheTest` |
+| Search | File name, title, artist, album, folder name | `FileQuery.kt` |
+
+## 2-3. Security
+
+- No server: the app talks to the B2 native API (v3) directly (`data/api/B2Direct.kt`)
+- Fingerprint or face lock every time the app comes to the front (`ui/lock/AppLock.kt`); the screen lock PIN or pattern only when no biometric is set up (Android 11+). The recent-apps preview is hidden (Android 13+)
+- The B2 key (keyID and applicationKey) is stored encrypted with AES-256-GCM under an Android Keystore key, excluded from backups and device transfer, never shown again after saving, and can be deleted from the phone in Settings. No key, token or URL is embedded in the APK
+- Only a key limited to one bucket is accepted; the master key, all-bucket keys and keys that can manage keys or buckets are refused. A key limited to a folder keeps the app inside that folder. Write actions need `writeFiles` and `deleteFiles`, otherwise the app is read only
+- Players, thumbnails and downloads use a time-limited (1 hour), folder-scoped download token, never the key
+- Tokens are never put in URLs; they are sent only in the Authorization header (so they do not end up in cache keys or logs)
+- Any traffic other than HTTPS is blocked by the OS setting (network_security_config), and every address B2 answers with must be https
+- Names such as `..` are rejected before any call. Uploads and renames that would overwrite are rejected with 409
+- Signed URLs from the S3-compatible API were considered, but they put the signature in the URL, where it ends up in cache keys and logs, so the B2 native download authorization token, which can be sent in a header, was chosen
+
+## 3. Home screen
+
+- Eight categories (videos, music, photos, folders)
+- Bottom tabs on the one screen, switching in place (`TopTabs.kt`, `MainActivity.kt`): fons (the camera screen), officina (the studio), horrea (storage) and Settings. horrea has a row of symbols at the top for videos, music, photos and files (`ui/horrea/HorreaScreen.kt`). Manual sync and the last sync time are at the top of Settings (`ui/home/HomeScreen.kt` HomePanel)
+- Thumbnail rows for recently played and recently added. Sync status and failures are shown
+- Dark theme only. There is no light theme and no setting to switch
+- The UI language is English only, whatever the device language
+- All dates and times are shown as YYYY/MM/DD HH:MM:SS (24-hour) (`date` in `core/Format.kt`)
+
+## 4. Video player (`ui/video/VideoPlayerActivity.kt`)
+
+List (thumbnail grid, sorting), full screen, play/pause, seek bar, 10 seconds back/forward, playback speed (player settings button; initial value in Settings), previous/next video (videos in the same folder), saving the playback position and resuming, keeps playing across rotation, full-screen button in landscape, subtitles (embedded in MKV and similar, and .srt/.vtt/.ass/.ssa/.ttml with the same name), display of network errors and unsupported codecs with retry.
+
+## 5. Music player
+
+| Feature | Location |
+| --- | --- |
+| Songs, albums, artists and playlists, switched with the symbol at the top right (no row of tabs); album art; title and artist (file name when missing) | `ui/music/MusicScreen.kt`; song information is read from B2 by `MetadataWorker` |
+| Play/pause, previous/next, seek, shuffle, repeat, play history, saving the playback position | `ui/music/Player.kt`, `PlaybackService.kt` |
+| Background, screen off, lock screen, notification shade | Media3 `MediaLibraryService` (foreground service, type mediaPlayback) and the default media notification (art, title, artist, play/pause, previous, next) |
+| Bluetooth earphone controls | No vendor-specific SDKs. Earphone buttons arrive through AVRCP at the MediaSession as standard Android media commands (play, pause, play/pause, previous, next), and Media3 turns them into Player actions |
+| Android Auto and similar | MediaLibraryService browse tree (recent, all songs), voice search (MEDIA_PLAY_FROM_SEARCH) |
+| Mini player | Above the bottom navigation. Play/pause, previous, next |
+
+### 5-4. Play only while connected to Bluetooth (`playback/AudioOutput.kt`, `playback/BluetoothGate.kt`)
+
+- When the output leaves Bluetooth, playback pauses. Pressing play again plays through whatever output is there (speaker, wired). There is no Bluetooth-only mode and no setting for this (owner, 2026-12-31)
+- The output is judged by where the sound actually goes. On Android 13 and later, `AudioManager.getAudioDevicesForAttributes` (the actual output for USAGE_MEDIA). Android 8 to 12 has no public API for the output, so the list of connected outputs, `isBluetoothA2dpOn` and forced speaker are combined, and when it cannot be told (for example Bluetooth and wired at the same time), it is not treated as Bluetooth
+- Types treated as Bluetooth: A2DP, SCO, LE Audio (headset, speaker, broadcast), hearing aids. Whether a device is paired is not checked
+- Output changes are watched with `AudioDeviceCallback`, `ACTION_AUDIO_BECOMING_NOISY` and a check every second during playback; when the output leaves Bluetooth, playback pauses at once and the position is saved
+- Reconnecting, regaining audio focus or restarting the app does not start playback (pausing lowers playWhenReady, so ExoPlayer does not resume either. At startup the previous queue is only restored, paused)
+
+### 5-5. Audio focus
+
+Uses ExoPlayer's focus handling (pauses for other apps' playback and incoming calls, lowers the volume for short interruptions, resumes after a temporary loss). When the app itself stopped playback, for example on Bluetooth disconnect, playWhenReady is down, so playback does not resume when focus returns.
+
+## 6. Photo viewer (`ui/photo/`)
+
+Grid (lazy loading), all or by folder, full view, pinch zoom (1x to 5x), dragging while zoomed, double tap, left/right swipe, slideshow (4 seconds), date taken (EXIF; only the first 256 KB is read with Range), file name, size and location. Once fetched, images are shown from the on-device disk cache and not fetched from B2 again.
+
+## 7. Search and file management (in the style of Google Files)
+
+- Search: words (several words are ANDed) + filters for type, format, modified time and size + sorting (name, newest, oldest, size)
+- Files tab: B2 usage with a breakdown by type, on-device download and cache sizes, cleanup (duplicate files, large files, downloaded files, cache), categories, folders
+- Duplicate files: files with the same SHA-1 recorded by B2 and the same size are grouped; "Keep the oldest one and select the rest" deletes them in bulk
+- Folder view: the B2 hierarchy as is. Long press for multiple selection
+- File actions: open, download (for offline playback, resumable, checks free space), delete from device, share (downloaded files), add to playlist, rename, move, details (SHA-1 and more), delete from B2 (with confirmation)
+- Upload: pick files on the device (several allowed) from the bottom right of the folder view. Sent in the background
+- New folder
+
+### 7-2. Files on the device (0.4.0, `ui/local/LocalScreen.kt`, `data/local/`)
+
+Opened from the row with the phone symbol in the folders section of the Files tab. Works with files on this device, not on B2.
+
+- The first time only, the button with the key symbol opens Android's "All files access" setting to turn it on (Android 11 and later). On Android 8 to 10, the storage permission is asked in place. The list reloads automatically when you come back from the setting
+- Internal storage and the memory card (when inserted), each with used/total space. When there is only one, it opens directly
+- Inside a folder: folders first; name, size, date and time (Format.date); folders show how many items they hold. Images have thumbnails, other files a type symbol
+- Sorting (name, newest, oldest, largest, smallest), toggle for hidden files (names starting with .)
+- Tap: a folder opens; a file opens in an app you choose. The back button or the arrow at the top left goes up a folder
+- Long press to select (tap more to add). The thin row at the top: clear selection, select all, rename (one item), copy, move, share, upload to B2, delete (with confirmation, showing up to 5 names)
+- Copy and move: select, open the destination folder, then paste from the bottom bar. If the name already exists, the file is not overwritten but named "name (1).ext". Moves within the same storage are an instant rename; between the device and the memory card, the file is copied and then the original deleted. Progress is the thin line at the top. A folder cannot be put inside itself
+- New folder
+- Upload to B2: choose the destination folder on B2, and the selected files (folders with their contents, under the folder name) are sent in the background
+- Changed files are reported to Android's media index (MediaStore), so the gallery and other music apps see the change
+- Nothing is shown on success; only a failure shows its reason
+
+## 8. Cache and network
+
+List (Room), thumbnails and photos (Coil disk cache; video thumbnails are saved as small JPEGs), music and video (Media3 SimpleCache, keyed by file ID and name). The limits are fixed: 10 GB for playback and 1 GB for images, and anything over them is removed oldest first. There is a button to clear the cache.
+
+## 9. Settings
+
+No headings: groups are split by a short line (#434343, round ends). From the top: manual sync with the time of the last sync, and the reason of a failed sync in two lines (what went wrong, what to do); B2 keyID, applicationKey and bucket, save and test (shows bucket, permission and download host); two buttons that copy a command for the PC's terminal, `rclone config show b2` (prints the keyID as `account` and the applicationKey as `key`) and `gh auth token` (prints the GitHub token): they copy the command text only, never a key (`ui/settings/CredentialCommands.kt`); clearing the cache (the limits are fixed at 10 GB and 1 GB); the camera's folders; app version.
+
+The list is always synced automatically every hour, and always from the whole bucket. Shuffle and repeat are changed in the music player, the video speed in the video player (it is kept for the next video). The applicationKey is shown as `********` after saving. There are no favorites (owner, 2026-12-31).
+
+## 10. Permissions
+
+INTERNET, ACCESS_NETWORK_STATE, FOREGROUND_SERVICE, FOREGROUND_SERVICE_MEDIA_PLAYBACK, FOREGROUND_SERVICE_DATA_SYNC (download and upload), POST_NOTIFICATIONS (asked at launch on Android 13 and later), WAKE_LOCK. Location and Bluetooth permissions are not requested (see [limitations.md](limitations.md) for why).
+
+From 0.4.0, MANAGE_EXTERNAL_STORAGE ("All files access" on Android 11 and later) and READ/WRITE_EXTERNAL_STORAGE for Android 8 to 10 (maxSdkVersion 29) were added, only for the device files screen. None of them is asked until you open that screen and press the key button. Using only the B2 screens needs no permission.
+
+## 12. Error handling
+
+Failure to connect to B2, authentication failure, missing permission, deleted file, fetch failure, streaming failure, unsupported codec or format, network drop, Bluetooth disconnect, output change and low device storage are each shown as an English message (`core/UserError.kt`). Playback errors have a retry button.
+
+## 13. Colors (0.5.0, `ui/theme/Theme.kt`)
+
+Only the same three colors as the camera: ground #333333 (pure black #000000 is not used), dark gray #666666, light gray #F3F3F3. Light gray is used only for text and symbols; fills such as buttons, the selected row and bars are only #333333 and #666666. Errors are not red either; they are shown with symbols. The storage bar is divided per type with #666666 separators, in the same order as the list below it.

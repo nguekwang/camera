@@ -52,6 +52,17 @@ import androidx.camera.video.VideoRecordEvent
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.Lifecycle
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.ui.platform.ComposeView
+import androidx.media3.common.util.UnstableApi
+import dev.nguekwang.camera.ui.AppRoot
+import dev.nguekwang.camera.ui.PlayerConnection
+import dev.nguekwang.camera.ui.lock.LockScreen
+import dev.nguekwang.camera.ui.theme.FonsTheme
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -61,6 +72,13 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.Executors
 
+/**
+ * The app's one screen. The bottom tabs switch in place: fons is the camera (the views of
+ * activity_main), officina, horrea and Settings are the Compose screens ([AppRoot]). The
+ * fingerprint lock ([AppLock]) covers every tab, except the camera opened from the phone's
+ * lock screen, which Android already guards.
+ */
+@UnstableApi
 class MainActivity : AppCompatActivity() {
     override fun attachBaseContext(base: Context) = super.attachBaseContext(Fixed.wrap(base))
 
@@ -79,7 +97,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var lensButton: ImageButton
     private lateinit var snapsButton: View
     private lateinit var snapsCount: TextView
-    private lateinit var screenshotsButton: View
     private lateinit var saveToggle: SaveToggle
     private lateinit var zoomLabel: TextView
     private lateinit var previewFrame: View
@@ -97,10 +114,25 @@ class MainActivity : AppCompatActivity() {
     private lateinit var analysisExecutor: ExecutorService
     private lateinit var shutterFlash: ShutterFlash
 
-    private val uploader: Uploader = NotConfigured
+    private lateinit var cameraScreen: View
+    private lateinit var library: ComposeView
+    private lateinit var lockView: ComposeView
+    private lateinit var player: PlayerConnection
+    private val container get() = (application as App).container
+
+    /** The tab on screen. */
+    private val tab = MutableStateFlow(TopTab.FONS)
+    private var libraryShown = false
+    /** Set when the notification or lock screen asked to open the player. */
+    private val openPlayerRequest = MutableStateFlow(false)
+    /** Voice search ("play ... on fons"): songs matching this text are played. */
+    private val playFromSearch = MutableStateFlow<String?>(null)
+    /** The tab for the Compose screens to show (TopTab name), taken once. */
+    private val openTab = MutableStateFlow<String?>(null)
+    private val secureFlow = MutableStateFlow(false)
     private var mode = Mode.PHOTO
 
-    /** Snap (kept in the app until it closes) instead of saving to the folder or the event. */
+    /** Snap (kept in the app for 7 days) instead of saving to the folder or the event. */
     private var snapping = false
 
     /** The shape of photos and snaps. Video keeps the camera's own shape. */
@@ -131,8 +163,11 @@ class MainActivity : AppCompatActivity() {
     private var capturing = false
 
     /** Opened from the lock screen: anything that leaves the camera asks to unlock first. */
-    private var secure = false
+    private var secure
+        get() = secureFlow.value
+        set(value) { secureFlow.value = value }
     private var afterFolderPick: (() -> Unit)? = null
+    private var afterShotsPick: (() -> Unit)? = null
     private var dialogOpen = false
     private var lastCode: String? = null
     private var lastCodeAt = 0L
@@ -140,8 +175,12 @@ class MainActivity : AppCompatActivity() {
     private val askCamera = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
-        if (granted) startCamera() else toast(getString(R.string.camera_denied))
+        if (granted) {
+            if (tab.value == TopTab.FONS) startCamera()
+        } else toast(getString(R.string.camera_denied))
     }
+
+    private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
     private val askAudio = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -159,25 +198,49 @@ class MainActivity : AppCompatActivity() {
         if (tree != null) {
             root.set(tree)
             showLabels()
-            next?.invoke()
+            // There is no screenshot folder button: the folder is asked right after the save folder.
+            if (screenshotFolder.uri == null) askScreenshotFolder(next) else next?.invoke()
         }
     }
 
     private val pickScreenshots = registerForActivityResult(
         ActivityResultContracts.OpenDocumentTree()
     ) { tree: Uri? ->
-        if (tree == null) return@registerForActivityResult
-        screenshotFolder.set(tree)
-        showLabels()
-        lifecycleScope.launch {
-            withContext(Dispatchers.IO) { Screenshots.purge(this@MainActivity) }
+        val next = afterShotsPick
+        afterShotsPick = null
+        if (tree != null) {
+            screenshotFolder.set(tree)
+            showLabels()
+            lifecycleScope.launch {
+                withContext(Dispatchers.IO) { Screenshots.purge(this@MainActivity) }
+            }
         }
+        next?.invoke()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        player = PlayerConnection(this)
         applyLaunchIntent(intent)
         setContentView(R.layout.activity_main)
+        cameraScreen = findViewById(R.id.camera_screen)
+        library = findViewById(R.id.library)
+        lockView = findViewById(R.id.lock)
+        setUpLock()
+        // Back on officina, horrea or Settings (with nothing open there) returns to fons.
+        // Added before the Compose screens, so their own back handling comes first.
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(false) {
+            override fun handleOnBackPressed() = showTab(TopTab.FONS)
+        }.also { back -> lifecycleScope.launch { tab.collect { back.isEnabled = it != TopTab.FONS } } })
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            // The playback notification (and its controls) needs this on Android 13+.
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        // The recent-apps preview would show the screen while the app is locked.
+        if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false)
         root = SaveFolder(this, SaveFolder.ROOT)
         screenshotFolder = SaveFolder(this, SaveFolder.SCREENSHOTS)
         events = EventStore(this)
@@ -206,10 +269,10 @@ class MainActivity : AppCompatActivity() {
         recTimer = findViewById(R.id.rec_timer)
         audioDiscard.setOnClickListener { confirmDiscard() }
         findViewById<androidx.compose.ui.platform.ComposeView>(R.id.top_tabs).setContent {
-            dev.nguekwang.media.ui.theme.B2MediaTheme {
+            FonsTheme {
                 TopTabsBar(
                     selected = TopTab.FONS,
-                    onSelect = { unlocked { TopTab.open(this, it) } },
+                    onSelect = { unlocked { showTab(it) } },
                     windowInsets = androidx.compose.foundation.layout.WindowInsets(0),
                 )
             }
@@ -219,11 +282,7 @@ class MainActivity : AppCompatActivity() {
             if (events.current == null) startEvent(null) else completeEvent()
         }
         // The save folder is chosen when the first event starts, and changed on the settings
-        // screen (Promus > settings, the camera's rows).
-        screenshotsButton = findViewById(R.id.screenshots_button)
-        screenshotsButton.setOnClickListener {
-            unlocked { askScreenshotFolder() }
-        }
+        // tab (the camera's rows).
         snapsButton.setOnClickListener {
             unlocked { startActivity(Intent(this, SnapViewerActivity::class.java)) }
         }
@@ -266,23 +325,35 @@ class MainActivity : AppCompatActivity() {
 
         showLabels()
         showMode()
-        if (granted(Manifest.permission.CAMERA)) startCamera()
-        else askCamera.launch(Manifest.permission.CAMERA)
+        handleLibraryIntent(intent)
+        if (tab.value == TopTab.FONS) {
+            if (granted(Manifest.permission.CAMERA)) startCamera()
+            else askCamera.launch(Manifest.permission.CAMERA)
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         applyLaunchIntent(intent)
+        handleLibraryIntent(intent)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        player.connect()
     }
 
     override fun onResume() {
         super.onResume()
+        container.lock.returned()
+        if (lockView.visibility == View.VISIBLE) container.lock.prompt(this)
         showLabels()
         val event = events.current ?: return
         lifecycleScope.launch(Dispatchers.IO) { Screenshots.sweepInto(this@MainActivity, event) }
     }
 
     override fun onStop() {
+        player.release()
         super.onStop()
         // The microphone cannot be used from the background: save what was recorded so far.
         if (audio != null) stopAudio()
@@ -291,10 +362,6 @@ class MainActivity : AppCompatActivity() {
     override fun onDestroy() {
         super.onDestroy()
         analysisExecutor.shutdown()
-        if (isFinishing) {
-            Snaps.clear(this)
-            SnapCleaner.stop(this)
-        }
     }
 
     private fun applyLaunchIntent(intent: Intent?) {
@@ -304,6 +371,68 @@ class MainActivity : AppCompatActivity() {
         } else if (secure) {
             @Suppress("DEPRECATION")
             window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED)
+        }
+    }
+
+    // Tabs and lock
+
+    /** The player or a voice search opens horrea. */
+    private fun handleLibraryIntent(intent: Intent?) {
+        val search = intent?.action == android.provider.MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH
+        val openPlayer = intent?.getBooleanExtra(EXTRA_OPEN_PLAYER, false) == true
+        if (!search && !openPlayer) return
+        if (search) playFromSearch.value = intent?.getStringExtra(android.app.SearchManager.QUERY).orEmpty()
+        if (openPlayer) openPlayerRequest.value = true
+        unlocked { showTab(TopTab.HORREA) }
+    }
+
+    /** Switches tabs in place. Leaving fons stops a running recording and lets go of the camera. */
+    private fun showTab(next: TopTab) {
+        if (next == tab.value) return
+        if (tab.value == TopTab.FONS) {
+            recording?.stop()
+            if (audio != null) stopAudio()
+            ProcessCameraProvider.getInstance(this).addListener({
+                if (tab.value != TopTab.FONS) ProcessCameraProvider.getInstance(this).get().unbindAll()
+            }, ContextCompat.getMainExecutor(this))
+            camera = null
+        }
+        tab.value = next
+        if (next == TopTab.FONS) {
+            library.visibility = View.GONE
+            cameraScreen.visibility = View.VISIBLE
+            showLabels()
+            if (granted(Manifest.permission.CAMERA)) startCamera()
+            return
+        }
+        if (!libraryShown) {
+            libraryShown = true
+            library.setContent {
+                AppRoot(
+                    container = container, player = player, openPlayer = openPlayerRequest,
+                    playFromSearch = playFromSearch, openTab = openTab,
+                    onFons = { showTab(TopTab.FONS) },
+                )
+            }
+        }
+        openTab.value = next.name
+        cameraScreen.visibility = View.GONE
+        library.visibility = View.VISIBLE
+    }
+
+    /**
+     * The lock covers every tab. The one exception is the camera opened from the phone's lock
+     * screen: Android's own lock guards it, and leaving it asks for the phone's unlock first.
+     */
+    private fun setUpLock() {
+        lockView.setContent { FonsTheme { LockScreen(this, container.lock) } }
+        lifecycleScope.launch {
+            combine(container.lock.locked, tab, secureFlow) { locked, t, sec ->
+                locked && !(sec && t == TopTab.FONS)
+            }.collect { cover ->
+                lockView.visibility = if (cover) View.VISIBLE else View.GONE
+                if (cover && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) container.lock.prompt(this@MainActivity)
+            }
         }
     }
 
@@ -375,7 +504,7 @@ class MainActivity : AppCompatActivity() {
                 withContext(Dispatchers.IO) { Screenshots.sweepInto(this@MainActivity, event) }
                 events.current = null
                 showLabels()
-                val problem = withContext(Dispatchers.IO) { uploader.upload(this@MainActivity, event) }
+                val problem = withContext(Dispatchers.IO) { EventUpload.send(this@MainActivity, event) }
                 if (problem != null) toast(getString(R.string.upload_skipped, problem))
             } finally {
                 eventButton.isEnabled = true
@@ -403,6 +532,7 @@ class MainActivity : AppCompatActivity() {
         val future = ProcessCameraProvider.getInstance(this)
         future.addListener({
             val provider = future.get()
+            if (tab.value != TopTab.FONS) return@addListener
             val previewUseCase = Preview.Builder().build().also {
                 it.surfaceProvider = preview.surfaceProvider
             }
@@ -561,7 +691,6 @@ class MainActivity : AppCompatActivity() {
         val file = File(Snaps.dir(this), FileNaming.snapName())
         capturing = true
         shutterFlash.fire()
-        SnapCleaner.start(this)
         capture.takePicture(
             ImageCapture.OutputFileOptions.Builder(file).build(),
             ContextCompat.getMainExecutor(this),
@@ -590,39 +719,22 @@ class MainActivity : AppCompatActivity() {
         val capture = imageCapture ?: return
         if (capturing) return
         val base = FileNaming.documentName()
-        val event: Event?
-        val picture: Uri
-        val output: ImageCapture.OutputFileOptions
-        val stream: java.io.OutputStream?
-        if (snapping) {
-            event = null
-            val file = File(Snaps.dir(this), "$base.jpg")
-            picture = Uri.fromFile(file)
-            output = ImageCapture.OutputFileOptions.Builder(file).build()
-            stream = null
-            SnapCleaner.start(this)
-        } else {
-            event = events.current ?: return startEvent(::shootDocument)
-            picture = newDocument(event, "$base.jpg", FileNaming.PHOTO_MIME) ?: return
-            stream = contentResolver.openOutputStream(picture) ?: run {
-                Docs.delete(this, picture)
-                return toast(getString(R.string.save_failed, base))
-            }
-            output = ImageCapture.OutputFileOptions.Builder(stream).build()
-        }
+        // Nothing is kept (owner, 2026-12-31): the picture is only read, then deleted, and the
+        // text is only shown, with the copy button. No event and no snap are needed.
+        val file = File(cacheDir, "$base.jpg")
+        val picture = Uri.fromFile(file)
         capturing = true
         shutterFlash.fire()
-        capture.takePicture(output, ContextCompat.getMainExecutor(this),
+        capture.takePicture(ImageCapture.OutputFileOptions.Builder(file).build(), ContextCompat.getMainExecutor(this),
             object : ImageCapture.OnImageSavedCallback {
                 override fun onImageSaved(result: ImageCapture.OutputFileResults) {
-                    stream?.close()
-                    if (event == null) showSnapCount()
                     DocumentReader.read(this@MainActivity, picture) { text ->
                         // QR codes and barcodes on the page are read from the same picture, off the main thread.
                         lifecycleScope.launch {
                             val codes = withContext(Dispatchers.Default) {
                                 PageCodes.codes(this@MainActivity, picture)
                             }
+                            file.delete()
                             capturing = false
                             val links = PageCodes.links(text.orEmpty())
                                 .filter { link -> codes.none { it.text == link } }
@@ -631,35 +743,18 @@ class MainActivity : AppCompatActivity() {
                             when {
                                 text == null && codes.isEmpty() -> toast(getString(R.string.save_failed, base))
                                 text.isNullOrEmpty() && items.isEmpty() -> toast(getString(R.string.no_text))
-                                else -> {
-                                    val body = text.orEmpty()
-                                    if (event != null) saveText(event, "$base.txt", DocumentReader.withCodes(body, codes))
-                                    showReadText(body, items)
-                                }
+                                else -> showReadText(text.orEmpty(), items)
                             }
                         }
                     }
                 }
 
                 override fun onError(e: ImageCaptureException) {
-                    stream?.close()
-                    if (event != null) Docs.delete(this@MainActivity, picture)
-                    else picture.path?.let { File(it).delete() }
+                    file.delete()
                     capturing = false
                     toast(getString(R.string.save_failed, e.message ?: base))
                 }
             })
-    }
-
-    private fun saveText(event: Event, name: String, text: String) {
-        val doc = newDocument(event, name, FileNaming.TEXT_MIME) ?: return
-        val ok = runCatching {
-            contentResolver.openOutputStream(doc)!!.use { it.write(text.toByteArray(Charsets.UTF_8)) }
-        }.isSuccess
-        if (!ok) {
-            Docs.delete(this, doc)
-            toast(getString(R.string.save_failed, name))
-        }
     }
 
     /**
@@ -791,7 +886,6 @@ class MainActivity : AppCompatActivity() {
     @SuppressLint("MissingPermission")
     private fun recordSnapVideo(capture: VideoCapture<Recorder>) {
         val file = File(Snaps.dir(this), FileNaming.snapVideoName())
-        SnapCleaner.start(this)
         var pending = capture.output.prepareRecording(this, FileOutputOptions.Builder(file).build())
         if (granted(Manifest.permission.RECORD_AUDIO)) pending = pending.withAudioEnabled()
         recording = pending.start(ContextCompat.getMainExecutor(this)) { event ->
@@ -824,7 +918,6 @@ class MainActivity : AppCompatActivity() {
                 file.delete()
                 return toast(getString(R.string.save_failed, e.message ?: file.name))
             }
-            SnapCleaner.start(this)
             audioFile = file
             audioDoc = null
             audioName = file.name
@@ -960,14 +1053,19 @@ class MainActivity : AppCompatActivity() {
         pickRoot.launch(root.uri?.let(SaveFolder::rootDocument))
     }
 
-    private fun askScreenshotFolder() {
+    /** Asks for the screenshot folder, then runs [then] (also when it is not chosen: the save folder is used). */
+    private fun askScreenshotFolder(then: (() -> Unit)?) {
+        var picking = false
         AlertDialog.Builder(this)
             .setIcon(R.drawable.ic_screenshots)
             .setTitle(R.string.screenshots)
             .setPositiveButton(R.string.pick) { _, _ ->
+                picking = true
+                afterShotsPick = then
                 pickScreenshots.launch(screenshotFolder.uri?.let(SaveFolder::rootDocument))
             }
             .setNegativeButton(R.string.cancel, null)
+            .setOnDismissListener { if (!picking) then?.invoke() }
             .showQuietly()
     }
 
@@ -990,8 +1088,6 @@ class MainActivity : AppCompatActivity() {
         eventLabel.visibility = if (event != null) View.VISIBLE else View.INVISIBLE
         eventButton.setImageResource(if (event == null) R.drawable.ic_event_start else R.drawable.ic_event_done)
         eventButton.contentDescription = getString(if (event == null) R.string.start_event else R.string.complete_event)
-        // Shown only until the screenshot folder is chosen.
-        screenshotsButton.visible(screenshotFolder.uri == null)
         showSnapCount()
     }
 
@@ -1061,9 +1157,12 @@ class MainActivity : AppCompatActivity() {
 
     private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
 
-    private companion object {
+    companion object {
+        /** Extra on the intent that opens the player (the playback notification). */
+        const val EXTRA_OPEN_PLAYER = "open_player"
+
         /** The order of the icons in the mode strip, left to right. */
-        val MODES = listOf(
+        private val MODES = listOf(
             ModeIcon(Mode.PHOTO, R.drawable.ic_mode_photo, R.string.mode_photo),
             ModeIcon(Mode.VIDEO, R.drawable.ic_mode_video, R.string.mode_video),
             ModeIcon(Mode.AUDIO, R.drawable.ic_mode_audio, R.string.mode_audio),

@@ -25,7 +25,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 /**
  * Updates the app from the GitHub Releases of [REPO].
  *
- * When the app comes to the front (at most once an hour) it reads the latest release.
+ * Every time the app comes to the front it reads the latest release (owner, 2026-12-31).
  * Drafts and pre-releases are skipped. If the release is newer than the installed version,
  * its APK is downloaded to the cache. The APK is installed
  * when the app goes to the background, so an update never cuts a recording short.
@@ -41,7 +41,6 @@ import java.util.concurrent.atomic.AtomicBoolean
  */
 object SelfUpdate : DefaultLifecycleObserver {
     private const val REPO = "nguekwang/fons"
-    private const val CHECK_EVERY_MS = 60 * 60 * 1000L
     private const val PREFS = "self_update"
     private const val KEY_CHECKED_AT = "checked_at"
     private const val KEY_ASK_USER = "ask_user"
@@ -67,7 +66,6 @@ object SelfUpdate : DefaultLifecycleObserver {
             return
         }
         val now = System.currentTimeMillis()
-        if (now - prefs.getLong(KEY_CHECKED_AT, 0L) < CHECK_EVERY_MS) return
         if (!busy.compareAndSet(false, true)) return
         scope.launch {
             try {
