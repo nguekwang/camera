@@ -19,7 +19,7 @@ import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.ListenableFuture
 import dev.nguekwang.media.App
 import dev.nguekwang.media.MainActivity
-import dev.nguekwang.media.R
+import dev.nguekwang.camera.R
 import dev.nguekwang.media.core.ErrorText
 import dev.nguekwang.media.core.MediaKind
 import dev.nguekwang.media.data.db.FileQuery

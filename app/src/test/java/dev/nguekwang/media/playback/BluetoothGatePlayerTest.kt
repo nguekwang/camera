@@ -32,7 +32,8 @@ private class FakePlayer : SimpleBasePlayer(Looper.getMainLooper()) {
 /** Every play request that reaches the session player goes through the gate. */
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
+// The plain Application, as when Promus was its own module: these tests need none of CameraApp.
+@Config(sdk = [35], application = android.app.Application::class)
 class BluetoothGatePlayerTest {
     private var route = OutputRoute.SPEAKER
     private var required = true

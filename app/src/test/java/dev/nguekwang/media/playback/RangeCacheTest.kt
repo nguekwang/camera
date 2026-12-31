@@ -33,7 +33,8 @@ import java.nio.file.Files
  */
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
+// The plain Application, as when Promus was its own module: these tests need none of CameraApp.
+@Config(sdk = [35], application = android.app.Application::class)
 class RangeCacheTest {
     private val body = ByteArray(200_000) { (it % 251).toByte() }
     private lateinit var server: MockWebServer
