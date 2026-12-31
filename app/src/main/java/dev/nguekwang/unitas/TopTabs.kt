@@ -17,13 +17,13 @@ import androidx.compose.ui.graphics.vector.ImageVector
  * The app's four bottom tabs. They switch in place on the one screen ([MainActivity]).
  * fons: what is taken in from outside (camera, recorder, screen recording), the camera screen.
  * officina: what is made from scratch (the studio). horrea: the storage (the B2 library).
- * Settings: every setting, the camera's folders included.
+ * temperatio: every setting, the camera's folders included.
  */
 enum class TopTab(val icon: ImageVector, val label: String, val route: String?) {
     FONS(Icons.Filled.MoveToInbox, "fons", null),
     OFFICINA(Icons.Filled.Brush, "officina", "studio"),
     HORREA(Icons.Filled.Warehouse, "horrea", "horrea"),
-    SETTINGS(Icons.Filled.Settings, "Settings", "settings"),
+    TEMPERATIO(Icons.Filled.Settings, "temperatio", "temperatio"),
 }
 
 @Composable

@@ -72,7 +72,7 @@ import java.util.concurrent.Executors
 
 /**
  * The app's one screen. The bottom tabs switch in place: fons is the camera (the views of
- * activity_main), officina, horrea and Settings are the Compose screens ([AppRoot]). There is
+ * activity_main), officina, horrea and temperatio are the Compose screens ([AppRoot]). There is
  * no app lock (the owner dropped the fingerprint, 2026-12-31); the camera opened from the
  * phone's lock screen asks for the phone's unlock before leaving fons.
  */
@@ -220,7 +220,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
         cameraScreen = findViewById(R.id.camera_screen)
         library = findViewById(R.id.library)
-        // Back on officina, horrea or Settings (with nothing open there) returns to fons.
+        // Back on officina, horrea or temperatio (with nothing open there) returns to fons.
         // Added before the Compose screens, so their own back handling comes first.
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(false) {
             override fun handleOnBackPressed() = showTab(TopTab.FONS)

@@ -40,7 +40,7 @@ class SmokeTest {
         )
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         val show = MainActivity::class.java.getDeclaredMethod("showTab", TopTab::class.java).apply { isAccessible = true }
-        for (tab in listOf(TopTab.SETTINGS, TopTab.HORREA, TopTab.OFFICINA, TopTab.FONS, TopTab.SETTINGS)) {
+        for (tab in listOf(TopTab.TEMPERATIO, TopTab.HORREA, TopTab.OFFICINA, TopTab.FONS, TopTab.TEMPERATIO)) {
             show.invoke(controller.get(), tab)
             shadowOf(Looper.getMainLooper()).idle()
             controller.get().window.decorView.let { it.measure(android.view.View.MeasureSpec.makeMeasureSpec(1080, android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec(2400, android.view.View.MeasureSpec.EXACTLY)); it.layout(0, 0, 1080, 2400) }

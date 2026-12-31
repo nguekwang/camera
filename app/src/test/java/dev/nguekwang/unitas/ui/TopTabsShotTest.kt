@@ -60,5 +60,5 @@ class TopTabsShotTest {
     @Test fun photos() = shoot("horrea-photos", "horrea", 2)
     @Test fun files() = shoot("horrea-files", "horrea", 3)
     @Test fun officina() = shoot("tab-officina", "studio")
-    @Test fun settings() = shoot("tab-settings", "settings")
+    @Test fun settings() = shoot("tab-temperatio", "temperatio")
 }

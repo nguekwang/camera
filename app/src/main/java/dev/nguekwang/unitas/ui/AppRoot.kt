@@ -107,7 +107,7 @@ fun AppRoot(
                     TopTabsBar(
                         selected = when {
                             r.startsWith("studio") -> TopTab.OFFICINA
-                            r == "settings" -> TopTab.SETTINGS
+                            r == "temperatio" -> TopTab.TEMPERATIO
                             else -> TopTab.HORREA
                         },
                         onSelect = { t ->
@@ -126,7 +126,7 @@ fun AppRoot(
                 composable("studio/video/{id}") { e -> dev.nguekwang.unitas.studio.MovieEditorScreen(actions, e.arguments?.getString("id") ?: "") }
                 composable("studio/doc/{name}") { e -> dev.nguekwang.unitas.studio.DocEditorScreen(actions, e.arguments?.getString("name") ?: "") }
                 composable("search") { SearchScreen(actions) }
-                composable("settings") { SettingsScreen(actions) }
+                composable("temperatio") { SettingsScreen(actions) }
                 composable("nowplaying") { NowPlayingScreen(actions) }
                 composable("cleanup/{mode}") { e -> CleanupScreen(actions, e.arguments?.getString("mode") ?: "dup") }
                 composable("downloads") { DownloadsScreen(actions) }

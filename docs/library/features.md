@@ -29,7 +29,7 @@ What was built for each chapter of the specification, and where it lives. For ch
 ## 3. Home screen
 
 - Eight categories (videos, music, photos, folders)
-- Bottom tabs on the one screen, switching in place (`TopTabs.kt`, `MainActivity.kt`): fons (the camera screen), officina (the studio), horrea (storage) and Settings. horrea has a row of symbols at the top for videos, music, photos and files (`ui/horrea/HorreaScreen.kt`). Manual sync and the last sync time are at the top of Settings (`ui/home/HomeScreen.kt` HomePanel)
+- Bottom tabs on the one screen, switching in place (`TopTabs.kt`, `MainActivity.kt`): fons (the camera screen), officina (the studio), horrea (storage) and temperatio (the settings). horrea has a row of symbols at the top for videos, music, photos and files (`ui/horrea/HorreaScreen.kt`). Manual sync and the last sync time are at the top of Settings (`ui/home/HomeScreen.kt` HomePanel)
 - Thumbnail rows for recently played and recently added. Sync status and failures are shown
 - Dark theme only. There is no light theme and no setting to switch
 - The UI language is English only, whatever the device language
