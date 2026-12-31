@@ -47,14 +47,12 @@
         android:layoutDirection="ltr"
         android:importantForAccessibility="noHideDescendants">
 
-      <TextView android:id="@id/exo_position"
-          style="@style/ExoStyledControls.TimeText.Position"/>
-
-      <TextView
-          style="@style/ExoStyledControls.TimeText.Separator"/>
-
-      <TextView android:id="@id/exo_duration"
-          style="@style/ExoStyledControls.TimeText.Duration"/>
+      <!-- Position and length: the app's one time part (ui/common/TimeText), set by
+           AppPlayer.view. Media3's own time texts are left out. -->
+      <androidx.compose.ui.platform.ComposeView android:id="@+id/player_time"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:layout_gravity="center_vertical"/>
 
     </LinearLayout>
 

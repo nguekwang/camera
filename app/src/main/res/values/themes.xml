@@ -67,15 +67,18 @@
         <item name="android:fontFamily">@font/noto_sans</item>
         <item name="fontFamily">@font/noto_sans</item>
         <item name="android:windowBackground">@drawable/dialog_background</item>
-        <item name="android:colorBackground">@color/gray_dark</item>
-        <item name="colorBackgroundFloating">@color/gray_dark</item>
+        <!-- No see-through shade behind the dialog (owner, 2026-12-31: nothing see-through);
+             the dialog is the ground with a #666666 outline (dialog_background), like the app's other dialogs. -->
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:colorBackground">@color/ground</item>
+        <item name="colorBackgroundFloating">@color/ground</item>
         <item name="android:textColorPrimary">@color/gray_light</item>
         <item name="android:textColorSecondary">@color/gray_light</item>
         <item name="android:textColorHint">@color/gray_light</item>
         <item name="android:textColorAlertDialogListItem">@color/gray_light</item>
         <item name="colorAccent">@color/gray_light</item>
-        <item name="colorControlNormal">@color/ground</item>
-        <item name="colorControlActivated">@color/ground</item>
+        <item name="colorControlNormal">@color/gray_dark</item>
+        <item name="colorControlActivated">@color/gray_light</item>
         <item name="colorControlHighlight">@android:color/transparent</item>
         <item name="android:colorControlHighlight">@android:color/transparent</item>
     </style>

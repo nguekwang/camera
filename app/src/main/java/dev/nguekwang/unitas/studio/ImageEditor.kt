@@ -1,5 +1,6 @@
 package dev.nguekwang.unitas.studio
 
+import dev.nguekwang.unitas.ui.common.AppAlertDialog
 import dev.nguekwang.unitas.ui.common.EditorBar
 import dev.nguekwang.unitas.ui.common.ToggleSymbol
 import dev.nguekwang.unitas.ui.common.ShownIconButton
@@ -72,7 +73,6 @@ import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Opacity
 import androidx.compose.material.icons.filled.LineWeight
 import androidx.compose.material.icons.filled.HorizontalRule
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -605,7 +605,7 @@ private fun ImageEditor(a: Actions, s: ImageEditorState, project: Project, store
 
     textAt?.let { at ->
         var text by remember(at) { mutableStateOf("") }
-        AlertDialog(
+        AppAlertDialog(
             onDismissRequest = { textAt = null },
             title = { DialogTitle(Icons.Filled.Title) },
             text = { OutlinedTextField(text, { text = it }) },
@@ -726,7 +726,7 @@ fun ColorDialog(initial: Int, onDismiss: () -> Unit, onPick: (Int) -> Unit) {
         0xFF333333, 0xFF666666, 0xFFCCCCCC, 0xFFF3F3F3, 0xFFE53935, 0xFFFB8C00, 0xFFFDD835, 0xFF43A047,
         0xFF00ACC1, 0xFF1E88E5, 0xFF3949AB, 0xFF8E24AA, 0xFFD81B60, 0xFF6D4C41, 0xFFFFCCBC, 0xFFB2DFDB,
     ).map { it.toInt() }
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Box(Modifier.size(40.dp).clip(CircleShape).background(Color(current)).border(1.dp, DarkGray, CircleShape))
