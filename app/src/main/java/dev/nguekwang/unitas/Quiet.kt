@@ -1,7 +1,11 @@
 package dev.nguekwang.unitas
 
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 
 /**
@@ -16,6 +20,38 @@ fun View.quiet() {
     if (this is ViewGroup) for (i in 0 until childCount) getChildAt(i).quiet()
 }
 
-/** Shows the dialog with its buttons made [quiet]. */
+/** Shows the dialog with its buttons made [quiet] and its contents [centered]. */
 fun AlertDialog.Builder.showQuietly(): AlertDialog =
-    show().also { it.window?.decorView?.quiet() }
+    show().also { it.window?.decorView?.quiet(); it.centered() }
+
+/**
+ * Everything centered, across and down (AGENTS.md). The platform dialog puts the symbol and title
+ * at the top left and the buttons at the bottom right; here the symbol and title, the message, a
+ * text field and the buttons are all centered, except a message that is a sentence, which starts
+ * at the left. A blank title (" ") is hidden, so the symbol
+ * alone sits in the middle.
+ */
+fun AlertDialog.centered() {
+    findViewById<LinearLayout>(androidx.appcompat.R.id.title_template)?.gravity = Gravity.CENTER
+    findViewById<TextView>(androidx.appcompat.R.id.alertTitle)?.let { t ->
+        t.layoutParams = t.layoutParams.apply { width = ViewGroup.LayoutParams.WRAP_CONTENT }
+        t.gravity = Gravity.CENTER
+        if (t.text.isNullOrBlank()) t.visibility = View.GONE
+    }
+    // A sentence (ends with a full stop) is the one exception and starts at the left (owner, 2026-12-31).
+    findViewById<TextView>(android.R.id.message)?.let { m ->
+        m.gravity = if (isSentence(m.text)) Gravity.START or Gravity.CENTER_VERTICAL else Gravity.CENTER
+    }
+    window?.decorView?.let(::centerFields)
+    findViewById<View>(androidx.appcompat.R.id.spacer)?.visibility = View.GONE
+    (findViewById<View>(android.R.id.button1)?.parent as? LinearLayout)?.gravity = Gravity.CENTER
+}
+
+private fun centerFields(view: View) {
+    if (view is EditText) view.gravity = Gravity.CENTER
+    if (view is ViewGroup) for (i in 0 until view.childCount) centerFields(view.getChildAt(i))
+}
+
+/** A sentence ends with a full stop, question or exclamation mark; names and labels do not. */
+fun isSentence(text: CharSequence?): Boolean =
+    text?.trim()?.lastOrNull()?.let { it in ".?!\u3002\uFF1F\uFF01" } ?: false

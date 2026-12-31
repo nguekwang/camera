@@ -33,7 +33,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.DropdownMenu
+import dev.nguekwang.unitas.ui.common.AppDropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -100,7 +100,7 @@ fun MusicScreen(a: Actions, header: HorreaHeader = { ToolRow(actions = it) }) {
                 view = {
                     Box {
                         IconButton(onClick = { viewMenu = true }) { Icon(views[tab].first, views[tab].second) }
-                        DropdownMenu(expanded = viewMenu, onDismissRequest = { viewMenu = false }) {
+                        AppDropdownMenu(expanded = viewMenu, onDismissRequest = { viewMenu = false }) {
                             views.forEachIndexed { i, (icon, label) ->
                                 DropdownMenuItem(
                                     text = { Icon(icon, label) },

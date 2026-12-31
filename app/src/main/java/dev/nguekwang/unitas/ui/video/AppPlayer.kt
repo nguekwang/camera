@@ -24,7 +24,7 @@ import kotlinx.coroutines.delay
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Speed
-import androidx.compose.material3.DropdownMenu
+import dev.nguekwang.unitas.ui.common.AppDropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -150,7 +150,7 @@ fun SpeedButton(speed: Float, onPick: (Float) -> Unit) {
             Icon(Icons.Filled.Speed, "Playback speed", tint = LightGray)
             Text(" ${speed}x", color = LightGray)
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        AppDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             AppPlayer.SPEEDS.forEach { v ->
                 DropdownMenuItem(
                     text = { Text("${v}x") },

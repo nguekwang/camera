@@ -1,12 +1,16 @@
 package dev.nguekwang.unitas.ui.common
 
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Snackbar
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.SnackbarData
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,8 +44,18 @@ object Notices {
 fun NoticeSnackbar(data: SnackbarData) {
     val message = data.visuals.message
     val icon = Notices.iconFor(message)
-    Snackbar(Modifier.semantics { contentDescription = message }) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+    // Not Material's Snackbar: it always draws a shadow (AGENTS.md: no shadows). Same place,
+    // shape and colors (#666666 fill, #F3F3F3 symbol), flat.
+    Surface(
+        Modifier.padding(12.dp).semantics { contentDescription = message },
+        shape = MaterialTheme.shapes.extraSmall,
+        color = MaterialTheme.colorScheme.inverseSurface,
+        contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+    ) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             if (icon != null) {
                 Icon(icon, null)
             } else {
