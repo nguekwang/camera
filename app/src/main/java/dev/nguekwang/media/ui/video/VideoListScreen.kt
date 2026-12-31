@@ -45,7 +45,7 @@ import dev.nguekwang.media.ui.files.FileActionsSheet
 @OptIn(ExperimentalMaterial3Api::class)
 @UnstableApi
 @Composable
-fun VideoListScreen(a: Actions) {
+fun VideoListScreen(a: Actions, header: @Composable () -> Unit = {}) {
     var sort by rememberSaveable { mutableStateOf(SortOrder.NEWEST) }
     val query = FileQuery(kinds = setOf(MediaKind.VIDEO), sort = sort)
     val vm: QueryViewModel = viewModel(key = query.toString()) { QueryViewModel(a.c, query) }
@@ -60,6 +60,7 @@ fun VideoListScreen(a: Actions) {
                 SortMenu(sort) { sort = it }
             },
         )
+        header()
         if (items.itemCount == 0) {
             EmptyState(Icons.Filled.VideocamOff)
             return@Column

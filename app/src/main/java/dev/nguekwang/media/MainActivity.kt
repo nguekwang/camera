@@ -31,6 +31,8 @@ class MainActivity : FragmentActivity() {
     val openPlayerRequest = MutableStateFlow(false)
     /** Voice search ("play ... on Promus"): songs matching this text are played. */
     val playFromSearch = MutableStateFlow<String?>(null)
+    /** A bottom tab asked for from the camera screen (TopTab name), shown once. */
+    val openTab = MutableStateFlow<String?>(null)
 
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
@@ -51,7 +53,7 @@ class MainActivity : FragmentActivity() {
         setContent {
             B2MediaTheme {
                 Box {
-                    AppRoot(container = container, player = player, openPlayer = openPlayerRequest, playFromSearch = playFromSearch)
+                    AppRoot(container = container, player = player, openPlayer = openPlayerRequest, playFromSearch = playFromSearch, openTab = openTab)
                     val locked by container.lock.locked.collectAsState()
                     if (locked) LockScreen(this@MainActivity, container.lock)
                 }
@@ -65,6 +67,7 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun handleIntent(intent: Intent?) {
+        intent?.getStringExtra(dev.nguekwang.camera.TopTab.EXTRA)?.let { openTab.value = it }
         if (intent?.getBooleanExtra(EXTRA_OPEN_PLAYER, false) == true) openPlayerRequest.value = true
         if (intent?.action == android.provider.MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH) {
             playFromSearch.value = intent.getStringExtra(android.app.SearchManager.QUERY).orEmpty()

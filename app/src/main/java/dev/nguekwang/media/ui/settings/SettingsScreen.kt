@@ -21,7 +21,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -115,9 +114,9 @@ fun SettingsScreen(a: Actions) {
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
             title = { Icon(Icons.Filled.Settings, null) },
-            navigationIcon = { IconButton(onClick = { a.nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
         )
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
+            dev.nguekwang.media.ui.home.HomePanel(a)
             SectionHeader(Icons.Filled.Cloud)
             Column(Modifier.padding(horizontal = 16.dp)) {
                 OutlinedTextField(

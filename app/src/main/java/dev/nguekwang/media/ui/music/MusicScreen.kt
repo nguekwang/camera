@@ -34,8 +34,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Tab
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -87,22 +87,33 @@ class MusicGroupsViewModel(c: AppContainer) : ViewModel() {
 @OptIn(ExperimentalMaterial3Api::class)
 @UnstableApi
 @Composable
-fun MusicScreen(a: Actions) {
+fun MusicScreen(a: Actions, header: @Composable () -> Unit = {}) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    var viewMenu by remember { mutableStateOf(false) }
+    val views = listOf(
+        Icons.Filled.MusicNote to "Tracks", Icons.Filled.Album to "Albums",
+        Icons.Filled.Person to "Artists", Icons.AutoMirrored.Filled.QueueMusic to "Playlists",
+    )
     val pending by a.c.db.files().pendingMetadataCount().collectAsState(initial = 0)
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
             title = {},
-            actions = { IconButton(onClick = { a.nav.navigate("search") }) { Icon(Icons.Filled.Search, "Search") } },
+            actions = {
+                IconButton(onClick = { a.nav.navigate("search") }) { Icon(Icons.Filled.Search, "Search") }
+                Box {
+                    IconButton(onClick = { viewMenu = true }) { Icon(views[tab].first, views[tab].second) }
+                    DropdownMenu(expanded = viewMenu, onDismissRequest = { viewMenu = false }) {
+                        views.forEachIndexed { i, (icon, label) ->
+                            DropdownMenuItem(
+                                text = { Icon(icon, label) },
+                                onClick = { tab = i; viewMenu = false },
+                            )
+                        }
+                    }
+                }
+            },
         )
-        PrimaryTabRow(selectedTabIndex = tab) {
-            listOf(
-                Icons.Filled.MusicNote to "Tracks", Icons.Filled.Album to "Albums",
-                Icons.Filled.Person to "Artists", Icons.AutoMirrored.Filled.QueueMusic to "Playlists",
-            ).forEachIndexed { i, (icon, label) ->
-                Tab(selected = tab == i, onClick = { tab = i }, icon = { Icon(icon, label) })
-            }
-        }
+        header()
         if (pending > 0) {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)

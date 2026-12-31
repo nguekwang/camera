@@ -3,16 +3,6 @@ package dev.nguekwang.media.ui
 import dev.nguekwang.media.ui.common.NoticeSnackbar
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Brush
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Videocam
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -24,10 +14,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.media3.common.util.UnstableApi
-import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -41,31 +29,18 @@ import dev.nguekwang.media.ui.files.BrowseScreen
 import dev.nguekwang.media.ui.files.CleanupScreen
 import dev.nguekwang.media.ui.files.DownloadsScreen
 import dev.nguekwang.media.ui.local.LocalScreen
-import dev.nguekwang.media.ui.files.FilesScreen
 import dev.nguekwang.media.ui.files.ListScreen
-import dev.nguekwang.media.ui.home.HomeScreen
 import dev.nguekwang.media.ui.music.MiniPlayer
-import dev.nguekwang.media.ui.music.MusicScreen
 import dev.nguekwang.media.ui.music.NowPlayingScreen
 import dev.nguekwang.media.ui.music.TrackListScreen
-import dev.nguekwang.media.ui.photo.PhotoGridScreen
 import dev.nguekwang.media.ui.photo.PhotoViewerScreen
 import dev.nguekwang.media.ui.search.SearchScreen
 import dev.nguekwang.media.ui.settings.SettingsScreen
 import dev.nguekwang.media.ui.theme.B2MediaTheme
-import dev.nguekwang.media.ui.video.VideoListScreen
+import dev.nguekwang.media.ui.horrea.HorreaScreen
+import dev.nguekwang.camera.TopTab
+import dev.nguekwang.camera.TopTabsBar
 import kotlinx.coroutines.flow.MutableStateFlow
-
-private data class Tab(val route: String, val label: String, val icon: ImageVector)
-
-private val tabs = listOf(
-    Tab("home", "Home", Icons.Filled.Home),
-    Tab("videos", "Videos", Icons.Filled.Videocam),
-    Tab("music", "Music", Icons.Filled.MusicNote),
-    Tab("photos", "Photos", Icons.Filled.Image),
-    Tab("files", "Files", Icons.Filled.Folder),
-    Tab("studio", "Studio", Icons.Filled.Brush),
-)
 
 @UnstableApi
 @Composable
@@ -74,6 +49,8 @@ fun AppRoot(
     player: PlayerConnection,
     openPlayer: MutableStateFlow<Boolean>,
     playFromSearch: MutableStateFlow<String?>,
+    openTab: MutableStateFlow<String?> = MutableStateFlow(null),
+    start: String = "horrea",
 ) {
     val settings by container.settings.flow.collectAsState(initial = AppSettings())
     B2MediaTheme {
@@ -100,6 +77,13 @@ fun AppRoot(
             nav.navigate("nowplaying") { launchSingleTop = true }
         }
 
+        val wantTab by openTab.collectAsState()
+        LaunchedEffect(wantTab) {
+            val tab = wantTab?.let { name -> TopTab.entries.firstOrNull { it.name == name } } ?: return@LaunchedEffect
+            openTab.value = null
+            tab.route?.let { actions.openTab(it) }
+        }
+
         LaunchedEffect(Unit) { container.notices.messages.collect { snackbar.showSnackbar(it) } }
         LaunchedEffect(wantPlayer) {
             if (wantPlayer) {
@@ -108,36 +92,30 @@ fun AppRoot(
             }
         }
 
-        val showBars = route != null && !route.startsWith("photo/") && route != "nowplaying" && !route.startsWith("studio/")
+        // The bar is there from the first frame (route is still null then), so nothing jumps.
+        val r = route ?: start
+        val showBars = !r.startsWith("photo/") && r != "nowplaying" && !r.startsWith("studio/")
         Scaffold(
             snackbarHost = { SnackbarHost(snackbar) { NoticeSnackbar(it) } },
             bottomBar = {
                 if (showBars) Column {
                     if (now.mediaId != null) MiniPlayer(now, player, onOpen = { nav.navigate("nowplaying") { launchSingleTop = true } })
-                    NavigationBar {
-                        tabs.forEach { t ->
-                            NavigationBarItem(
-                                selected = backStack?.destination?.hierarchy?.any { it.route == t.route } == true,
-                                onClick = {
-                                    nav.navigate(t.route) {
-                                        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
-                                },
-                                icon = { Icon(t.icon, t.label) },
-                            )
-                        }
-                    }
+                    TopTabsBar(
+                        selected = when {
+                            r.startsWith("studio") -> TopTab.OFFICINA
+                            r == "settings" -> TopTab.SETTINGS
+                            else -> TopTab.HORREA
+                        },
+                        onSelect = { t ->
+                            val r = t.route
+                            if (r == null) (context as? android.app.Activity)?.let { TopTab.open(it, t) } else actions.openTab(r)
+                        },
+                    )
                 }
             },
         ) { padding ->
-            NavHost(nav, startDestination = "home", modifier = Modifier.padding(padding)) {
-                composable("home") { HomeScreen(actions) }
-                composable("videos") { VideoListScreen(actions) }
-                composable("music") { MusicScreen(actions) }
-                composable("photos") { PhotoGridScreen(actions) }
-                composable("files") { FilesScreen(actions) }
+            NavHost(nav, startDestination = start, modifier = Modifier.padding(padding)) {
+                composable("horrea") { HorreaScreen(actions) }
                 composable("studio") { dev.nguekwang.media.studio.StudioScreen(actions) }
                 composable("studio/image/{id}") { e -> dev.nguekwang.media.studio.ImageEditorScreen(actions, e.arguments?.getString("id") ?: "") }
                 composable("studio/music/{id}") { e -> dev.nguekwang.media.studio.MusicEditorScreen(actions, e.arguments?.getString("id") ?: "") }

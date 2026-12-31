@@ -22,7 +22,7 @@ class ModeStripPositionTest {
 
     /** Lays out activity_main with the views MainActivity.showAudioScreen shows for the mode. */
     private fun stripTop(audio: Boolean, timer: Boolean): Int {
-        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val activity = Robolectric.buildActivity(androidx.activity.ComponentActivity::class.java).setup().get()
         activity.setTheme(androidx.appcompat.R.style.Theme_AppCompat)
         activity.setContentView(R.layout.activity_main)
         fun show(id: Int, visible: Boolean) {
