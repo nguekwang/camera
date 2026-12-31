@@ -24,8 +24,10 @@ enum class Ratio(val width: Int, val height: Int, val sensor: Int, val icon: Int
 }
 
 /**
- * Lays its children out in the largest box of [ratio] that fits, centered, so the preview
- * shows exactly the part of the picture that is saved. With no ratio the children fill it.
+ * Lays its children out in the largest box of [ratio] that fits, so the preview shows exactly
+ * the part of the picture that is saved. The box keeps to the top and, when it is as wide as
+ * the frame, touches the left, top and right edges; space is left only below it. A ratio too
+ * tall for the frame is centered across. With no ratio the children fill it.
  */
 class RatioFrame @JvmOverloads constructor(
     context: Context, attrs: AttributeSet? = null
@@ -56,7 +58,7 @@ class RatioFrame @JvmOverloads constructor(
         for (i in 0 until childCount) {
             val child: View = getChildAt(i)
             val x = (w - child.measuredWidth) / 2
-            val y = (h - child.measuredHeight) / 2
+            val y = 0
             child.layout(x, y, x + child.measuredWidth, y + child.measuredHeight)
         }
     }

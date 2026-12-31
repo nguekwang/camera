@@ -20,6 +20,7 @@ import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.ImageButton
@@ -56,6 +57,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.ui.platform.ComposeView
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.media3.common.util.UnstableApi
 import dev.nguekwang.vnitas.ui.AppRoot
 import dev.nguekwang.vnitas.ui.common.TimeText
@@ -116,6 +119,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var shutterFlash: ShutterFlash
 
     private lateinit var cameraScreen: View
+    private lateinit var cameraColumn: View
+    private lateinit var header: View
     private lateinit var library: ComposeView
     private lateinit var player: PlayerConnection
     private val container get() = (application as App).container
@@ -207,6 +212,8 @@ class MainActivity : AppCompatActivity() {
         applyLaunchIntent(intent)
         setContentView(R.layout.activity_main)
         cameraScreen = findViewById(R.id.camera_screen)
+        cameraColumn = findViewById(R.id.camera_column)
+        header = findViewById(R.id.header)
         library = findViewById(R.id.library)
         // Back on officina, horrea or temperatio (with nothing open there) returns to fons.
         // Added before the Compose screens, so their own back handling comes first.
@@ -298,6 +305,7 @@ class MainActivity : AppCompatActivity() {
         }
         setUpGestures()
         zoomLabel.setOnClickListener { camera?.cameraControl?.setZoomRatio(1f) }
+        applyInsets()
 
         shutterFlash = ShutterFlash(this)
         window.decorView.quiet()
@@ -1076,6 +1084,8 @@ class MainActivity : AppCompatActivity() {
         val running = audio != null
         previewFrame.visible(!audioMode)
         audioPanel.visible(audioMode)
+        styleEventLabel(!audioMode)
+        placeColumnTop()
         if (audioMode && !running) {
             audioTitle.text = getString(R.string.audio_title, Fixed.dateTime())
             audioWave.clear()
@@ -1088,6 +1098,47 @@ class MainActivity : AppCompatActivity() {
         modeControls.visibility = if (recordingNow) View.INVISIBLE else View.VISIBLE
         showRecTime()
     }
+
+    /**
+     * The preview runs to the left, top and right edges of the screen (owner, 2026-12-31): only
+     * the bottom keeps the controls, above the navigation bar. The event label and the ratio
+     * button sit over the preview, below the status bar. Audio mode keeps its place below them.
+     */
+    private fun applyInsets() {
+        ViewCompat.setOnApplyWindowInsetsListener(cameraScreen) { _, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            cameraColumn.setPadding(0, cameraColumn.paddingTop, 0, bars.bottom)
+            header.setPadding(header.paddingLeft, bars.top + dp(8), header.paddingRight, 0)
+            (ratioButton.layoutParams as ViewGroup.MarginLayoutParams).topMargin = bars.top + dp(8)
+            ratioButton.requestLayout()
+            placeColumnTop()
+            insets
+        }
+        header.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> placeColumnTop() }
+    }
+
+    /** In audio mode the column starts below the label; over the preview it starts at the top. */
+    private fun placeColumnTop() {
+        val top = if (mode == Mode.AUDIO) header.height else 0
+        if (cameraColumn.paddingTop != top) {
+            cameraColumn.setPadding(0, top, 0, cameraColumn.paddingBottom)
+        }
+    }
+
+    /** Over the preview the label gets a solid pill as tall as the ratio button; in audio mode none. */
+    private fun styleEventLabel(overPreview: Boolean) {
+        if (overPreview) {
+            eventLabel.setBackgroundResource(R.drawable.zoom_label)
+            eventLabel.setPadding(dp(12), 0, dp(12), 0)
+            eventLabel.minHeight = dp(44)
+        } else {
+            eventLabel.background = null
+            eventLabel.setPadding(0, 0, 0, 0)
+            eventLabel.minHeight = 0
+        }
+    }
+
+    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
     private fun View.visible(show: Boolean) {
         visibility = if (show) View.VISIBLE else View.GONE

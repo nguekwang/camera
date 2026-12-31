@@ -5,38 +5,22 @@
     android:background="@color/ground"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
-<LinearLayout
+<!-- fons. The preview runs to the left, top and right edges of the screen (behind the status
+     bar); only the bottom has the controls. The window insets are applied in MainActivity. -->
+<FrameLayout
     android:id="@+id/camera_screen"
-    android:orientation="vertical"
-    android:background="@color/ground"
-    android:fitsSystemWindows="true"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
-    <LinearLayout
-        android:id="@+id/header"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingTop="8dp"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingHorizontal="12dp">
-        <TextView
-            android:id="@+id/event_label"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:textColor="@color/gray_light"
-            android:ellipsize="start"
-            android:singleLine="true"
-            android:drawableStart="@drawable/ic_event_small"
-            android:drawablePadding="6dp"
-            android:visibility="invisible"/>
-    </LinearLayout>
+<LinearLayout
+    android:id="@+id/camera_column"
+    android:orientation="vertical"
+    android:background="@color/ground"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
     <FrameLayout
         android:id="@+id/preview_frame"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="8dp"
         android:layout_weight="1">
 
         <!-- In photo mode the preview takes the shape of the photo, so what is seen is what is saved. -->
@@ -197,6 +181,27 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content" />
 </LinearLayout>
+    <!-- Over the top of the preview, below the status bar: the folder of the running event. -->
+    <FrameLayout
+        android:id="@+id/header"
+        android:paddingTop="8dp"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingHorizontal="60dp">
+        <TextView
+            android:id="@+id/event_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:gravity="center"
+            android:textColor="@color/gray_light"
+            android:ellipsize="start"
+            android:singleLine="true"
+            android:drawableStart="@drawable/ic_event_small"
+            android:drawablePadding="6dp"
+            android:visibility="invisible"/>
+    </FrameLayout>
+</FrameLayout>
     <androidx.compose.ui.platform.ComposeView
         android:id="@+id/library"
         android:visibility="gone"
