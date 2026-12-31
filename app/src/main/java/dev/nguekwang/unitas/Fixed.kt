@@ -24,8 +24,8 @@ object Fixed {
         return base.createConfigurationContext(config)
     }
 
-    /** Every date and time shown on screen: YYYY/MM/DD HH:MM:SS, 24-hour. */
-    private val dateTime = DateTimeFormatter.ofPattern("uuuu/MM/dd HH:mm:ss", LOCALE)
+    /** Every date and time shown on screen: YYYY-MM-DD HH:MM:SS, 24-hour. */
+    private val dateTime = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ss", LOCALE)
 
     fun dateTime(at: LocalDateTime = LocalDateTime.now()): String = dateTime.format(at)
 }

@@ -26,7 +26,7 @@ object Format {
     @OptIn(UnstableApi::class)
     fun duration(ms: Long): String = Util.getStringForTime(ms.coerceAtLeast(0))
 
-    /** Every date and time in the app: YYYY/MM/DD HH:MM:SS, 24-hour. */
+    /** Every date and time in the app: YYYY-MM-DD HH:MM:SS, 24-hour. */
     fun date(ms: Long): String =
         dev.nguekwang.unitas.Fixed.dateTime(java.time.LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(ms), java.time.ZoneId.systemDefault()))
 }

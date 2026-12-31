@@ -33,7 +33,7 @@ What was built for each chapter of the specification, and where it lives. For ch
 - Thumbnail rows for recently played and recently added. Sync status and failures are shown
 - Dark theme only. There is no light theme and no setting to switch
 - The UI language is English only, whatever the device language
-- All dates and times are shown as YYYY/MM/DD HH:MM:SS (24-hour) (`date` in `core/Format.kt`)
+- All dates and times are shown as YYYY-MM-DD HH:MM:SS (24-hour) (`date` in `core/Format.kt`)
 
 ## 4. Video player (`ui/video/VideoPlayerActivity.kt`)
 
@@ -73,6 +73,7 @@ Grid (lazy loading), all or by folder, full view, pinch zoom (1x to 5x), draggin
 - Duplicate files: files with the same SHA-1 recorded by B2 and the same size are grouped; "Keep the oldest one and select the rest" deletes them in bulk
 - Folders start at three pseudo URL schemes, shown as three rows at the bottom of the temperatio tab's storage part: `git://` (GitHub, the branch mark from Octicons, MIT), `remote://` (B2, the cloud mark) and `local://` (all of this device's storage, see 7-2; the storage mark, since local is not only a phone). Inside, the app handles them the same way; only the scheme splits them. The row of symbols shows where you are, such as `git://owner/repo/docs`, `remote://transaction/...` or `local://DCIM` (`ui/roots/RootScreens.kt`)
 - Folder view: the B2 hierarchy as is, under `remote://`. Long press for multiple selection
+- Downloads (for offline playback) are copies on the device, so they go to `local://remote/`, in the same folders as on B2: `remote://a/b.mp4` is downloaded to `local://remote/a/b.mp4` and other apps (gallery, music players) see it. This needs "All files access" (the switch `local://` asks for); until it is on, downloads stay in the app's own storage and move to `local://remote/` once it is. A downloaded file deleted or moved away in `local://` is no longer counted as a download (`data/local/DownloadPlace.kt`). Without a download, videos, music and photos stream from B2 and only the fixed caches (10 GB and 1 GB) stay on the device
 - `git://`: the repositories the GitHub token can write to, then their folders on the default branch. A file opens in the officina document editor, linked to GitHub like a document made there; a file already on the phone opens its existing copy
 - File actions: open, download (for offline playback, resumable, checks free space), delete from device, share (downloaded files), add to playlist, rename, move, details (SHA-1 and more), delete from B2 (with confirmation)
 - Upload: pick files on the device (several allowed) from the bottom right of the folder view. Sent in the background

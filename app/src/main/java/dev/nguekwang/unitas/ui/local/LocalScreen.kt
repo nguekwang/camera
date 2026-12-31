@@ -1,6 +1,7 @@
 package dev.nguekwang.unitas.ui.local
 
 import dev.nguekwang.unitas.ui.common.ShownIconButton
+import dev.nguekwang.unitas.ui.common.ValueBar
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import dev.nguekwang.unitas.ui.common.ConfirmDialog
@@ -88,6 +89,7 @@ import dev.nguekwang.unitas.data.db.SortOrder
 import dev.nguekwang.unitas.data.local.LocalEntry
 import dev.nguekwang.unitas.data.local.LocalFiles
 import dev.nguekwang.unitas.data.local.StorageAccess
+import dev.nguekwang.unitas.data.local.DownloadPlace
 import dev.nguekwang.unitas.data.local.Volume
 import dev.nguekwang.unitas.data.work.WorkScheduler
 import dev.nguekwang.unitas.ui.Actions
@@ -145,6 +147,9 @@ private fun LocalContent(a: Actions, initialPath: String?, initialSelection: Set
     val askLegacy = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         granted = StorageAccess.granted(context)
     }
+
+    // Once access is on, downloads made before it move to local://remote.
+    LaunchedEffect(granted) { if (granted) runCatching { withContext(Dispatchers.IO) { DownloadPlace.sync(context, a.c) } } }
 
     if (!granted) {
         Column(Modifier.fillMaxSize()) {
@@ -217,6 +222,8 @@ private fun Browser(a: Actions, context: Context, initialPath: String?, initialS
             } catch (e: Exception) {
                 a.message(ErrorText.of(e))
             } finally {
+                // A downloaded file deleted or moved here is no longer a download.
+                runCatching { withContext(Dispatchers.IO) { DownloadPlace.sync(context, a.c) } }
                 busy = null
                 reload++
             }
@@ -369,8 +376,7 @@ private fun VolumeList(volumes: List<Volume>, onOpen: (Volume) -> Unit) {
                 Column(Modifier.weight(1f)) {
                     val total = v.root.totalSpace
                     val used = total - v.root.freeSpace
-                    Text("${Format.size(used)} / ${Format.size(total)}", style = MaterialTheme.typography.bodyLarge)
-                    if (total > 0) LinearProgressIndicator(progress = { used.toFloat() / total }, Modifier.fillMaxWidth().padding(top = 6.dp))
+                    ValueBar(Format.size(used), Format.size(total), if (total > 0) used.toFloat() / total else 0f)
                 }
             }
         }

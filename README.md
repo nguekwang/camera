@@ -5,7 +5,7 @@ unitas-mobile is an Android app (Kotlin) for taking things in (camera, recorder,
 ## One app
 
 - One screen (`MainActivity`) with four bottom tabs that switch in place: fons (the camera), officina (the studio), horrea (the B2 library) and temperatio (the settings). The camera button and the lock screen camera open it on fons
-- One package, `dev.nguekwang.unitas`: the camera at its top, the rest in `core/`, `data/`, `image/`, `playback/`, `studio/` and `ui/`. One `App`, one theme (`Theme.Unitas`, `UnitasTheme` in Compose), one `Fixed` (English, dark, YYYY/MM/DD HH:MM:SS)
+- One package, `dev.nguekwang.unitas`: the camera at its top, the rest in `core/`, `data/`, `image/`, `playback/`, `studio/` and `ui/`. One `App`, one theme (`Theme.Unitas`, `UnitasTheme` in Compose), one `Fixed` (English, dark, YYYY-MM-DD HH:MM:SS)
 - One Gradle module, `app`: code, resources and one manifest in `app/src/main/`, tests in `app/src/test/`, the Room schemas in `app/schemas/`. More on the library in `docs/library/README.md`
 - No fingerprint or face lock (dropped by the owner on 2026-12-31). The camera opened from the phone's lock screen asks for the phone's unlock before leaving fons
 - The library came from the nguekwang/promus repository (as Promus, with its full history); its parts no longer stand apart. Old names stay where a new one would break the app already on phones: the application ID `dev.nguekwang.camera` (a new one would not update in place; the code package is `dev.nguekwang.unitas` since 0.41.0), the Keystore aliases of the B2 key (`promus_b2_key`) and the GitHub token (`fons_github_token`), and old queued work under `dev.nguekwang.media` and `dev.nguekwang.camera` names, which `MovedWorkers` starts with the new classes
@@ -44,6 +44,15 @@ unitas-mobile is an Android app (Kotlin) for taking things in (camera, recorder,
   - Opening a document whose phone copy is unchanged takes GitHub's newer text from the default branch first (not while this phone's pull request for it is open). Renaming or deleting a document changes only the phone's copy
 - File naming is decided in one place, app/src/main/java/dev/nguekwang/unitas/FileNaming.kt
 
+## Size
+
+The APK is kept small by these rules. Keep them when adding anything.
+
+- arm64 only: `ndk.abiFilters` in `app/build.gradle.kts` packs native code for `arm64-v8a` alone. The app runs on the owner's phone only; 32-bit and x86 phones cannot install it
+- Fonts: only the Noto Sans weights the screens use are in `app/src/main/res/font/` (regular 400 and bold 700). A screen that needs another weight adds its file and its line in `noto_sans.xml` together
+- Images: no image in `app/src/main/res/` that nothing uses. Delete an image in the same change that stops using it
+- R8: the release build runs R8 (`isMinifyEnabled`, `isShrinkResources`), which removes the code and resources nothing uses, most of them inside libraries. Code found by name at run time needs a rule in `app/proguard-rules.pro`, with its reason; no blanket `-keep`. The `r8-check` workflow installs the R8 build on an emulator and opens every tab (`app/src/androidTest`) on every pull request
+
 ## Build
 
 ```
@@ -52,6 +61,7 @@ echo "sdk.dir=/path/to/android-sdk" > local.properties
 ```
 
 Tests: `./gradlew testDebugUnitTest` (Robolectric).
+Emulator check of the R8 build: `./gradlew connectedR8checkAndroidTest` with an emulator or phone connected (the `r8check` build type is the release build signed with the debug key).
 
 If Maven Central returns 429, run again with `--max-workers=1`.
 Signing keys are not kept in the repository.

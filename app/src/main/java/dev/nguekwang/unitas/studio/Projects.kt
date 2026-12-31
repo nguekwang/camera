@@ -77,7 +77,7 @@ class ProjectStore(context: Context, val kind: StudioKind) {
         private const val META = "meta.json"
         val json = Json { ignoreUnknownKeys = true; encodeDefaults = true; prettyPrint = true }
 
-        /** A name for a new work: the date and time, YYYY/MM/DD HH:MM:SS. */
+        /** A name for a new work: the date and time, YYYY-MM-DD HH:MM:SS. */
         fun defaultName(): String = dev.nguekwang.unitas.core.Format.date(System.currentTimeMillis())
 
         fun saveThumb(project: Project, bitmap: Bitmap) {

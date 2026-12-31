@@ -1,5 +1,6 @@
 package dev.nguekwang.unitas.data.work
 
+import dev.nguekwang.unitas.data.local.DownloadPlace
 import dev.nguekwang.unitas.data.settings.SYNC_INTERVAL_HOURS
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -213,7 +214,7 @@ class MetadataWorker(context: Context, params: WorkerParameters) : CoroutineWork
     }
 }
 
-/** Downloads one file into app storage for offline use. Resumes with Range. */
+/** Downloads one file into local://remote (the same folders as on B2) for offline use. Resumes with Range. */
 @UnstableApi
 class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun getForegroundInfo(): ForegroundInfo = foreground("\u2193", 0, 0)
@@ -235,12 +236,14 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val path = inputData.getString("path") ?: return@withContext Result.failure()
         val file = c.db.files().get(path) ?: return@withContext Result.failure()
         val dao = c.db.downloads()
-        val target = File(c.downloadDir, MediaTypes.encodePath(path).replace('/', '_').takeLast(200))
+        // Same folders as on B2, in local://remote (see DownloadPlace).
+        val target = DownloadPlace.target(applicationContext, path)
+        target.parentFile?.mkdirs()
         val part = File(target.path + ".part")
         dao.upsert(Download(path, target.absolutePath, DownloadStatus.RUNNING, part.length(), file.size, null, System.currentTimeMillis()))
         runCatching { setForeground(foreground("\u2193 " + file.name, part.length(), file.size)) }
         try {
-            val free = StatFs(c.downloadDir.path).availableBytes
+            val free = StatFs(target.parentFile!!.path).availableBytes
             val need = file.size - part.length()
             if (need > free - 50L * 1024 * 1024) throw StorageFullException(need)
             val url = c.downloadAuth.urlFor(c.mediaBaseUrl(), path)
@@ -272,6 +275,10 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
             }
             if (!part.renameTo(target)) throw java.io.IOException("Could not save the file")
             dao.update(path, DownloadStatus.DONE, target.length(), target.length(), null)
+            // So that other apps (gallery, music players) see it too.
+            if (dev.nguekwang.unitas.data.local.StorageAccess.granted(applicationContext)) {
+                android.media.MediaScannerConnection.scanFile(applicationContext, arrayOf(target.absolutePath), null, null)
+            }
             Result.success()
         } catch (e: Exception) {
             dao.update(path, DownloadStatus.FAILED, part.length(), file.size, ErrorText.of(e))
