@@ -13,6 +13,7 @@ object FileNaming {
     const val VIDEO_MIME = "video/mp4"
     const val AUDIO_MIME = "audio/mp4"
     const val SCREENSHOT_MIME = "image/png"
+    const val TEXT_MIME = "text/plain"
 
     private val day = DateTimeFormatter.ofPattern("yyyyMMdd")
     private val stamp = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss_SSS")
@@ -53,6 +54,10 @@ object FileNaming {
         }
         return "${prefix}_${stamp.format(now)}.$extension"
     }
+
+    /** A document (OCR) shot: DOC_{time}.jpg, and DOC_{time}.txt beside it for the text read from it. */
+    fun documentName(now: LocalDateTime = LocalDateTime.now()): String =
+        "DOC_${stamp.format(now)}"
 
     fun snapName(now: LocalDateTime = LocalDateTime.now()): String =
         "SNAP_${stamp.format(now)}.jpg"

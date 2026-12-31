@@ -64,7 +64,7 @@ import java.util.concurrent.Executors
 class MainActivity : AppCompatActivity() {
     override fun attachBaseContext(base: Context) = super.attachBaseContext(Fixed.wrap(base))
 
-    private enum class Mode { PHOTO, VIDEO, AUDIO }
+    private enum class Mode { PHOTO, VIDEO, AUDIO, DOCUMENT }
 
     private class ModeIcon(val mode: Mode, val icon: Int, val label: Int)
 
@@ -255,6 +255,7 @@ class MainActivity : AppCompatActivity() {
                 Mode.PHOTO -> if (snapping) snap() else shoot()
                 Mode.VIDEO -> toggleRecording()
                 Mode.AUDIO -> toggleAudio()
+                Mode.DOCUMENT -> shootDocument()
             }
         }
         setUpGestures()
@@ -451,6 +452,15 @@ class MainActivity : AppCompatActivity() {
                     // The audio screen has no preview: leave the camera off.
                     camera = null
                 }
+                Mode.DOCUMENT -> {
+                    // The whole frame at full quality, so small print can be read. No live code scanner:
+                    // the codes are read from the picture taken, with its text (PageCodes).
+                    val capture = ImageCapture.Builder()
+                        .setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
+                        .build()
+                    camera = provider.bindToLifecycle(this, lens, previewUseCase, capture)
+                    imageCapture = capture
+                }
             }
             camera?.cameraInfo?.zoomState?.observe(this) {
                 zoomLabel.text = getString(R.string.zoom_ratio, it.zoomRatio)
@@ -567,6 +577,168 @@ class MainActivity : AppCompatActivity() {
                     toast(getString(R.string.save_failed, e.message ?: file.name))
                 }
             })
+    }
+
+    // Document (OCR)
+
+    /**
+     * Takes a picture of a page or a screen and reads its text on the phone. Saved: the picture
+     * and its text (DOC_{time}.jpg and .txt) go into the event folder. Snap: the picture is a snap
+     * and the text is only shown. Either way the text is shown with a copy button.
+     */
+    private fun shootDocument() {
+        val capture = imageCapture ?: return
+        if (capturing) return
+        val base = FileNaming.documentName()
+        val event: Event?
+        val picture: Uri
+        val output: ImageCapture.OutputFileOptions
+        val stream: java.io.OutputStream?
+        if (snapping) {
+            event = null
+            val file = File(Snaps.dir(this), "$base.jpg")
+            picture = Uri.fromFile(file)
+            output = ImageCapture.OutputFileOptions.Builder(file).build()
+            stream = null
+            SnapCleaner.start(this)
+        } else {
+            event = events.current ?: return startEvent(::shootDocument)
+            picture = newDocument(event, "$base.jpg", FileNaming.PHOTO_MIME) ?: return
+            stream = contentResolver.openOutputStream(picture) ?: run {
+                Docs.delete(this, picture)
+                return toast(getString(R.string.save_failed, base))
+            }
+            output = ImageCapture.OutputFileOptions.Builder(stream).build()
+        }
+        capturing = true
+        shutterFlash.fire()
+        capture.takePicture(output, ContextCompat.getMainExecutor(this),
+            object : ImageCapture.OnImageSavedCallback {
+                override fun onImageSaved(result: ImageCapture.OutputFileResults) {
+                    stream?.close()
+                    if (event == null) showSnapCount()
+                    DocumentReader.read(this@MainActivity, picture) { text ->
+                        // QR codes and barcodes on the page are read from the same picture, off the main thread.
+                        lifecycleScope.launch {
+                            val codes = withContext(Dispatchers.Default) {
+                                PageCodes.codes(this@MainActivity, picture)
+                            }
+                            capturing = false
+                            val links = PageCodes.links(text.orEmpty())
+                                .filter { link -> codes.none { it.text == link } }
+                                .map { PageItem(PageItem.Kind.LINK, it) }
+                            val items = codes + links
+                            when {
+                                text == null && codes.isEmpty() -> toast(getString(R.string.save_failed, base))
+                                text.isNullOrEmpty() && items.isEmpty() -> toast(getString(R.string.no_text))
+                                else -> {
+                                    val body = text.orEmpty()
+                                    if (event != null) saveText(event, "$base.txt", DocumentReader.withCodes(body, codes))
+                                    showReadText(body, items)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                override fun onError(e: ImageCaptureException) {
+                    stream?.close()
+                    if (event != null) Docs.delete(this@MainActivity, picture)
+                    else picture.path?.let { File(it).delete() }
+                    capturing = false
+                    toast(getString(R.string.save_failed, e.message ?: base))
+                }
+            })
+    }
+
+    private fun saveText(event: Event, name: String, text: String) {
+        val doc = newDocument(event, name, FileNaming.TEXT_MIME) ?: return
+        val ok = runCatching {
+            contentResolver.openOutputStream(doc)!!.use { it.write(text.toByteArray(Charsets.UTF_8)) }
+        }.isSuccess
+        if (!ok) {
+            Docs.delete(this, doc)
+            toast(getString(R.string.save_failed, name))
+        }
+    }
+
+    /**
+     * What was read: first the codes and web addresses found (a symbol for each kind; a touch opens
+     * a web address in the browser and copies anything else), then the text, selectable, with a copy
+     * button for all of it.
+     */
+    private fun showReadText(text: String, items: List<PageItem> = emptyList()) {
+        val density = resources.displayMetrics.density
+        val pad = (20 * density).toInt()
+        val light = ContextCompat.getColor(this, R.color.gray_light)
+        val column = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(pad, pad / 2, pad, 0)
+        }
+        for (item in items) column.addView(itemRow(item, light, density))
+        if (text.isNotEmpty()) {
+            column.addView(TextView(this).apply {
+                this.text = text
+                setTextIsSelectable(true)
+                setTextColor(light)
+                textSize = 15f
+                if (items.isNotEmpty()) setPadding(0, pad / 2, 0, 0)
+            })
+        }
+        val scroll = android.widget.ScrollView(this).apply { addView(column) }
+        val all = DocumentReader.withCodes(text, items.filter { it.kind != PageItem.Kind.LINK })
+        dialogOpen = true
+        AlertDialog.Builder(this)
+            .setIcon(R.drawable.ic_mode_document)
+            .setView(scroll)
+            .setNeutralButton(" ") { _, _ ->
+                val clip = getSystemService(ClipboardManager::class.java)
+                clip.setPrimaryClip(ClipData.newPlainText(getString(R.string.read_text), all))
+            }
+            .setNegativeButton(R.string.close, null)
+            .setOnDismissListener { dialogOpen = false }
+            .showQuietly()
+            .apply {
+                getButton(AlertDialog.BUTTON_NEUTRAL).symbol(R.drawable.ic_copy, R.string.copy)
+            }
+    }
+
+    /** One code or web address: its symbol, then its text. No ripple or sound on a touch. */
+    private fun itemRow(item: PageItem, color: Int, density: Float): View {
+        val icon = when (item.kind) {
+            PageItem.Kind.QR -> R.drawable.ic_qr
+            PageItem.Kind.BARCODE -> R.drawable.ic_barcode
+            PageItem.Kind.LINK -> R.drawable.ic_link
+        }
+        val label = when (item.kind) {
+            PageItem.Kind.QR -> R.string.code_qr
+            PageItem.Kind.BARCODE -> R.string.code_barcode
+            PageItem.Kind.LINK -> R.string.code_link
+        }
+        val gap = (12 * density).toInt()
+        return TextView(this).apply {
+            text = item.text
+            setTextColor(color)
+            textSize = 15f
+            maxLines = 4
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            compoundDrawablePadding = gap
+            setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0)
+            contentDescription = getString(label) + " " + item.text
+            setPadding(0, gap / 2, 0, gap / 2)
+            isSoundEffectsEnabled = false
+            isHapticFeedbackEnabled = false
+            setOnClickListener {
+                val open = item.open
+                if (open != null) {
+                    openInBrowser(open)
+                } else {
+                    val clip = getSystemService(ClipboardManager::class.java)
+                    clip.setPrimaryClip(ClipData.newPlainText("code", item.text))
+                }
+            }
+        }
     }
 
     // Video
@@ -737,7 +909,7 @@ class MainActivity : AppCompatActivity() {
     // Codes
 
     private fun onCodeFound(text: String) = runOnUiThread {
-        if (dialogOpen || busy || mode == Mode.VIDEO || mode == Mode.AUDIO) return@runOnUiThread
+        if (dialogOpen || busy || mode != Mode.PHOTO) return@runOnUiThread
         val now = SystemClock.elapsedRealtime()
         if (text == lastCode && now - lastCodeAt < REPEAT_MS) return@runOnUiThread
         lastCode = text
@@ -838,7 +1010,7 @@ class MainActivity : AppCompatActivity() {
         modeStrip.show(MODES.indexOfFirst { it.mode == mode })
         val (icon, label) = when {
             mode == Mode.PHOTO && snapping -> R.drawable.ic_snap_shutter to R.string.snap_shutter
-            mode == Mode.PHOTO -> R.drawable.ic_shoot to R.string.shutter
+            mode == Mode.PHOTO || mode == Mode.DOCUMENT -> R.drawable.ic_shoot to R.string.shutter
             busy -> R.drawable.ic_stop to R.string.stop
             else -> R.drawable.ic_record to R.string.record
         }
@@ -867,7 +1039,8 @@ class MainActivity : AppCompatActivity() {
         }
         audioDiscard.visibility = if (running) View.VISIBLE else View.INVISIBLE
         // Photo mode keeps the time's space, so the mode strip does not move between modes.
-        recTimerRow.visibility = if (mode == Mode.PHOTO) View.INVISIBLE else View.VISIBLE
+        recTimerRow.visibility =
+            if (mode == Mode.PHOTO || mode == Mode.DOCUMENT) View.INVISIBLE else View.VISIBLE
         recDot.visibility = if (busy) View.VISIBLE else View.INVISIBLE
         showRecTime()
     }
@@ -894,6 +1067,7 @@ class MainActivity : AppCompatActivity() {
             ModeIcon(Mode.PHOTO, R.drawable.ic_mode_photo, R.string.mode_photo),
             ModeIcon(Mode.VIDEO, R.drawable.ic_mode_video, R.string.mode_video),
             ModeIcon(Mode.AUDIO, R.drawable.ic_mode_audio, R.string.mode_audio),
+            ModeIcon(Mode.DOCUMENT, R.drawable.ic_mode_document, R.string.mode_document),
         )
         const val PREF_SNAP = "snap"
         const val PREF_RATIO = "ratio"
