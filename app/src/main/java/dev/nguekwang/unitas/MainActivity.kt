@@ -24,7 +24,6 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.ImageButton
-import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -423,23 +422,23 @@ class MainActivity : AppCompatActivity() {
 
     private fun startEvent(then: (() -> Unit)?) {
         val tree = root.uri ?: return unlocked { openRootPicker { startEvent(then) } }
-        val input = EditText(this).apply {
-            contentDescription = getString(R.string.start_event)
-            setSingleLine(true)
-        }
+        // The event name becomes the folder name. A visible text box with a hint, and OK only once a
+        // usable name is typed (owner, 2026-12-31: the bare dialog did not say what to enter).
+        val field = DialogField(this, getString(R.string.event_name_hint))
         dialogOpen = true
         AlertDialog.Builder(this)
             .setIcon(R.drawable.ic_event_start)
             .setTitle(" ")
-            .setView(input)
+            .setView(field.frame)
             .setPositiveButton(R.string.start) { _, _ ->
-                val name = FileNaming.eventName(input.text.toString())
+                val name = FileNaming.eventName(field.input.text.toString())
                     ?: return@setPositiveButton toast(getString(R.string.event_name_invalid))
                 createEvent(tree, FileNaming.eventFolder(name), then)
             }
             .setNegativeButton(R.string.cancel, null)
             .setOnDismissListener { dialogOpen = false }
             .showQuietly()
+            .also { field.attach(it) { typed -> FileNaming.eventName(typed) != null } }
     }
 
     private fun createEvent(tree: Uri, folderName: String, then: (() -> Unit)?) {
