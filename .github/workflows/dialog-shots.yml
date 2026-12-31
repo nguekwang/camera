@@ -1,0 +1,36 @@
+name: dialog-shots
+
+# Runs the dialog tests (Robolectric) and keeps their pictures, so the shadow and the centering
+# of dialogs can be seen on every pull request without a phone.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Dialog tests
+        run: ./gradlew --no-daemon testDebugUnitTest --tests '*DialogCenterTest' --tests '*NoDimDialogTest'
+
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dialog-shots
+          path: |
+            app/build/screens/
+            app/build/reports/tests/
