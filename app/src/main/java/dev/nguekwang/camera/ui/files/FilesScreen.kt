@@ -195,7 +195,7 @@ fun StoragePanel(a: Actions) {
         CleanCard(Icons.Filled.SdStorage, "Large files",
             large.firstOrNull()?.let { "${it.name}  ${Format.size(it.size)}" } ?: "0",
             enabled = large.isNotEmpty()) { a.nav.navigate("cleanup/large") }
-        CleanCard(Icons.Filled.DownloadDone, "Downloaded", Format.size(dlBytes)) { a.nav.navigate("downloads") }
+        // No entry for the downloads list: the owner removed that button from the settings tab (2026-12-31).
         SectionDivider()
         FolderEntries(a)
     }
