@@ -350,3 +350,19 @@ fun ConfirmDialog(
         dismissButton = { CancelButton(onDismiss) },
     )
 }
+
+/**
+ * The right end of the horrea row, the same on every horrea tab: search, sort, view, always in
+ * these three places. A tab without one of them leaves its place empty, so the row of sub tabs
+ * keeps one width and the symbols do not move between tabs.
+ */
+@Composable
+fun HorreaActions(onSearch: () -> Unit, sort: (@Composable () -> Unit)? = null, view: (@Composable () -> Unit)? = null) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+            androidx.compose.material3.IconButton(onClick = onSearch) { Icon(Icons.Filled.Search, "Search") }
+        }
+        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { sort?.invoke() }
+        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { view?.invoke() }
+    }
+}

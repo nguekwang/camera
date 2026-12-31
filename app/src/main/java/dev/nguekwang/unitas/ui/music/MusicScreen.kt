@@ -1,5 +1,6 @@
 package dev.nguekwang.unitas.ui.music
 
+import dev.nguekwang.unitas.ui.common.HorreaActions
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import dev.nguekwang.unitas.ui.common.NameDialog
@@ -83,6 +84,7 @@ class MusicGroupsViewModel(c: AppContainer) : ViewModel() {
 @Composable
 fun MusicScreen(a: Actions, header: HorreaHeader = { ToolRow(actions = it) }) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    var sort by rememberSaveable { mutableStateOf(SortOrder.NAME) }
     var viewMenu by remember { mutableStateOf(false) }
     val views = listOf(
         Icons.Filled.MusicNote to "Tracks", Icons.Filled.Album to "Albums",
@@ -91,18 +93,24 @@ fun MusicScreen(a: Actions, header: HorreaHeader = { ToolRow(actions = it) }) {
     val pending by a.c.db.files().pendingMetadataCount().collectAsState(initial = 0)
     Column(Modifier.fillMaxSize()) {
         header {
-            IconButton(onClick = { a.nav.navigate("search") }) { Icon(Icons.Filled.Search, "Search") }
-            Box {
-                IconButton(onClick = { viewMenu = true }) { Icon(views[tab].first, views[tab].second) }
-                DropdownMenu(expanded = viewMenu, onDismissRequest = { viewMenu = false }) {
-                    views.forEachIndexed { i, (icon, label) ->
-                        DropdownMenuItem(
-                            text = { Icon(icon, label) },
-                            onClick = { tab = i; viewMenu = false },
-                        )
+            HorreaActions(
+                onSearch = { a.nav.navigate("search") },
+                // Only the track list has an order to pick; albums, artists and playlists keep theirs.
+                sort = if (tab == 0) ({ SortMenu(sort) { sort = it } }) else null,
+                view = {
+                    Box {
+                        IconButton(onClick = { viewMenu = true }) { Icon(views[tab].first, views[tab].second) }
+                        DropdownMenu(expanded = viewMenu, onDismissRequest = { viewMenu = false }) {
+                            views.forEachIndexed { i, (icon, label) ->
+                                DropdownMenuItem(
+                                    text = { Icon(icon, label) },
+                                    onClick = { tab = i; viewMenu = false },
+                                )
+                            }
+                        }
                     }
-                }
-            }
+                },
+            )
         }
         if (pending > 0) {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -111,7 +119,7 @@ fun MusicScreen(a: Actions, header: HorreaHeader = { ToolRow(actions = it) }) {
             }
         }
         when (tab) {
-            0 -> SongsTab(a)
+            0 -> SongsTab(a, sort)
             1 -> AlbumsTab(a)
             2 -> ArtistsTab(a)
             else -> PlaylistsTab(a)
@@ -121,8 +129,7 @@ fun MusicScreen(a: Actions, header: HorreaHeader = { ToolRow(actions = it) }) {
 
 @UnstableApi
 @Composable
-private fun SongsTab(a: Actions) {
-    var sort by rememberSaveable { mutableStateOf(SortOrder.NAME) }
+private fun SongsTab(a: Actions, sort: SortOrder) {
     val query = FileQuery(kinds = setOf(MediaKind.AUDIO), sort = sort)
     val vm: QueryViewModel = viewModel(key = query.toString()) { QueryViewModel(a.c, query) }
     val marks: MarksViewModel = viewModel { MarksViewModel(a.c) }
@@ -131,17 +138,7 @@ private fun SongsTab(a: Actions) {
     val items = vm.items.collectAsLazyPagingItems()
     var menuFor by remember { mutableStateOf<String?>(null) }
     val now by a.player.state.collectAsState()
-    Row(Modifier.fillMaxWidth().padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("${items.itemCount}", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-        IconButton(onClick = { a.playMusic(query, 0) }) { Icon(Icons.Filled.PlayArrow, "Play all") }
-        IconButton(onClick = {
-            a.run {
-                val list = a.c.repository.list(query.copy(limit = 1000))
-                a.playTracks(list, 0, shuffle = true)
-            }
-        }) { Icon(Icons.Filled.Shuffle, "Shuffle") }
-        SortMenu(sort) { sort = it }
-    }
+    // No second row: playing all is a tap on the first track, shuffle is in the player.
     if (items.itemCount == 0) {
         EmptyState(Icons.Filled.MusicOff)
         return

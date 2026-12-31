@@ -1,5 +1,6 @@
 package dev.nguekwang.unitas.ui.video
 
+import dev.nguekwang.unitas.ui.common.HorreaActions
 import dev.nguekwang.unitas.ui.common.HorreaHeader
 import dev.nguekwang.unitas.ui.common.ToolRow
 import androidx.compose.material.icons.filled.*
@@ -59,10 +60,7 @@ fun VideoListScreen(a: Actions, header: HorreaHeader = { ToolRow(actions = it) }
     val progress by marks.progress.collectAsState()
 
     Column(Modifier.fillMaxSize()) {
-        header {
-            IconButton(onClick = { a.nav.navigate("search") }) { Icon(Icons.Filled.Search, "Search") }
-            SortMenu(sort) { sort = it }
-        }
+        header { HorreaActions(onSearch = { a.nav.navigate("search") }, sort = { SortMenu(sort) { sort = it } }) }
         if (items.itemCount == 0) {
             EmptyState(Icons.Filled.VideocamOff)
             return@Column

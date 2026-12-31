@@ -1,5 +1,6 @@
 package dev.nguekwang.unitas.ui.files
 
+import dev.nguekwang.unitas.ui.common.HorreaActions
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import dev.nguekwang.unitas.ui.common.HorreaHeader
@@ -89,88 +90,13 @@ import dev.nguekwang.unitas.ui.theme.Ground
 import dev.nguekwang.unitas.ui.theme.DarkGray
 
 /** The file manager overview: storage by type, clean-up suggestions, categories, folders. */
-@OptIn(ExperimentalMaterial3Api::class)
 @UnstableApi
 @Composable
 fun FilesScreen(a: Actions, header: HorreaHeader = { ToolRow(actions = it) }) {
-    val usage by a.c.db.files().usage().collectAsState(initial = emptyList())
-    val dups by a.c.db.files().duplicateGroups().collectAsState(initial = emptyList())
-    val dlBytes by a.c.db.downloads().doneBytes().collectAsState(initial = 0L)
-    val cacheBytes by produceState(0L, usage) { value = a.c.mediaCacheEvictor.sizeBytes }
-    val large by a.c.db.files().largest(1).collectAsState(initial = emptyList())
-    val total = usage.sumOf { it.bytes }
-    val dupBytes = dups.sumOf { it.size * (it.count - 1) }
-
+    // Only the ways into folders. Space used and cleanup are in the settings tab (StoragePanel).
     Column(Modifier.fillMaxSize()) {
-        header { IconButton(onClick = { a.nav.navigate("search") }) { Icon(Icons.Filled.Search, "Search") } }
+        header { HorreaActions(onSearch = { a.nav.navigate("search") }) }
         LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
-            item {
-                Card(Modifier.fillMaxWidth().padding(16.dp), shape = RoundedCornerShape(16.dp)) {
-                    Column(Modifier.padding(16.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.Cloud, "B2 usage", tint = MaterialTheme.colorScheme.onSurface)
-                            Spacer(Modifier.width(10.dp))
-                            Text("${Format.size(total)}  ${usage.sumOf { it.count }}", style = MaterialTheme.typography.headlineSmall)
-                        }
-                        Spacer(Modifier.height(10.dp))
-                        // One dark gray block per type, in the order of the list below, split by black gaps.
-                        Row(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)).background(Ground)) {
-                            usage.sortedBy { it.kind }.forEach { u ->
-                                if (total > 0 && u.bytes > 0) Box(
-                                    Modifier.fillMaxHeight().weight(u.bytes.toFloat() / total)
-                                        .padding(end = 2.dp).clip(RoundedCornerShape(5.dp)).background(DarkGray)
-                                )
-                            }
-                        }
-                        Spacer(Modifier.height(10.dp))
-                        usage.sortedBy { it.kind }.forEach { u ->
-                            val k = MediaKind.fromCode(u.kind)
-                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
-                                Icon(k.icon(), k.label, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.weight(1f))
-                                Text("${u.count}  ${Format.size(u.bytes)}", style = MaterialTheme.typography.bodyMedium)
-                            }
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            val tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            Icon(Icons.Filled.PhoneAndroid, "This device", tint = tint, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Icon(Icons.Filled.Download, "Downloads", tint = tint, modifier = Modifier.size(16.dp))
-                            Text(" ${Format.size(dlBytes)}   ", style = MaterialTheme.typography.bodySmall, color = tint)
-                            Icon(Icons.Filled.Cached, "Playback cache", tint = tint, modifier = Modifier.size(16.dp))
-                            Text(" ${Format.size(cacheBytes)}", style = MaterialTheme.typography.bodySmall, color = tint)
-                        }
-                    }
-                }
-            }
-            item { SectionHeader(Icons.Filled.CleaningServices) }
-            item {
-                CleanCard(Icons.Filled.ContentCopy, "Duplicate files",
-                    if (dups.isEmpty()) "0" else "${dups.size}  \u2212${Format.size(dupBytes)}",
-                    enabled = dups.isNotEmpty()) { a.nav.navigate("cleanup/dup") }
-            }
-            item {
-                CleanCard(Icons.Filled.SdStorage, "Large files",
-                    large.firstOrNull()?.let { "${it.name}  ${Format.size(it.size)}" } ?: "0",
-                    enabled = large.isNotEmpty()) { a.nav.navigate("cleanup/large") }
-            }
-            item {
-                CleanCard(Icons.Filled.DownloadDone, "Downloaded", Format.size(dlBytes)) { a.nav.navigate("downloads") }
-            }
-            item {
-                CleanCard(Icons.Filled.Cached, "Cache", Format.size(cacheBytes)) { a.nav.navigate("settings") }
-            }
-            item { SectionHeader(Icons.Filled.Category) }
-            item {
-                Row(Modifier.padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    KindTile(Icons.Filled.Videocam, "Videos", Modifier.weight(1f)) { a.openHorrea(0) }
-                    KindTile(Icons.Filled.MusicNote, "Music", Modifier.weight(1f)) { a.openHorrea(1) }
-                    KindTile(Icons.Filled.Image, "Photos", Modifier.weight(1f)) { a.openHorrea(2) }
-                    KindTile(Icons.AutoMirrored.Filled.InsertDriveFile, "Other", Modifier.weight(1f)) { a.nav.navigate("list/other") }
-                }
-            }
-            item { SectionHeader(Icons.Filled.Folder) }
             item {
                 ListItem(
                     modifier = Modifier.clickable { a.nav.navigate("browse?path=") },
@@ -185,7 +111,79 @@ fun FilesScreen(a: Actions, header: HorreaHeader = { ToolRow(actions = it) }) {
                     headlineContent = { Text("/") },
                 )
             }
+            item {
+                ListItem(
+                    modifier = Modifier.clickable { a.nav.navigate("list/other") },
+                    leadingContent = { Icon(Icons.AutoMirrored.Filled.InsertDriveFile, "Other files") },
+                    headlineContent = { Text("/") },
+                )
+            }
         }
+    }
+}
+
+/**
+ * Space used on B2 and on this phone, and the cleanup entries (duplicates, large files,
+ * downloads). Shown in the settings tab; horrea only has the folders.
+ */
+@UnstableApi
+@Composable
+fun StoragePanel(a: Actions) {
+    val usage by a.c.db.files().usage().collectAsState(initial = emptyList())
+    val dups by a.c.db.files().duplicateGroups().collectAsState(initial = emptyList())
+    val dlBytes by a.c.db.downloads().doneBytes().collectAsState(initial = 0L)
+    val cacheBytes by produceState(0L, usage) { value = a.c.mediaCacheEvictor.sizeBytes }
+    val large by a.c.db.files().largest(1).collectAsState(initial = emptyList())
+    val total = usage.sumOf { it.bytes }
+    val dupBytes = dups.sumOf { it.size * (it.count - 1) }
+    // A plain column inside the settings tab's scrolling column.
+    Column {
+        Card(Modifier.fillMaxWidth().padding(16.dp), shape = RoundedCornerShape(16.dp)) {
+            Column(Modifier.padding(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.Cloud, "B2 usage", tint = MaterialTheme.colorScheme.onSurface)
+                    Spacer(Modifier.width(10.dp))
+                    Text("${Format.size(total)}  ${usage.sumOf { it.count }}", style = MaterialTheme.typography.headlineSmall)
+                }
+                Spacer(Modifier.height(10.dp))
+                // One dark gray block per type, in the order of the list below, split by black gaps.
+                Row(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)).background(Ground)) {
+                    usage.sortedBy { it.kind }.forEach { u ->
+                        if (total > 0 && u.bytes > 0) Box(
+                            Modifier.fillMaxHeight().weight(u.bytes.toFloat() / total)
+                                .padding(end = 2.dp).clip(RoundedCornerShape(5.dp)).background(DarkGray)
+                        )
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                usage.sortedBy { it.kind }.forEach { u ->
+                    val k = MediaKind.fromCode(u.kind)
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
+                        Icon(k.icon(), k.label, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.weight(1f))
+                        Text("${u.count}  ${Format.size(u.bytes)}", style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    val tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    Icon(Icons.Filled.PhoneAndroid, "This device", tint = tint, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Icon(Icons.Filled.Download, "Downloads", tint = tint, modifier = Modifier.size(16.dp))
+                    Text(" ${Format.size(dlBytes)}   ", style = MaterialTheme.typography.bodySmall, color = tint)
+                    Icon(Icons.Filled.Cached, "Playback cache", tint = tint, modifier = Modifier.size(16.dp))
+                    Text(" ${Format.size(cacheBytes)}", style = MaterialTheme.typography.bodySmall, color = tint)
+                }
+            }
+        }
+        SectionDivider()
+        CleanCard(Icons.Filled.ContentCopy, "Duplicate files",
+            if (dups.isEmpty()) "0" else "${dups.size}  \u2212${Format.size(dupBytes)}",
+            enabled = dups.isNotEmpty()) { a.nav.navigate("cleanup/dup") }
+        CleanCard(Icons.Filled.SdStorage, "Large files",
+            large.firstOrNull()?.let { "${it.name}  ${Format.size(it.size)}" } ?: "0",
+            enabled = large.isNotEmpty()) { a.nav.navigate("cleanup/large") }
+        CleanCard(Icons.Filled.DownloadDone, "Downloaded", Format.size(dlBytes)) { a.nav.navigate("downloads") }
     }
 }
 
@@ -197,15 +195,6 @@ private fun CleanCard(icon: ImageVector, label: String, value: String, enabled: 
             Icon(icon, label, tint = MaterialTheme.colorScheme.onSurface)
             Spacer(Modifier.width(14.dp))
             Text(value, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        }
-    }
-}
-
-@Composable
-private fun KindTile(icon: ImageVector, label: String, modifier: Modifier, onClick: () -> Unit) {
-    Card(modifier.clickable(onClick = onClick), shape = RoundedCornerShape(14.dp)) {
-        Column(Modifier.fillMaxWidth().padding(vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(icon, label, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(28.dp))
         }
     }
 }
