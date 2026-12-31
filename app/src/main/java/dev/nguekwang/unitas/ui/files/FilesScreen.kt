@@ -92,7 +92,7 @@ import dev.nguekwang.unitas.ui.theme.DarkGray
 /** The file manager overview: storage by type, clean-up suggestions, categories, folders. */
 /**
  * The horrea documents tab: every file that is not a video, song or photo (PDF, text, office
- * files...), the same way officina ends with its documents tab. The folders are in the settings tab.
+ * files...), the same way officina ends with its documents tab. The folders are in the temperatio tab.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @UnstableApi
@@ -119,7 +119,7 @@ fun FilesScreen(a: Actions, header: HorreaHeader = { ToolRow(actions = it) }) {
     menu?.let { FileActionsSheet(a, listOf(it), onDismiss = { menu = null }) }
 }
 
-/** The ways into folders: B2 from its root, and this phone. Shown in the settings tab under the space used. */
+/** The ways into folders: B2 from its root, and this phone. Shown in the temperatio tab under the space used. */
 @Composable
 fun FolderEntries(a: Actions) {
     ListItem(
@@ -135,7 +135,7 @@ fun FolderEntries(a: Actions) {
 }
 
 /**
- * Space used on B2 and on this phone, then the folder entries. Shown in the settings tab. No
+ * Space used on B2 and on this phone, then the folder entries. Shown in the temperatio tab. No
  * cleanup entries: files on B2 are kept, not cleaned up (owner, 2026-12-31).
  */
 @UnstableApi
@@ -145,7 +145,7 @@ fun StoragePanel(a: Actions) {
     val dlBytes by a.c.db.downloads().doneBytes().collectAsState(initial = 0L)
     val cacheBytes by produceState(0L, usage) { value = a.c.mediaCacheEvictor.sizeBytes }
     val total = usage.sumOf { it.bytes }
-    // A plain column inside the settings tab's scrolling column.
+    // A plain column inside the temperatio tab's scrolling column.
     Column {
         Card(Modifier.fillMaxWidth().padding(16.dp), shape = RoundedCornerShape(16.dp)) {
             Column(Modifier.padding(16.dp)) {

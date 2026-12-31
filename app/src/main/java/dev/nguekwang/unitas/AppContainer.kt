@@ -47,7 +47,7 @@ class AppContainer(private val context: Context) {
         .retryOnConnectionFailure(true)
         .build()
 
-    /** The B2 client: the key from [secrets], the bucket and folder from Settings. */
+    /** The B2 client: the key from [secrets], the bucket and folder from temperatio. */
     @Volatile private var bucketCache: Pair<String, String> = runBlocking { settings.current().let { it.bucket to it.prefix } }
 
     private val b2 = B2Direct(baseHttp, credentials = {

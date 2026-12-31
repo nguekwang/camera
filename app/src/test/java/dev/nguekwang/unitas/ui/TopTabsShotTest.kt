@@ -19,7 +19,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
-/** Draws the whole app with the bottom bar: the media tab on each kind, and the settings tab. Images go to build/screens/. */
+/** Draws the whole app with the bottom bar: the media tab on each kind, and the temperatio tab. Images go to build/screens/. */
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -60,5 +60,5 @@ class TopTabsShotTest {
     @Test fun photos() = shoot("horrea-photos", "horrea", 2)
     @Test fun files() = shoot("horrea-files", "horrea", 3)
     @Test fun officina() = shoot("tab-officina", "studio")
-    @Test fun settings() = shoot("tab-settings", "settings")
+    @Test fun settings() = shoot("tab-temperatio", "temperatio")
 }

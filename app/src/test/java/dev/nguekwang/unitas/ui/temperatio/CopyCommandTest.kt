@@ -1,4 +1,4 @@
-package dev.nguekwang.unitas.ui.settings
+package dev.nguekwang.unitas.ui.temperatio
 
 import android.content.ClipboardManager
 import androidx.test.core.app.ApplicationProvider

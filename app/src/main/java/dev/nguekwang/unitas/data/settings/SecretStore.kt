@@ -5,7 +5,7 @@ import dev.nguekwang.unitas.data.api.ApiJson
 import kotlinx.serialization.Serializable
 import java.security.KeyStore
 
-/** The two secret parts of the B2 key. Bucket and folder are not secret and live in Settings. */
+/** The two secret parts of the B2 key. Bucket and folder are not secret and live in temperatio. */
 @Serializable
 data class B2Secret(val keyId: String, val appKey: String)
 

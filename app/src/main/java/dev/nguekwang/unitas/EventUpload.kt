@@ -17,7 +17,7 @@ object EventUpload {
     /** Queues the uploads. Null when queued, otherwise why nothing was sent. */
     fun send(context: Context, event: Event): String? {
         val container = (context.applicationContext as App).container
-        if (!container.secrets.hasStored()) return "No B2 key in Settings"
+        if (!container.secrets.hasStored()) return "No B2 key in temperatio"
         val files = runCatching { files(context, event.folder, event.folder, "") }.getOrNull()
             ?: return "The event folder cannot be read"
         files.forEach { (uri, path) -> WorkScheduler.upload(context, uri, "$ROOT/${event.folderName}/$path") }

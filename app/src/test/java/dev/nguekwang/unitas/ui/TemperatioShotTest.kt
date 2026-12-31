@@ -17,7 +17,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import dev.nguekwang.unitas.App
-import dev.nguekwang.unitas.ui.settings.SettingsScreen
+import dev.nguekwang.unitas.ui.temperatio.TemperatioScreen
 import dev.nguekwang.unitas.ui.theme.UnitasTheme
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,7 +33,7 @@ import java.io.File
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w400dp-h860dp-xhdpi", application = dev.nguekwang.unitas.App::class)
-class LockAndSettingsShotTest {
+class TemperatioShotTest {
 
     private fun shoot(name: String, content: @androidx.compose.runtime.Composable (FragmentActivity) -> Unit) {
         val controller = Robolectric.buildActivity(FragmentActivity::class.java).setup()
@@ -57,10 +57,10 @@ class LockAndSettingsShotTest {
             val app = context.applicationContext as App
             Actions(app.container, PlayerConnection(context), nav, context, scope, SnackbarHostState())
         }
-        NavHost(nav, startDestination = "s") { composable("s") { SettingsScreen(actions) } }
+        NavHost(nav, startDestination = "s") { composable("s") { TemperatioScreen(actions) } }
     }
 
-    /** The whole settings screen, with the camera's two folder rows. */
+    /** The whole temperatio tab, with the camera's two folder rows. */
     @Config(qualifiers = "w400dp-h2400dp-xhdpi")
     @Test fun settingsWithCameraFolders() {
         // No folder chosen yet: both rows show a dash.
@@ -111,6 +111,6 @@ class LockAndSettingsShotTest {
             val app = context.applicationContext as App
             Actions(app.container, PlayerConnection(context), nav, context, scope, SnackbarHostState())
         }
-        NavHost(nav, startDestination = "s") { composable("s") { SettingsScreen(actions) } }
+        NavHost(nav, startDestination = "s") { composable("s") { TemperatioScreen(actions) } }
     }
 }

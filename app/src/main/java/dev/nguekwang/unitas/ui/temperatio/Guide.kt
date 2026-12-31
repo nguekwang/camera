@@ -1,4 +1,4 @@
-package dev.nguekwang.unitas.ui.settings
+package dev.nguekwang.unitas.ui.temperatio
 
 import android.content.ClipData
 import android.content.ClipDescription
@@ -53,7 +53,7 @@ import androidx.compose.ui.window.DialogProperties
 
 /**
  * Step-by-step guides for getting a key onto a device's terminal (Termux on the phone, or the
- * Arch PC): the first time registers it there, later times only show it, to paste into Settings.
+ * Arch PC): the first time registers it there, later times only show it, to paste into temperatio.
  * Every command has its own copy button. The commands never contain a key: the first-time
  * command asks for it with `read`, so it is not left in the shell's history.
  */
