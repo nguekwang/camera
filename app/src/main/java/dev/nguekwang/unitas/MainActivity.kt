@@ -684,7 +684,7 @@ class MainActivity : AppCompatActivity() {
 
     /**
      * Takes a picture of a page or a screen and reads its text on the phone. Saved: the picture
-     * and its text (DOC_{time}.jpg and .txt) go into the event folder. Snap: the picture is a snap
+     * and its text ({time}.jpg and .txt) go into the event folder. Snap: the picture is a snap
      * and the text is only shown. Either way the text is shown with a copy button.
      */
     private fun shootDocument() {

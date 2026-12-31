@@ -27,7 +27,7 @@ class CaptureTest {
 
     @Test fun captureNames() {
         val t = java.time.LocalDateTime.of(2026, 12, 31, 9, 5, 7, 123_000_000)
-        assertEquals("SCR_20261231_090507_123.mp4", FileNaming.screenRecordName(t))
-        assertEquals("CAP_20261231_090507_123.m4a", FileNaming.audioCaptureName(t))
+        assertEquals("2026-12-31_09-05-07_123.mp4", FileNaming.screenRecordName(t))
+        assertEquals("2026-12-31_09-05-07_123.m4a", FileNaming.audioCaptureName(t))
     }
 }
