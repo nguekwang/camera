@@ -1,5 +1,6 @@
 package dev.nguekwang.camera.ui.photo
 
+import dev.nguekwang.camera.ui.common.HorreaActions
 import dev.nguekwang.camera.ui.common.HorreaHeader
 import dev.nguekwang.camera.ui.common.ToolRow
 import androidx.compose.foundation.layout.size
@@ -104,10 +105,15 @@ fun PhotoGridScreen(a: Actions, header: HorreaHeader = { ToolRow(actions = it) }
         // Back leaves the opened folder (the phone's back gesture; there is no top bar).
         androidx.activity.compose.BackHandler(enabled = folder != null) { folder = null }
         header {
-            IconButton(onClick = { byFolder = !byFolder; folder = null }) {
-                Icon(if (byFolder) Icons.Filled.GridView else Icons.Filled.Folder, if (byFolder) "All photos" else "By folder")
-            }
-            SortMenu(sort) { sort = it }
+            HorreaActions(
+                onSearch = { a.nav.navigate("search") },
+                sort = { SortMenu(sort) { sort = it } },
+                view = {
+                    IconButton(onClick = { byFolder = !byFolder; folder = null }) {
+                        Icon(if (byFolder) Icons.Filled.GridView else Icons.Filled.Folder, if (byFolder) "All photos" else "By folder")
+                    }
+                },
+            )
         }
         folder?.let { f ->
             Row(Modifier.fillMaxWidth().clickable { folder = null }.padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
