@@ -110,8 +110,12 @@ fun docRoute(name: String) = "studio/doc/" + android.net.Uri.encode(name)
 fun DocsPane(a: Actions) {
     val context = LocalContext.current
     val store = remember { DocStore(context) }
+    val links = remember { DocLinks(context) }
+    val sender = rememberDocSender(a, store, links)
     var version by remember { mutableIntStateOf(0) }
     val files = remember(version) { store.list() }
+    val linked = remember(version) { links.all() }
+    sender.onTaken = { _, _ -> version++ }
     var creating by remember { mutableStateOf(false) }
     var menuFor by remember { mutableStateOf<String?>(null) }
     var renaming by remember { mutableStateOf<String?>(null) }
@@ -150,11 +154,14 @@ fun DocsPane(a: Actions) {
                             Column(Modifier.weight(1f)) {
                                 Text(f.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(
-                                    Format.date(f.lastModified()),
+                                    linked[f.name]?.let { it.repo.substringAfter('/') + "/" + it.path } ?: Format.date(f.lastModified()),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 )
                             }
+                            // A document that goes to GitHub: send it from here too.
+                            if (linked[f.name] != null) SendButton(sender, f.name)
                         }
                         DropdownMenu(expanded = menuFor == f.name, onDismissRequest = { menuFor = null }) {
                             DropdownMenuItem(text = {}, leadingIcon = { Icon(Icons.Filled.DriveFileRenameOutline, "Rename") }, onClick = { renaming = f.name; menuFor = null })
@@ -181,30 +188,13 @@ fun DocsPane(a: Actions) {
     }
 
     if (creating) {
-        // The extension is the one place words are needed: it is what the file is.
-        AlertDialog(
-            onDismissRequest = { creating = false },
-            title = { DialogTitle(Icons.Filled.Add) },
-            text = {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    DocLang.NEW.forEach { ext ->
-                        TextButton(onClick = {
-                            creating = false
-                            val name = uniqueName(store, DocStore.defaultName(ext))
-                            if (store.create(name)) {
-                                version++
-                                a.nav.navigate(docRoute(name))
-                            } else {
-                                a.message("\u26A0")
-                            }
-                        }) { Text(".$ext", fontFamily = FontFamily.Monospace) }
-                    }
-                }
-            },
-            confirmButton = {},
-            dismissButton = { CancelButton { creating = false } },
-        )
+        NewDocDialog(a, store, links, onDismiss = { creating = false }, onDone = { name ->
+            creating = false
+            version++
+            a.nav.navigate(docRoute(name))
+        })
     }
+    sender.Dialogs()
 
     renaming?.let { old ->
         var name by remember(old) { mutableStateOf(old) }
@@ -214,7 +204,12 @@ fun DocsPane(a: Actions) {
             text = { OutlinedTextField(name, { name = it }, singleLine = true) },
             confirmButton = {
                 OkButton(enabled = DocStore.valid(name.trim()), onClick = {
-                    if (store.rename(old, name.trim())) version++ else a.message("\u26A0")
+                    if (store.rename(old, name.trim())) {
+                        links.rename(old, name.trim())
+                        version++
+                    } else {
+                        a.message("\u26A0")
+                    }
                     renaming = null
                 })
             },
@@ -228,7 +223,9 @@ fun DocsPane(a: Actions) {
             title = { DialogTitle(Icons.Filled.Delete, name) },
             confirmButton = {
                 OkButton(danger = true, onClick = {
+                    // Only the phone's copy: what is on GitHub stays.
                     store.delete(name)
+                    links.set(name, null)
                     deleting = null
                     version++
                 })
@@ -245,12 +242,7 @@ fun DocLang.icon(): ImageVector = when (this) {
     else -> Icons.Filled.Code
 }
 
-private fun uniqueName(store: DocStore, name: String): String {
-    if (!java.io.File(store.root, name).exists()) return name
-    val base = name.substringBeforeLast('.', name)
-    val ext = if ('.' in name) "." + name.substringAfterLast('.') else ""
-    return generateSequence(2) { it + 1 }.map { "$base $it$ext" }.first { !java.io.File(store.root, it).exists() }
-}
+private fun uniqueName(store: DocStore, name: String): String = uniqueDocName(store, name)
 
 private fun displayName(context: android.content.Context, uri: Uri): String? =
     runCatching {
@@ -281,15 +273,33 @@ private fun exportDoc(context: android.content.Context, file: java.io.File): Boo
 fun DocEditorScreen(a: Actions, name: String) {
     val context = LocalContext.current
     val store = remember { DocStore(context) }
-    val initial = remember(name) { store.read(name) }
-    if (initial == null) {
-        LaunchedEffect(Unit) {
+    val links = remember { DocLinks(context) }
+    val linked = remember(name) { links.get(name) != null }
+    // A document that goes to GitHub first takes GitHub's newer copy, when the phone's is unchanged.
+    var initial by remember(name) { mutableStateOf<String?>(null) }
+    var loaded by remember(name) { mutableStateOf(false) }
+    LaunchedEffect(name) {
+        var text = withContext(Dispatchers.IO) { store.read(name) }
+        if (text != null && linked) {
+            val newer = kotlinx.coroutines.withTimeoutOrNull(8000) { DocGit(a.c.github, links).newer(name, text!!) }
+            if (newer != null && withContext(Dispatchers.IO) { store.write(name, newer) }) text = newer
+        }
+        initial = text
+        loaded = true
+        if (text == null) {
             a.message("\u26A0")
             a.nav.popBackStack()
         }
+    }
+    val text = initial
+    if (!loaded || text == null) {
+        Box(Modifier.fillMaxSize().background(Ground), contentAlignment = Alignment.Center) {
+            if (!loaded) androidx.compose.material3.CircularProgressIndicator()
+        }
         return
     }
-    DocEditor(a, store, name, initial)
+    val sender = if (linked) rememberDocSender(a, store, links) else null
+    DocEditor(a, store, name, text, sender)
 }
 
 /**
@@ -299,7 +309,7 @@ fun DocEditorScreen(a: Actions, name: String) {
  * code, link) at the cursor.
  */
 @Composable
-private fun DocEditor(a: Actions, store: DocStore, name: String, initial: String) {
+private fun DocEditor(a: Actions, store: DocStore, name: String, initial: String, sender: DocSender?) {
     val scope = rememberCoroutineScope()
     val lang = remember(name) { DocLang.of(name) }
     var value by remember { mutableStateOf(TextFieldValue(initial)) }
@@ -338,7 +348,16 @@ private fun DocEditor(a: Actions, store: DocStore, name: String, initial: String
         delay(1500)
         save()
     }
-    BackHandler { save { a.nav.popBackStack() } }
+    sender?.let {
+        it.onTaken = { _, theirs -> value = TextFieldValue(theirs); saved = theirs; undos.clear(); redos.clear() }
+        it.Dialogs()
+    }
+    // Leaving a changed document that goes to GitHub also sends it (a commit on the edits branch).
+    fun leave() = save {
+        if (sender != null && value.text != initial) sender.send(name)
+        a.nav.popBackStack()
+    }
+    BackHandler { leave() }
 
     fun insert(before: String, after: String = "", linePrefix: Boolean = false) {
         val t = value.text
@@ -359,7 +378,7 @@ private fun DocEditor(a: Actions, store: DocStore, name: String, initial: String
 
     Column(Modifier.fillMaxSize().background(Ground).imePadding()) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { save { a.nav.popBackStack() } }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
+            IconButton(onClick = { leave() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
             IconButton(enabled = undos.isNotEmpty() && !preview, onClick = {
                 redos.add(value); value = undos.removeAt(undos.size - 1); lastPush = 0
             }) { Icon(Icons.AutoMirrored.Filled.Undo, "Undo") }
@@ -371,6 +390,8 @@ private fun DocEditor(a: Actions, store: DocStore, name: String, initial: String
                     Icon(if (preview) Icons.Filled.Edit else Icons.Filled.Visibility, if (preview) "Edit" else "Preview")
                 }
             }
+            // Send to GitHub (a pull request), after saving what is on the screen.
+            if (sender != null) SendButton(sender, name, before = { go -> save(go) })
             Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis, color = DarkGray, modifier = Modifier.padding(horizontal = 8.dp))
         }
         if (lang == DocLang.MARKDOWN && !preview) {

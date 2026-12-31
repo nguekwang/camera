@@ -8,7 +8,7 @@ import java.net.UnknownHostException
 import javax.net.ssl.SSLException
 
 /** An error the user can understand. [message] is shown as is. */
-class UserError(message: String, cause: Throwable? = null) : Exception(message, cause)
+open class UserError(message: String, cause: Throwable? = null) : Exception(message, cause)
 
 /** A B2 failure or a refused request, with a message the user can read. */
 class ApiException(val status: Int, val code: String, message: String) : IOException(message)

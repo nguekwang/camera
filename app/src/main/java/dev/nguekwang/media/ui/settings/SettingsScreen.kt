@@ -193,6 +193,10 @@ fun SettingsScreen(a: Actions) {
                 if (s.lastSyncError.isNotEmpty()) InfoLine(Icons.Filled.Warning, s.lastSyncError, "Last failure", MaterialTheme.colorScheme.error)
             }
 
+            // GitHub, for documents (Markdown and program sources); the B2 key above is for media.
+            SectionDivider()
+            GitHubSettings(a)
+
             SectionDivider()
             SwitchRow(Icons.Filled.Autorenew, "Auto sync", s.autoSync) { v -> scope.launch { a.c.settings.setAutoSync(v) } }
             ChoiceRow(Icons.Filled.Schedule, "Sync interval", Opt("${s.syncIntervalHours}h"), listOf(1, 3, 6, 12, 24).map { Opt("${it}h") to it }, enabled = s.autoSync) { v ->
@@ -311,7 +315,7 @@ fun SettingsScreen(a: Actions) {
     )
 }
 
-private const val TOKEN_MASK = "********"
+internal const val TOKEN_MASK = "********"
 
 private sealed interface TestResult {
     data class Ok(val info: dev.nguekwang.media.data.api.InfoDto) : TestResult
