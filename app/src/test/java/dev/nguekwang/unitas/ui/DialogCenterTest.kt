@@ -12,6 +12,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CreateNewFolder
+import androidx.compose.ui.res.vectorResource
 import dev.nguekwang.unitas.R
 import dev.nguekwang.unitas.isSentence
 import dev.nguekwang.unitas.showQuietly
@@ -103,6 +104,24 @@ class DialogCenterTest {
         val dialog = ShadowDialog.getLatestDialog()
         assertNotNull(dialog)
         save(dialog.window!!.decorView, "dialog-compose-name.png")
+        controller.pause().stop().destroy()
+    }
+
+    @Test
+    fun eventDialogShot() {
+        val controller = Robolectric.buildActivity(androidx.fragment.app.FragmentActivity::class.java).setup()
+        controller.get().setContent {
+            UnitasTheme {
+                NameDialog(
+                    androidx.compose.ui.graphics.vector.ImageVector.vectorResource(R.drawable.ic_event_start), "",
+                    onDismiss = {}, valid = { dev.nguekwang.unitas.FileNaming.eventName(it) != null },
+                ) {}
+            }
+        }
+        idle()
+        val dialog = ShadowDialog.getLatestDialog()
+        assertNotNull(dialog)
+        save(dialog.window!!.decorView, "dialog-event-name.png")
         controller.pause().stop().destroy()
     }
 }

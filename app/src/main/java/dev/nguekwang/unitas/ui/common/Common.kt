@@ -434,7 +434,13 @@ fun NameDialog(
     AppAlertDialog(
         onDismissRequest = onDismiss,
         title = { DialogTitle(icon) },
-        text = { androidx.compose.material3.OutlinedTextField(value = text, onValueChange = { text = it }, singleLine = singleLine) },
+        // The typed name is centered too (AGENTS.md: center everything; a name is not a sentence).
+        text = {
+            androidx.compose.material3.OutlinedTextField(
+                value = text, onValueChange = { text = it }, singleLine = singleLine,
+                textStyle = androidx.compose.material3.LocalTextStyle.current.copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center),
+            )
+        },
         confirmButton = { OkButton({ onOk(text.trim()) }, enabled = valid(text.trim())) },
         dismissButton = { CancelButton(onDismiss) },
     )
