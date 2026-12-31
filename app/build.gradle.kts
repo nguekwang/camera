@@ -24,8 +24,8 @@ android {
         applicationId = "dev.nguekwang.camera"
         minSdk = 26
         targetSdk = 37
-        versionCode = 30
-        versionName = "0.27.0"
+        versionCode = 31
+        versionName = "0.28.0"
     }
 
     // Release builds are signed in GitHub Actions (.github/workflows/release.yml).
@@ -119,6 +119,13 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-guava:1.11.0")
 
     implementation("com.squareup.okhttp3:okhttp:5.5.1")
+
+    // The officina's documents: Markdown to HTML for the preview (GitHub tables, strikethrough, task lists).
+    val commonmark = "0.33.0"
+    implementation("org.commonmark:commonmark:$commonmark")
+    implementation("org.commonmark:commonmark-ext-gfm-tables:$commonmark")
+    implementation("org.commonmark:commonmark-ext-gfm-strikethrough:$commonmark")
+    implementation("org.commonmark:commonmark-ext-task-list-items:$commonmark")
 
     val coil = "3.7.0"
     implementation("io.coil-kt.coil3:coil-compose:$coil")
