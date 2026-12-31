@@ -1,5 +1,6 @@
 package dev.nguekwang.unitas.ui.music
 
+import dev.nguekwang.unitas.ui.common.FillButton
 import androidx.compose.material.icons.filled.*
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -63,7 +64,7 @@ fun TrackListScreen(a: Actions, type: String, key: String) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             Text(title, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 style = androidx.compose.material3.MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).padding(end = 8.dp))
-            Button(onClick = { a.playTracks(list, 0) }) { Icon(Icons.Filled.PlayArrow, "Play all") }
+            FillButton(onClick = { a.playTracks(list, 0) }) { Icon(Icons.Filled.PlayArrow, "Play all") }
             OutlinedButton(onClick = { a.playTracks(list, 0, shuffle = true) }, modifier = Modifier.padding(start = 8.dp)) { Icon(Icons.Filled.Shuffle, "Shuffle") }
         }
         LazyColumn {

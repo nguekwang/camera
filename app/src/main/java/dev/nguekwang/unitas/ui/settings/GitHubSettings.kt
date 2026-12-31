@@ -1,5 +1,6 @@
 package dev.nguekwang.unitas.ui.settings
 
+import dev.nguekwang.unitas.ui.common.FillButton
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import dev.nguekwang.unitas.ui.common.KeyField
@@ -51,7 +52,9 @@ fun GitHubSettings(a: Actions) {
     Column(Modifier.padding(horizontal = 16.dp)) {
         KeyField(token, { token = it }, Icons.Filled.Code, "GitHub token", "github_pat_", secret = true)
         Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Button(enabled = !testing && token.isNotBlank(), onClick = {
+            // Not disabled (Material would make it see-through): while testing or with no token a tap does nothing.
+            FillButton(onClick = {
+                if (testing || token.isBlank()) return@FillButton
                 testing = true
                 scope.launch {
                     if (token != TOKEN_MASK) withContext(Dispatchers.IO) { a.c.ghToken.set(token) }

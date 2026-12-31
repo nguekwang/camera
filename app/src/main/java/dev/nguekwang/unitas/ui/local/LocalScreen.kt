@@ -1,5 +1,6 @@
 package dev.nguekwang.unitas.ui.local
 
+import dev.nguekwang.unitas.ui.common.ShownIconButton
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import dev.nguekwang.unitas.ui.common.ConfirmDialog
@@ -268,8 +269,8 @@ private fun Browser(a: Actions, context: Context, initialPath: String?, initialS
                 Icon(if (clip.move) Icons.AutoMirrored.Filled.DriveFileMove else Icons.Filled.ContentCopy, null, Modifier.padding(start = 16.dp))
                 Text("${clip.files.size}", Modifier.padding(start = 8.dp).weight(1f))
                 IconButton(onClick = { clipboard = null }) { Icon(Icons.Filled.Close, "Cancel") }
-                IconButton(enabled = dir != null && busy == null, onClick = {
-                    val target = dir ?: return@IconButton
+                ShownIconButton(enabled = dir != null && busy == null, onClick = {
+                    val target = dir ?: return@ShownIconButton
                     clipboard = null
                     work {
                         withContext(Dispatchers.IO) {

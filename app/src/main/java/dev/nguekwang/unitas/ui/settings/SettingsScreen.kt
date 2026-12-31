@@ -1,5 +1,6 @@
 package dev.nguekwang.unitas.ui.settings
 
+import dev.nguekwang.unitas.ui.common.FillButton
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import dev.nguekwang.unitas.ui.common.ConfirmDialog
@@ -96,10 +97,12 @@ fun SettingsScreen(a: Actions) {
                 KeyField(appKey, { appKey = it }, Icons.Filled.Key, "B2 applicationKey", "applicationKey", secret = true)
                 KeyField(bucket, { bucket = it }, Icons.Filled.Inventory2, "Bucket", "bucket")
                 Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Button(enabled = !testing, onClick = {
+                    // Not disabled while testing (Material would make it see-through): a second tap does nothing.
+                    FillButton(onClick = {
+                        if (testing) return@FillButton
                         if (keyId.isBlank() || appKey.isBlank() || bucket.isBlank()) {
                             testResult = TestResult.Failed("Enter the keyID, applicationKey and bucket")
-                            return@Button
+                            return@FillButton
                         }
                         testing = true
                         scope.launch {
