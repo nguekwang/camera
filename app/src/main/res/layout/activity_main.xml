@@ -24,7 +24,7 @@
         android:layout_weight="1">
 
         <!-- In photo mode the preview takes the shape of the photo, so what is seen is what is saved. -->
-        <dev.nguekwang.unitas.RatioFrame
+        <dev.nguekwang.vnitas.RatioFrame
             android:id="@+id/ratio_frame"
             android:layout_width="match_parent"
             android:layout_height="match_parent">
@@ -32,7 +32,7 @@
                 android:id="@+id/preview"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent" />
-        </dev.nguekwang.unitas.RatioFrame>
+        </dev.nguekwang.vnitas.RatioFrame>
 
         <ImageButton
             android:id="@+id/ratio_button"
@@ -108,7 +108,7 @@
                     android:visibility="gone" />
             </FrameLayout>
         </FrameLayout>
-        <dev.nguekwang.unitas.SaveToggle
+        <dev.nguekwang.vnitas.SaveToggle
             android:id="@+id/save_toggle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content" />
@@ -118,7 +118,7 @@
             android:layout_weight="1">
         </FrameLayout>
     </LinearLayout>
-    <dev.nguekwang.unitas.ModeStrip
+    <dev.nguekwang.vnitas.ModeStrip
         android:id="@+id/mode_strip"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -143,7 +143,7 @@
             android:layout_weight="1" />
         <ImageButton
             android:id="@+id/event_button"
-            style="@style/Widget.Unitas.IconButton"
+            style="@style/Widget.VNITAS.IconButton"
             android:layout_width="@dimen/pill_width"
             android:layout_height="@dimen/pill_height"
             android:contentDescription="@string/start_event"
@@ -154,7 +154,7 @@
             android:layout_weight="1" />
         <ImageButton
             android:id="@+id/shutter_button"
-            style="@style/Widget.Unitas.IconButton"
+            style="@style/Widget.VNITAS.IconButton"
             android:layout_width="@dimen/pill_width"
             android:layout_height="@dimen/pill_height"
             android:contentDescription="@string/shutter"
@@ -165,7 +165,7 @@
             android:layout_weight="1" />
         <ImageButton
             android:id="@+id/lens_button"
-            style="@style/Widget.Unitas.IconButton"
+            style="@style/Widget.VNITAS.IconButton"
             android:layout_width="@dimen/pill_width"
             android:layout_height="@dimen/pill_height"
             android:contentDescription="@string/switch_lens"

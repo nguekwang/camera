@@ -13,7 +13,7 @@
      See the License for the specific language governing permissions and
      limitations under the License.
 -->
-<!-- unitas-mobile: Media3's own controller layout, copied from media3-ui 1.11.2 with one change:
+<!-- VNITAS: Media3's own controller layout, copied from media3-ui 1.11.2 with one change:
      the settings (gear) button is removed. No settings symbol outside the temperatio tab (owner,
      2026-12-31); the speed is in the top bar (SpeedButton). -->
 <merge xmlns:android="http://schemas.android.com/apk/res/android">
