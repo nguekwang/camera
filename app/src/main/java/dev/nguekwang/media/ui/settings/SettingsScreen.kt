@@ -175,13 +175,6 @@ fun SettingsScreen(a: Actions) {
             }
 
             SectionDivider()
-            ChoiceRow(Icons.Filled.MusicVideo, "Playback cache limit", Opt(Format.size(s.mediaCacheMb.toLong() shl 20)), listOf(256, 512, 1024, 2048, 4096, 8192, 10240).map { Opt(Format.size(it.toLong() shl 20)) to it }) { v ->
-                scope.launch { a.c.settings.setMediaCacheMb(v) }
-            }
-            // The new image cache size takes effect at the next start.
-            ChoiceRow(Icons.Filled.Image, "Image cache limit", Opt(Format.size(s.imageCacheMb.toLong() shl 20)), listOf(128, 256, 512, 1024, 2048).map { Opt(Format.size(it.toLong() shl 20)) to it }) { v ->
-                scope.launch { a.c.settings.setImageCacheMb(v) }
-            }
             ListItem(
                 modifier = Modifier.clickable { confirmClear = true },
                 leadingContent = { Icon(Icons.Filled.DeleteSweep, "Clear cache") },
@@ -238,29 +231,6 @@ private sealed interface TestResult {
     data class Failed(val reason: String) : TestResult
 }
 
-/** A choice value: a short value (a size, "3h", "1.5x") or an icon. */
-private data class Opt(val text: String? = null, val icon: ImageVector? = null)
-
-@Composable
-private fun OptView(o: Opt) {
-    if (o.icon != null) Icon(o.icon, null) else Text(o.text ?: "")
-}
-
-
-@Composable
-private fun <T> ChoiceRow(icon: ImageVector, label: String, value: Opt, options: List<Pair<Opt, T>>, enabled: Boolean = true, onPick: (T) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    ListItem(
-        modifier = Modifier.clickable(enabled = enabled) { open = true },
-        leadingContent = { Icon(icon, label) },
-        headlineContent = { OptView(value) },
-        trailingContent = {
-            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-                options.forEach { (o, v) -> DropdownMenuItem(text = { OptView(o) }, onClick = { onPick(v); open = false }) }
-            }
-        },
-    )
-}
 
 private tailrec fun android.content.Context.activity(): android.app.Activity? = when (this) {
     is android.app.Activity -> this
