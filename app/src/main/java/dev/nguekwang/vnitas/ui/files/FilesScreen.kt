@@ -1,0 +1,321 @@
+package dev.nguekwang.vnitas.ui.files
+
+import dev.nguekwang.vnitas.ui.common.HorreaActions
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import dev.nguekwang.vnitas.ui.common.HorreaHeader
+import dev.nguekwang.vnitas.ui.common.ToolRow
+import dev.nguekwang.vnitas.ui.common.icon
+import androidx.compose.material.icons.automirrored.filled.*
+import androidx.compose.material.icons.filled.*
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
+import androidx.compose.material.icons.filled.CleaningServices
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.CreateNewFolder
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SdStorage
+import androidx.compose.material.icons.filled.Upload
+import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material3.Card
+import androidx.compose.material3.ExperimentalMaterial3Api
+import dev.nguekwang.vnitas.ui.common.AppFab
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.media3.common.util.UnstableApi
+import androidx.paging.compose.collectAsLazyPagingItems
+import dev.nguekwang.vnitas.core.Format
+import dev.nguekwang.vnitas.core.MediaKind
+import dev.nguekwang.vnitas.data.db.DownloadStatus
+import dev.nguekwang.vnitas.data.db.FileQuery
+import dev.nguekwang.vnitas.data.db.SortOrder
+import dev.nguekwang.vnitas.data.work.WorkScheduler
+import dev.nguekwang.vnitas.ui.Actions
+import dev.nguekwang.vnitas.ui.MarksViewModel
+import dev.nguekwang.vnitas.ui.QueryViewModel
+import dev.nguekwang.vnitas.ui.common.EmptyState
+import dev.nguekwang.vnitas.ui.common.FileRow
+import dev.nguekwang.vnitas.ui.common.ProgressLine
+import dev.nguekwang.vnitas.ui.common.ValueBar
+import dev.nguekwang.vnitas.ui.common.SectionDivider
+import dev.nguekwang.vnitas.data.db.MediaFile
+import dev.nguekwang.vnitas.ui.common.SectionHeader
+import dev.nguekwang.vnitas.ui.common.FolderRow
+import dev.nguekwang.vnitas.ui.common.PathTitle
+import dev.nguekwang.vnitas.ui.roots.Roots
+import dev.nguekwang.vnitas.ui.common.SortMenu
+import dev.nguekwang.vnitas.ui.common.NameDialog
+import java.io.File
+import dev.nguekwang.vnitas.ui.theme.Ground
+import dev.nguekwang.vnitas.ui.theme.DarkGray
+
+/** The file manager overview: storage by type, clean-up suggestions, categories, folders. */
+/**
+ * The horrea documents tab: every file that is not a video, song or photo (PDF, text, office
+ * files...), the same way officina ends with its documents tab. The folders are in the temperatio tab.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@UnstableApi
+@Composable
+fun FilesScreen(a: Actions, header: HorreaHeader = { ToolRow(actions = it) }) {
+    var sort by rememberSaveable { mutableStateOf(SortOrder.NAME) }
+    val query = FileQuery(kinds = setOf(MediaKind.OTHER), sort = sort)
+    val vm: QueryViewModel = viewModel(key = query.toString()) { QueryViewModel(a.c, query) }
+    val items = vm.items.collectAsLazyPagingItems()
+    var menu by remember { mutableStateOf<String?>(null) }
+    Column(Modifier.fillMaxSize()) {
+        header { HorreaActions(onSearch = { a.nav.navigate("search") }, sort = { SortMenu(sort) { sort = it } }) }
+        if (items.itemCount == 0) {
+            EmptyState(Icons.Filled.Description)
+        } else {
+            LazyColumn {
+                items(items.itemCount) { i ->
+                    val f = items[i] ?: return@items
+                    FileRow(f, onClick = { a.open(f, null, -1) }, onLongClick = { menu = f.path })
+                }
+            }
+        }
+    }
+    menu?.let { FileActionsSheet(a, listOf(it), onDismiss = { menu = null }) }
+}
+
+/**
+ * Space used on B2 and on this phone, then the folder entries. Shown in the temperatio tab. No
+ * cleanup entries: files on B2 are kept, not cleaned up (owner, 2026-12-31).
+ */
+@UnstableApi
+@Composable
+fun StoragePanel(a: Actions) {
+    val usage by a.c.db.files().usage().collectAsState(initial = emptyList())
+    val dlBytes by a.c.db.downloads().doneBytes().collectAsState(initial = 0L)
+    val cacheBytes by produceState(0L, usage) { value = a.c.mediaCacheEvictor.sizeBytes }
+    val total = usage.sumOf { it.bytes }
+    // A plain column inside the temperatio tab's scrolling column.
+    Column {
+        Card(Modifier.fillMaxWidth().padding(16.dp), shape = RoundedCornerShape(16.dp)) {
+            Column(Modifier.padding(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.Cloud, "B2 usage", tint = MaterialTheme.colorScheme.onSurface)
+                    Spacer(Modifier.width(10.dp))
+                    Text("${Format.size(total)}  ${usage.sumOf { it.count }}", style = MaterialTheme.typography.headlineSmall)
+                }
+                Spacer(Modifier.height(10.dp))
+                // One dark gray block per type, in the order of the list below, split by black gaps.
+                Row(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)).background(Ground)) {
+                    usage.sortedBy { it.kind }.forEach { u ->
+                        if (total > 0 && u.bytes > 0) Box(
+                            Modifier.fillMaxHeight().weight(u.bytes.toFloat() / total)
+                                .padding(end = 2.dp).clip(RoundedCornerShape(5.dp)).background(DarkGray)
+                        )
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                usage.sortedBy { it.kind }.forEach { u ->
+                    val k = MediaKind.fromCode(u.kind)
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
+                        Icon(k.icon(), k.label, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.weight(1f))
+                        Text("${u.count}  ${Format.size(u.bytes)}", style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    val tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    Icon(Icons.Filled.PhoneAndroid, "This device", tint = tint, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Icon(Icons.Filled.Download, "Downloads", tint = tint, modifier = Modifier.size(16.dp))
+                    Text(" ${Format.size(dlBytes)}   ", style = MaterialTheme.typography.bodySmall, color = tint)
+                    Icon(Icons.Filled.Cached, "Playback cache", tint = tint, modifier = Modifier.size(16.dp))
+                    Text(" ${Format.size(cacheBytes)}", style = MaterialTheme.typography.bodySmall, color = tint)
+                }
+            }
+        }
+        SectionDivider()
+        dev.nguekwang.vnitas.ui.roots.RootEntries(a)
+    }
+}
+
+/** Folder browser with multi-select, upload and new folder. */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@UnstableApi
+@Composable
+fun BrowseScreen(a: Actions, path: String) {
+    var sort by rememberSaveable { mutableStateOf(SortOrder.NAME) }
+    val query = FileQuery(parent = path, sort = sort)
+    val vm: QueryViewModel = viewModel(key = query.toString()) { QueryViewModel(a.c, query) }
+    val items = vm.items.collectAsLazyPagingItems()
+    val folders by a.c.repository.subfolders(path).collectAsState(initial = emptyList())
+    val marks: MarksViewModel = viewModel { MarksViewModel(a.c) }
+    val dls by marks.downloaded.collectAsState()
+    val progress by marks.progress.collectAsState()
+    val last by a.c.db.userData().lastInFolder(path).collectAsState(initial = null)
+    val lastFile by produceState<MediaFile?>(null, last?.path) { value = last?.path?.let { a.c.repository.get(it) } }
+    var selected by remember { mutableStateOf(setOf<String>()) }
+    var menu by remember { mutableStateOf<List<String>?>(null) }
+    var newFolder by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        uploadAll(a, context, uris, path)
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
+            // Back clears the selection first (the phone's back gesture; there is no top bar).
+            androidx.activity.compose.BackHandler(enabled = selected.isNotEmpty()) { selected = emptySet() }
+            ToolRow(title = {
+                PathTitle(if (selected.isNotEmpty()) "${selected.size}" else Roots.path(Roots.REMOTE, path))
+            }) {
+                if (selected.isNotEmpty()) {
+                    IconButton(onClick = { selected = emptySet() }) { Icon(Icons.Filled.Close, "Clear selection") }
+                    IconButton(onClick = { menu = selected.toList() }) { Icon(Icons.Filled.MoreVert, "Actions") }
+                } else {
+                    IconButton(onClick = { newFolder = true }) { Icon(Icons.Filled.CreateNewFolder, "New folder") }
+                    SortMenu(sort) { sort = it }
+                }
+            }
+            LazyColumn(Modifier.fillMaxSize()) {
+                // Continue from here: the file of this folder played last, and where it stopped.
+                val resume = lastFile
+                val at = last
+                if (resume != null && at != null && selected.isEmpty()) item {
+                    ListItem(
+                        modifier = Modifier.clickable { a.open(resume, FileQuery(parent = path, kinds = setOf(resume.mediaKind), sort = sort), -1) },
+                        leadingContent = { Icon(Icons.Filled.Restore, "Continue", tint = MaterialTheme.colorScheme.onSurface) },
+                        headlineContent = { Text(resume.displayTitle, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        supportingContent = {
+                            if (at.durationMs > 0) ValueBar(Format.duration(at.positionMs), Format.duration(at.durationMs), at.positionMs.toFloat() / at.durationMs)
+                            else Text(Format.duration(at.positionMs), style = MaterialTheme.typography.bodySmall)
+                        },
+                    )
+                    SectionDivider()
+                }
+                items(folders.size) { i ->
+                    val f = folders[i]
+                    FolderRow(f.name, onClick = { a.nav.navigate(Roots.b2Route(f.path)) })
+                }
+                items(items.itemCount) { i ->
+                    val f = items[i] ?: return@items
+                    FileRow(
+                        f,
+                        onClick = {
+                            if (selected.isNotEmpty()) selected = if (f.path in selected) selected - f.path else selected + f.path
+                            else a.open(f, if (f.mediaKind == MediaKind.OTHER) null else FileQuery(parent = path, kinds = setOf(f.mediaKind), sort = sort), -1)
+                        },
+                        onLongClick = { selected = selected + f.path },
+                        selected = f.path in selected,
+                        downloaded = f.path in dls,
+                        progress = progress[f.path],
+                    )
+                }
+                if (folders.isEmpty() && items.itemCount == 0) item { EmptyState(Icons.Filled.FolderOpen) }
+            }
+        }
+        if (selected.isEmpty()) AppFab(
+            onClick = { picker.launch(arrayOf("*/*")) },
+            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+        ) { Icon(Icons.Filled.Upload, "Upload") }
+    }
+    menu?.let { FileActionsSheet(a, it, onDismiss = { menu = null }, onChanged = { selected = emptySet() }) }
+    if (newFolder) NameDialog(Icons.Filled.CreateNewFolder, "", onDismiss = { newFolder = false }) { name ->
+        newFolder = false
+        a.run { a.c.repository.makeFolder(path, name) }
+    }
+}
+
+/** Files downloaded for offline use, with progress and removal. */
+@OptIn(ExperimentalMaterial3Api::class)
+@UnstableApi
+@Composable
+fun DownloadsScreen(a: Actions) {
+    val downloads by a.c.db.downloads().all().collectAsState(initial = emptyList())
+    val context = LocalContext.current
+    Column(Modifier.fillMaxSize()) {
+        if (downloads.isEmpty()) return@Column EmptyState(Icons.Filled.Download)
+        LazyColumn {
+            items(downloads.size) { i ->
+                val d = downloads[i]
+                ListItem(
+                    modifier = Modifier.clickable {
+                        if (d.status == DownloadStatus.DONE) a.run { a.c.repository.get(d.path)?.let { a.open(it, null, 0) } }
+                    },
+                    headlineContent = { Text(d.path.substringAfterLast('/'), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    supportingContent = {
+                        Column {
+                            when (d.status) {
+                                DownloadStatus.DONE -> Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Filled.Check, "Done", modifier = Modifier.size(16.dp))
+                                    Text("  ${Format.size(File(d.localPath).length())}")
+                                }
+                                DownloadStatus.FAILED -> Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Filled.Warning, "Failed", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(16.dp))
+                                    Text("  ${d.error ?: ""}", color = MaterialTheme.colorScheme.error)
+                                }
+                                else -> {
+                                    ValueBar(Format.size(d.bytes), Format.size(d.total), if (d.total > 0) d.bytes.toFloat() / d.total else 0f)
+                                }
+                            }
+                        }
+                    },
+                    trailingContent = {
+                        Row {
+                            if (d.status == DownloadStatus.FAILED) IconButton(onClick = { WorkScheduler.download(context, d.path) }) { Icon(Icons.Filled.Refresh, "Retry") }
+                            IconButton(onClick = {
+                                WorkScheduler.cancelDownload(context, d.path)
+                                a.run { a.c.repository.deleteDownload(d.path) }
+                            }) { Icon(Icons.Filled.Delete, "Delete from device") }
+                        }
+                    },
+                )
+            }
+        }
+    }
+}
+
+/** Files that are not videos, music or photos. */
+@OptIn(ExperimentalMaterial3Api::class)
+@UnstableApi
+@Composable
+fun ListScreen(a: Actions, source: String) = FilesScreen(a)
