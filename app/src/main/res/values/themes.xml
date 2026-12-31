@@ -8,8 +8,9 @@
         <item name="android:fontFamily">@font/noto_sans</item>
         <item name="fontFamily">@font/noto_sans</item>
         <item name="android:textColorPrimary">@color/gray_light</item>
-        <item name="android:textColorSecondary">@color/gray_dark</item>
-        <item name="android:textColorHint">@color/gray_dark</item>
+        <!-- #666666 is never text (owner, 2026-12-31): secondary text and hints are light gray too. -->
+        <item name="android:textColorSecondary">@color/gray_light</item>
+        <item name="android:textColorHint">@color/gray_light</item>
         <item name="colorPrimary">@color/ground</item>
         <item name="colorPrimaryDark">@color/ground</item>
         <item name="colorAccent">@color/gray_light</item>
@@ -70,7 +71,7 @@
         <item name="colorBackgroundFloating">@color/gray_dark</item>
         <item name="android:textColorPrimary">@color/gray_light</item>
         <item name="android:textColorSecondary">@color/gray_light</item>
-        <item name="android:textColorHint">@color/ground</item>
+        <item name="android:textColorHint">@color/gray_light</item>
         <item name="android:textColorAlertDialogListItem">@color/gray_light</item>
         <item name="colorAccent">@color/gray_light</item>
         <item name="colorControlNormal">@color/ground</item>

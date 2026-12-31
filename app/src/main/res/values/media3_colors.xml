@@ -1,0 +1,12 @@
+<resources>
+    <!-- Media3's player draws its text and round buttons in pure white and its shades in
+         see-through black. The app uses only #333333, #666666 and #F3F3F3, with nothing
+         see-through (owner, 2026-12-31): white becomes light gray 3 (#F3F3F3), the bars and
+         panels the solid ground (#333333), and the shade over the whole picture is left out
+         (a solid one would hide the video while the controls are up). -->
+    <color name="exo_white">#FFF3F3F3</color>
+    <color name="exo_white_opacity_70">#FFF3F3F3</color>
+    <color name="exo_black_opacity_60">#00000000</color>
+    <color name="exo_black_opacity_70">#FF333333</color>
+    <color name="exo_bottom_bar_background">#FF333333</color>
+</resources>

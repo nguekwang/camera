@@ -8,7 +8,7 @@ plugins {
 }
 
 android {
-    namespace = "dev.nguekwang.camera"
+    namespace = "dev.nguekwang.unitas"
     compileSdk {
         version = release(37) {
             minorApiLevel = 2
@@ -24,8 +24,8 @@ android {
         applicationId = "dev.nguekwang.camera"
         minSdk = 26
         targetSdk = 37
-        versionCode = 49
-        versionName = "0.42.0"
+        versionCode = 55
+        versionName = "0.48.0"
 
         // Built for the owner's phone only (arm64). Older 32-bit and x86 phones cannot run it.
         // Without this the OCR library (ML Kit) packs its native code four times (about 11 MB each).
@@ -66,6 +66,7 @@ android {
             matchingFallbacks += "release"
         }
     }
+    // The emulator tests (app/src/androidTest) run on r8check; the Robolectric tests stay on debug.
     testBuildType = "r8check"
 
     compileOptions {
@@ -92,6 +93,15 @@ android {
                 "https://maven-central.storage-download.googleapis.com/maven2",
             )
         }
+    }
+}
+
+// testBuildType also moves the Robolectric tests; keep them on debug (testDebugUnitTest), where
+// nothing is shrunk, and off r8check.
+androidComponents {
+    beforeVariants { variant ->
+        variant.hostTests[com.android.build.api.variant.HostTestBuilder.UNIT_TEST_TYPE]?.enable =
+            variant.buildType == "debug"
     }
 }
 

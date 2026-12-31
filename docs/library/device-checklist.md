@@ -4,7 +4,7 @@ The build environment has no real device or emulator, so every item below is "Un
 
 | # | Item | Steps | Expected | Result |
 | --- | --- | --- | --- | --- |
-| B1 | Connect to a private bucket | In Settings, enter the keyID, applicationKey and bucket and tap Save and test connection | The bucket name and permission appear | Unchecked |
+| B1 | Connect to a private bucket | In temperatio, enter the keyID, applicationKey and bucket and tap Save and test connection | The bucket name and permission appear | Unchecked |
 | B2 | Fetch the list | Tap Sync now | Home shows the counts | Unchecked |
 | B3 | A list of tens of thousands | Sync a bucket with tens of thousands of files | Does not crash midway; counts match; scrolling stays smooth | Unchecked |
 | B4 | Video streaming | Open a video | Playback starts within a few seconds | Unchecked |
