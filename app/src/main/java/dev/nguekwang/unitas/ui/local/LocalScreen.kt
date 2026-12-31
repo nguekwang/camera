@@ -89,6 +89,7 @@ import dev.nguekwang.unitas.data.db.SortOrder
 import dev.nguekwang.unitas.data.local.LocalEntry
 import dev.nguekwang.unitas.data.local.LocalFiles
 import dev.nguekwang.unitas.data.local.StorageAccess
+import dev.nguekwang.unitas.data.local.DownloadPlace
 import dev.nguekwang.unitas.data.local.Volume
 import dev.nguekwang.unitas.data.work.WorkScheduler
 import dev.nguekwang.unitas.ui.Actions
@@ -146,6 +147,9 @@ private fun LocalContent(a: Actions, initialPath: String?, initialSelection: Set
     val askLegacy = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         granted = StorageAccess.granted(context)
     }
+
+    // Once access is on, downloads made before it move to local://remote.
+    LaunchedEffect(granted) { if (granted) runCatching { withContext(Dispatchers.IO) { DownloadPlace.sync(context, a.c) } } }
 
     if (!granted) {
         Column(Modifier.fillMaxSize()) {
@@ -218,6 +222,8 @@ private fun Browser(a: Actions, context: Context, initialPath: String?, initialS
             } catch (e: Exception) {
                 a.message(ErrorText.of(e))
             } finally {
+                // A downloaded file deleted or moved here is no longer a download.
+                runCatching { withContext(Dispatchers.IO) { DownloadPlace.sync(context, a.c) } }
                 busy = null
                 reload++
             }

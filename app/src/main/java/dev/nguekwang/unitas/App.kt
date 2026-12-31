@@ -34,6 +34,10 @@ class App : Application(), SingletonImageLoader.Factory, Configuration.Provider 
         Screenshots.schedule(this)
         WorkScheduler.ensureChannel(this)
         container.appScope.launch {
+            // Downloads belong in local://remote; bring older ones there and forget deleted ones.
+            runCatching { dev.nguekwang.unitas.data.local.DownloadPlace.sync(this@App, container) }
+        }
+        container.appScope.launch {
             WorkScheduler.schedulePeriodic(this@App)
             // The library is always the whole bucket now: a cache made for a folder would answer for the wrong files.
             if (container.settings.dropOldFolder()) {

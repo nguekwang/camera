@@ -24,14 +24,8 @@ android {
         applicationId = "dev.nguekwang.camera"
         minSdk = 26
         targetSdk = 37
-        versionCode = 62
-        versionName = "0.55.0"
-
-        // Built for the owner's phone only (arm64). Older 32-bit and x86 phones cannot run it.
-        // Without this the OCR library (ML Kit) packs its native code four times (about 11 MB each).
-        ndk {
-            abiFilters += "arm64-v8a"
-        }
+        versionCode = 63
+        versionName = "0.56.0"
     }
 
     // Release builds are signed in GitHub Actions (.github/workflows/release.yml).

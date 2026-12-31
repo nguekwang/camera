@@ -117,5 +117,4 @@ class AppContainer(private val context: Context) {
 
     val artDir: File get() = File(context.filesDir, "art").apply { mkdirs() }
     val videoThumbDir: File get() = File(context.cacheDir, "vthumb").apply { mkdirs() }
-    val downloadDir: File get() = File(context.getExternalFilesDir(null) ?: context.filesDir, "downloads").apply { mkdirs() }
 }
