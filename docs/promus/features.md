@@ -94,11 +94,11 @@ Opened from the row with the phone symbol in the folders section of the Files ta
 
 ## 8. Cache and network
 
-List (Room), thumbnails and photos (Coil disk cache; video thumbnails are saved as small JPEGs), music and video (Media3 SimpleCache, keyed by file ID and name). The playback cache limit changes as soon as it is set, and anything over it is removed oldest first. The image cache limit applies from the next launch. There is a button to clear the cache.
+List (Room), thumbnails and photos (Coil disk cache; video thumbnails are saved as small JPEGs), music and video (Media3 SimpleCache, keyed by file ID and name). The limits are fixed: 10 GB for playback and 1 GB for images, and anything over them is removed oldest first. There is a button to clear the cache.
 
 ## 9. Settings
 
-No headings: groups are split by a short line (#434343, round ends). From the top: manual sync with the time of the last sync, and the reason of a failed sync in two lines (what went wrong, what to do); B2 keyID, applicationKey and bucket, save and test (shows bucket, permission and download host); playback cache limit (10 GB by default), image cache limit (1 GB by default), clearing the cache; saving the playback position; the camera's folders; app version.
+No headings: groups are split by a short line (#434343, round ends). From the top: manual sync with the time of the last sync, and the reason of a failed sync in two lines (what went wrong, what to do); B2 keyID, applicationKey and bucket, save and test (shows bucket, permission and download host); clearing the cache (the limits are fixed at 10 GB and 1 GB); the camera's folders; app version.
 
 The list is always synced automatically every hour, and always from the whole bucket. Shuffle and repeat are changed in the music player, the video speed in the video player (it is kept for the next video). The applicationKey is shown as `********` after saving. There are no favorites (owner, 2026-12-31).
 
