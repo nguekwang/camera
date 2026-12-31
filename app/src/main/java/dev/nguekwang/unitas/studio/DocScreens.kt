@@ -1,6 +1,7 @@
 package dev.nguekwang.unitas.studio
 
 import dev.nguekwang.unitas.ui.common.EditorBar
+import dev.nguekwang.unitas.ui.common.ShownIconButton
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -373,7 +374,7 @@ private fun DocEditor(a: Actions, store: DocStore, name: String, initial: String
             }
             // Send to GitHub (a pull request), after saving what is on the screen.
             if (sender != null) SendButton(sender, name, before = { go -> save(go) })
-            Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis, color = DarkGray, modifier = Modifier.padding(horizontal = 8.dp))
+            Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis, color = LightGray, modifier = Modifier.padding(horizontal = 8.dp))
         }
         if (lang == DocLang.MARKDOWN && !preview) {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {

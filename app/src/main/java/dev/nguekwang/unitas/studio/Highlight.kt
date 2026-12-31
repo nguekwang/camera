@@ -11,8 +11,9 @@ import dev.nguekwang.unitas.ui.theme.DarkGray
 
 /**
  * Syntax highlighting in the app's three colors only: the kind of a word shows by weight, slant
- * and the dim gray, not by hue. Keywords and tags are bold, strings and Markdown emphasis are
- * italic, comments are dim (#666666), inline code sits on a #666666 fill.
+ * and a fill, not by hue or a dimmer text color (#666666 is never text). Keywords and tags are
+ * bold, strings, comments and Markdown emphasis are italic, inline code sits on a #666666 fill,
+ * marks such as quotes and rules stay plain.
  *
  * It is a set of regular expressions per language, tried in order; a span already taken by an
  * earlier rule (a string, a comment) is not styled again. The same approach as Markor: plain
@@ -21,11 +22,11 @@ import dev.nguekwang.unitas.ui.theme.DarkGray
 object Highlight {
     private val KEYWORD = SpanStyle(fontWeight = FontWeight.Bold)
     private val STRING = SpanStyle(fontStyle = FontStyle.Italic)
-    private val COMMENT = SpanStyle(color = DarkGray, fontStyle = FontStyle.Italic)
+    private val COMMENT = SpanStyle(fontStyle = FontStyle.Italic)
     private val NUMBER = SpanStyle(fontStyle = FontStyle.Italic)
     private val CODE = SpanStyle(background = DarkGray)
     private val HEADING = SpanStyle(fontWeight = FontWeight.Bold)
-    private val MARK = SpanStyle(color = DarkGray)
+    private val MARK = SpanStyle()
 
     private class Rule(val regex: Regex, val style: SpanStyle, val group: Int = 0)
 

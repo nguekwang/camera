@@ -247,7 +247,7 @@ fun PhotoViewerScreen(a: Actions, queryId: Int, index: Int, path: String) {
 @Composable
 private fun PhotoInfo(a: Actions, f: MediaFile, modifier: Modifier) {
     val taken by produceState(f.takenAt, f.path) { value = f.takenAt ?: PhotoExif.takenAt(a.c, f) }
-    Column(modifier.fillMaxWidth().background(Color(0xCC333333)).navigationBarsPadding().padding(16.dp)) {
+    Column(modifier.fillMaxWidth().background(Ground).navigationBarsPadding().padding(16.dp)) {
         Text(f.name, color = LightGray, style = MaterialTheme.typography.titleSmall)
         InfoLine(Icons.Filled.PhotoCamera, taken?.let { Format.date(it) } ?: "?", "Taken", LightGray)
         InfoLine(Icons.Filled.Update, Format.date(f.modified), "Modified", LightGray)

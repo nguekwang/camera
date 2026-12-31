@@ -1,6 +1,7 @@
 package dev.nguekwang.unitas.ui.video
 
 import dev.nguekwang.unitas.ui.common.ViewerBar
+import dev.nguekwang.unitas.ui.common.FillButton
 import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.filled.*
 import android.content.pm.ActivityInfo
@@ -151,13 +152,13 @@ class VideoPlayerActivity : ComponentActivity() {
                     }
                     error?.let { msg ->
                         Column(
-                            Modifier.align(Alignment.Center).clip(MaterialTheme.shapes.extraLarge).background(Color(0xCC333333)).padding(24.dp),
+                            Modifier.align(Alignment.Center).clip(MaterialTheme.shapes.extraLarge).background(Ground).padding(24.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             Icon(Icons.Filled.Warning, null, tint = LightGray)
                             Text(msg, color = LightGray)
-                            Button(onClick = {
+                            FillButton(onClick = {
                                 error = null
                                 player.prepare()
                                 player.play()

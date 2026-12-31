@@ -2,6 +2,8 @@ package dev.nguekwang.unitas.studio
 
 import dev.nguekwang.unitas.ui.common.PlayIcon
 import dev.nguekwang.unitas.ui.common.EditorBar
+import dev.nguekwang.unitas.ui.common.ToggleSymbol
+import dev.nguekwang.unitas.ui.common.ShownIconButton
 import android.graphics.Bitmap
 import android.media.AudioAttributes
 import android.media.AudioFormat
@@ -271,11 +273,10 @@ private fun MusicEditor(a: Actions, project: Project, store: ProjectStore, initi
         // Tracks.
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
             song.tracks.forEachIndexed { i, t ->
-                IconToggleButton(checked = i == trackIndex, onCheckedChange = { trackIndex = i }) {
-                    Icon(
-                        t.instrument.icon(), t.instrument.name,
-                        tint = if (i == trackIndex) LightGray else LightGray.copy(alpha = if (t.muted) 0.2f else 0.45f),
-                    )
+                ToggleSymbol(checked = i == trackIndex, onCheckedChange = { trackIndex = i }) {
+                    // A muted track shows the muted speaker instead of its instrument (no dimmer color).
+                    if (t.muted) Icon(Icons.AutoMirrored.Filled.VolumeOff, t.instrument.name)
+                    else Icon(t.instrument.icon(), t.instrument.name)
                 }
             }
             IconButton(onClick = { adding = true }) { Icon(Icons.Filled.Add, "New track") }
@@ -293,11 +294,11 @@ private fun MusicEditor(a: Actions, project: Project, store: ProjectStore, initi
                 )
                 Icon(Icons.Filled.Straighten, "Note length", Modifier.size(20.dp))
                 listOf(1, 2, 4, 8).forEach { n ->
-                    IconToggleButton(checked = length == n, onCheckedChange = { length = n }, modifier = Modifier.size(36.dp)) {
-                        Text("$n", color = if (length == n) LightGray else LightGray.copy(alpha = 0.45f))
+                    ToggleSymbol(checked = length == n, onCheckedChange = { length = n }, modifier = Modifier.size(36.dp)) {
+                        Text("$n", color = LightGray)
                     }
                 }
-                IconButton(enabled = song.tracks.size > 1, onClick = {
+                ShownIconButton(enabled = song.tracks.size > 1, onClick = {
                     edit(song.copy(tracks = song.tracks.filterIndexed { i, _ -> i != trackIndex }))
                     trackIndex = trackIndex.coerceAtMost(song.tracks.size - 1)
                 }) { Icon(Icons.Filled.Delete, "Delete track") }
