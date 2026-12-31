@@ -142,21 +142,15 @@
         <receiver
             android:name=".UpdateResult"
             android:exported="false" />
-        <!-- Promus, the media library (package dev.nguekwang.media), with its own launcher icon. -->
+        <!-- Promus, the media library (package dev.nguekwang.media). No launcher icon of its own:
+             it opens from inside the app, in the camera's task. -->
         <activity
             android:name="dev.nguekwang.media.MainActivity"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_promus"
-            android:roundIcon="@mipmap/ic_launcher_promus"
             android:label="@string/promus_name"
-            android:taskAffinity="dev.nguekwang.promus"
             android:theme="@style/Theme.B2Media"
             android:launchMode="singleTop"
             android:windowSoftInputMode="adjustResize">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
             <intent-filter>
                 <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
                 <category android:name="android.intent.category.DEFAULT" />

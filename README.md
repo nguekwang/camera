@@ -2,12 +2,12 @@
 
 A camera app for Android (Kotlin + CameraX) with Promus, the media library for a Backblaze B2 bucket, built into the same app. Requires Android 8.0 or later.
 
-## One app, two icons
+## One app, one icon
 
 - fons: the camera (`app/src/main/java/dev/nguekwang/camera/`). The camera button and the lock screen camera open it too
 - Promus: the media library (`app/src/main/java/dev/nguekwang/media/`, formerly the nguekwang/promus repository, brought in with its full history). See `docs/promus/README.md`
 - One Gradle module, `app`: both are in `app/src/main/` (code, resources and one manifest), with their tests in `app/src/test/` and Promus's Room schemas in `app/schemas/`
-- Both icons open the same app (package `dev.nguekwang.camera`), each in its own task. The app updates itself from this repository's GitHub releases
+- The home screen has one icon, fons. Promus (the library, the studio and the settings) opens from inside the app, in the same task as the camera. One package, `dev.nguekwang.camera`; the app updates itself from this repository's GitHub releases
 - The camera's folders (save folder and screenshot folder) are changed on Promus's settings screen, in the camera section
 
 ## Features
