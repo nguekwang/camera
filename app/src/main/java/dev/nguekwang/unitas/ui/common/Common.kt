@@ -1,0 +1,352 @@
+package dev.nguekwang.unitas.ui.common
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.automirrored.filled.*
+import androidx.compose.material.icons.filled.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.DownloadDone
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import coil3.compose.SubcomposeAsyncImage
+import dev.nguekwang.unitas.core.Format
+import dev.nguekwang.unitas.core.MediaKind
+import dev.nguekwang.unitas.data.db.MediaFile
+import dev.nguekwang.unitas.image.Thumb
+
+fun MediaKind.icon(): ImageVector = when (this) {
+    MediaKind.VIDEO -> Icons.Filled.Videocam
+    MediaKind.AUDIO -> Icons.Filled.MusicNote
+    MediaKind.IMAGE -> Icons.Filled.Image
+    MediaKind.OTHER -> Icons.AutoMirrored.Filled.InsertDriveFile
+}
+
+@Composable
+fun Thumbnail(file: MediaFile, modifier: Modifier = Modifier, size: Dp = 48.dp, corner: Dp = 8.dp) {
+    ThumbBox(if (file.mediaKind == MediaKind.OTHER) null else Thumb(file), file.mediaKind.icon(), modifier, size, corner)
+}
+
+/** A rounded square with the picture of [model] cropped into it, or [icon] while there is none. */
+@Composable
+fun ThumbBox(model: Any?, icon: ImageVector, modifier: Modifier = Modifier, size: Dp = 48.dp, corner: Dp = 8.dp) {
+    Box(
+        modifier.then(if (size != Dp.Unspecified) Modifier.size(size) else Modifier).clip(RoundedCornerShape(corner)).background(MaterialTheme.colorScheme.surfaceVariant),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (model == null) {
+            Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else {
+            SubcomposeAsyncImage(
+                model = model,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+                error = { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) } },
+                loading = { Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant)) },
+            )
+        }
+    }
+}
+
+@Composable
+fun FileRow(
+    file: MediaFile,
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null,
+    selected: Boolean = false,
+    downloaded: Boolean = false,
+    progress: Float? = null,
+    subtitle: String? = null,
+    trailing: @Composable (() -> Unit)? = null,
+) {
+    ListRow(
+        title = file.displayTitle,
+        subtitle = subtitle ?: "${Format.size(file.size)}  ${Format.date(file.modified)}",
+        onClick = onClick,
+        onLongClick = onLongClick,
+        selected = selected,
+        leading = {
+            Thumbnail(file)
+            if (progress != null) ProgressLine(progress, Modifier.align(Alignment.BottomCenter).padding(bottom = 3.dp).width(42.dp))
+        },
+    ) {
+        if (downloaded) Icon(Icons.Filled.DownloadDone, "Downloaded", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp))
+        trailing?.invoke()
+    }
+}
+
+/**
+ * The one list row of the file lists: a 48 dp picture on the left (a check mark on it when
+ * [selected]), the name and a small grey line under it, then [trailing]. [quiet] drops the
+ * press ripple and the vibration on a long press.
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+fun ListRow(
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null,
+    selected: Boolean = false,
+    quiet: Boolean = false,
+    leading: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit,
+    trailing: @Composable RowScope.() -> Unit = {},
+) {
+    val click = if (quiet) {
+        Modifier.combinedClickable(interactionSource = null, indication = null, hapticFeedbackEnabled = false, onClick = onClick, onLongClick = onLongClick)
+    } else {
+        Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick)
+    }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)
+            .then(click)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box {
+            leading()
+            if (selected) Icon(Icons.Filled.CheckCircle, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.align(Alignment.TopEnd).size(18.dp))
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                subtitle,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        trailing()
+    }
+}
+
+/** A one-line settings field with a symbol in front; [secret] hides what is typed. Spaces are dropped. */
+@Composable
+fun KeyField(value: String, onValueChange: (String) -> Unit, icon: ImageVector, label: String, placeholder: String, secret: Boolean = false) {
+    androidx.compose.material3.OutlinedTextField(
+        value = value, onValueChange = { onValueChange(it.trim()) }, singleLine = true,
+        leadingIcon = { Icon(icon, label) }, placeholder = { Text(placeholder) },
+        visualTransformation = if (secret) androidx.compose.ui.text.input.PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
+        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+            keyboardType = if (secret) androidx.compose.ui.text.input.KeyboardType.Password else androidx.compose.ui.text.input.KeyboardType.Ascii,
+            autoCorrectEnabled = false,
+        ),
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+    )
+}
+
+/** An empty screen: one large icon, and an optional icon button under it. */
+@Composable
+fun EmptyState(icon: ImageVector = Icons.Filled.Inbox, action: Pair<ImageVector, () -> Unit>? = null) {
+    Column(
+        Modifier.fillMaxSize().padding(32.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(56.dp))
+        if (action != null) {
+            Spacer(Modifier.padding(8.dp))
+            OutlinedButton(onClick = action.second) { Icon(action.first, null) }
+        }
+    }
+}
+
+/** A section heading drawn as an icon; [text] is only for numbers (counts, sizes). */
+@Composable
+fun SectionHeader(icon: ImageVector, modifier: Modifier = Modifier, text: String? = null, trailing: @Composable (() -> Unit)? = null) {
+    Row(modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 16.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(text ?: "", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+        trailing?.invoke()
+    }
+}
+
+/**
+ * Divides the settings tab's groups in place of headings: a thin line, a little lighter than the
+ * ground, stopping short of both edges, with round ends (a half circle at each end).
+ */
+@Composable
+fun SectionDivider() {
+    androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).height(1.dp)) {
+        val r = size.height / 2
+        drawLine(
+            color = dev.nguekwang.unitas.ui.theme.Rule,
+            start = androidx.compose.ui.geometry.Offset(r, r),
+            end = androidx.compose.ui.geometry.Offset(size.width - r, r),
+            strokeWidth = size.height,
+            cap = androidx.compose.ui.graphics.StrokeCap.Round,
+        )
+    }
+}
+
+/** How far a video or song was played, like a resume bar: #F3F3F3 over #666666, round ends. */
+@Composable
+fun ProgressLine(fraction: Float, modifier: Modifier = Modifier) {
+    androidx.compose.foundation.Canvas(modifier.fillMaxWidth().height(3.dp)) {
+        val r = size.height / 2
+        val y = r
+        drawLine(dev.nguekwang.unitas.ui.theme.DarkGray, androidx.compose.ui.geometry.Offset(r, y), androidx.compose.ui.geometry.Offset(size.width - r, y), size.height, androidx.compose.ui.graphics.StrokeCap.Round)
+        val end = r + (size.width - 2 * r) * fraction.coerceIn(0f, 1f)
+        drawLine(dev.nguekwang.unitas.ui.theme.LightGray, androidx.compose.ui.geometry.Offset(r, y), androidx.compose.ui.geometry.Offset(end, y), size.height, androidx.compose.ui.graphics.StrokeCap.Round)
+    }
+}
+
+@Composable
+fun ErrorBanner(message: String, onRetry: (() -> Unit)? = null) {
+    Row(
+        Modifier.fillMaxWidth().padding(12.dp).clip(RoundedCornerShape(10.dp))
+            .background(MaterialTheme.colorScheme.errorContainer).padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // The reason stays as text: the warning sign alone would not say how to fix it.
+        Icon(Icons.Filled.Warning, null, tint = MaterialTheme.colorScheme.onErrorContainer)
+        Spacer(Modifier.width(10.dp))
+        Text(message, color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        if (onRetry != null) OutlinedButton(onClick = onRetry) { Icon(Icons.Filled.Refresh, "Retry") }
+    }
+}
+
+/** Dialog buttons drawn as a check mark and a cross. */
+@Composable
+fun OkButton(onClick: () -> Unit, enabled: Boolean = true, danger: Boolean = false) {
+    androidx.compose.material3.TextButton(onClick = onClick, enabled = enabled) {
+        Icon(Icons.Filled.Check, "OK", tint = if (danger) MaterialTheme.colorScheme.error else androidx.compose.ui.graphics.Color.Unspecified)
+    }
+}
+
+@Composable
+fun CancelButton(onClick: () -> Unit) {
+    androidx.compose.material3.TextButton(onClick = onClick) { Icon(Icons.Filled.Close, "Cancel") }
+}
+
+/** A dialog title: an icon, then an optional name or number. */
+@Composable
+fun DialogTitle(icon: ImageVector, text: String? = null) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, null)
+        if (text != null) {
+            Spacer(Modifier.width(10.dp))
+            Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** A detail line: an icon in place of the field name, then the value. */
+@Composable
+fun InfoLine(icon: ImageVector, value: String, label: String, color: androidx.compose.ui.graphics.Color? = null) {
+    Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, label, tint = color ?: MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(10.dp))
+        Text(value, style = MaterialTheme.typography.bodyMedium, color = color ?: androidx.compose.ui.graphics.Color.Unspecified)
+    }
+}
+
+/**
+ * What is left of the old top app bar: a thin row with the screen's symbols on the right and,
+ * where there is one, the folder or name on the left. No title bar and no gap for the status bar
+ * (the screen around it already leaves that). Back is the phone's own back gesture.
+ */
+@Composable
+fun ToolRow(title: (@Composable () -> Unit)? = null, actions: @Composable RowScope.() -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f)) { title?.invoke() }
+        actions()
+    }
+}
+
+/** The row of symbols that picks a horrea kind, with the shown kind's own symbols at its right end. */
+typealias HorreaHeader = @Composable (actions: @Composable RowScope.() -> Unit) -> Unit
+
+/**
+ * The one row of symbols under the bottom tabs that picks a sub tab (horrea, officina), with the
+ * shown screen's own symbols, if any, at its right end.
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+fun SubTabs(selected: Int, tabs: List<Pair<ImageVector, String>>, onSelect: (Int) -> Unit, actions: @Composable RowScope.() -> Unit = {}) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        androidx.compose.material3.PrimaryTabRow(selectedTabIndex = selected, modifier = Modifier.weight(1f)) {
+            tabs.forEachIndexed { i, (icon, label) ->
+                androidx.compose.material3.Tab(selected = selected == i, onClick = { onSelect(i) }, icon = { Icon(icon, label) })
+            }
+        }
+        actions()
+    }
+}
+
+/**
+ * The one dialog that asks for a name or a short text: the dialog's symbol, a text field, and
+ * OK while [valid] holds for the trimmed text. [onOk] gets the trimmed text.
+ */
+@Composable
+fun NameDialog(
+    icon: ImageVector,
+    initial: String,
+    onDismiss: () -> Unit,
+    singleLine: Boolean = true,
+    valid: (String) -> Boolean = { it.isNotBlank() },
+    onOk: (String) -> Unit,
+) {
+    var text by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(initial) }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { DialogTitle(icon) },
+        text = { androidx.compose.material3.OutlinedTextField(value = text, onValueChange = { text = it }, singleLine = singleLine) },
+        confirmButton = { OkButton({ onOk(text.trim()) }, enabled = valid(text.trim())) },
+        dismissButton = { CancelButton(onDismiss) },
+    )
+}
+
+/** The one yes/no dialog (delete, clear): the symbol and what it acts on, an optional [text], OK and cancel. */
+@Composable
+fun ConfirmDialog(
+    icon: ImageVector,
+    name: String?,
+    onDismiss: () -> Unit,
+    danger: Boolean = false,
+    text: (@Composable () -> Unit)? = null,
+    onOk: () -> Unit,
+) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { DialogTitle(icon, name) },
+        text = text,
+        confirmButton = { OkButton(onOk, danger = danger) },
+        dismissButton = { CancelButton(onDismiss) },
+    )
+}

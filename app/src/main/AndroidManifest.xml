@@ -52,7 +52,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:taskAffinity="dev.nguekwang.camera"
+            android:taskAffinity="dev.nguekwang.unitas"
             android:launchMode="singleTask"
             android:screenOrientation="portrait"
             android:windowSoftInputMode="adjustResize">
@@ -145,14 +145,14 @@
             android:name=".UpdateResult"
             android:exported="false" />
         <activity
-            android:name="dev.nguekwang.camera.ui.video.VideoPlayerActivity"
+            android:name="dev.nguekwang.unitas.ui.video.VideoPlayerActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"
             android:exported="false"
             android:supportsPictureInPicture="false"
             android:theme="@style/Theme.Unitas.Player" />
 
         <service
-            android:name="dev.nguekwang.camera.playback.PlaybackService"
+            android:name="dev.nguekwang.unitas.playback.PlaybackService"
             android:exported="true"
             android:foregroundServiceType="mediaPlayback">
             <intent-filter>
