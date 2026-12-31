@@ -73,7 +73,17 @@
             android:textColor="@color/gray_light" />
     </FrameLayout>
     <include layout="@layout/audio_panel" />
-    <include layout="@layout/rec_timer" />
+    <!-- While a video or audio recording runs, the snap/save toggle and the mode strip are hidden
+         (INVISIBLE, so nothing moves) and the time is shown in their place. -->
+    <FrameLayout
+        android:id="@+id/controls_area"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+    <LinearLayout
+        android:id="@+id/mode_controls"
+        android:orientation="vertical"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
     <!-- Snap or save, with the list of snaps on the left and the screenshot folder on the right. -->
     <LinearLayout
         android:id="@+id/toggle_row"
@@ -132,6 +142,9 @@
         android:layout_marginHorizontal="8dp"
         android:background="@drawable/mode_strip_frame"
         android:paddingVertical="@dimen/mode_strip_padding" />
+    </LinearLayout>
+    <include layout="@layout/rec_timer" />
+    </FrameLayout>
     <!-- Three pills of the same size, spread evenly: the spaces take the rest. -->
     <LinearLayout
         android:id="@+id/shutter_row"

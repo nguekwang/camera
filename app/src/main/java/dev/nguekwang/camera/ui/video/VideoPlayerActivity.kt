@@ -59,7 +59,8 @@ import dev.nguekwang.camera.ui.theme.LightGray
 /**
  * Full-screen video player. Streams from B2 with Range requests through the
  * shared media cache, so seeking fetches only the needed bytes. Survives
- * rotation (configChanges in the manifest) without rebuffering.
+ * rotation (configChanges in the manifest) without rebuffering. The player and its controls
+ * come from [FonsPlayer], the same as the snaps opened from the fons tab.
  */
 @UnstableApi
 class VideoPlayerActivity : ComponentActivity() {
@@ -71,7 +72,6 @@ class VideoPlayerActivity : ComponentActivity() {
     private var title by mutableStateOf("")
     private var controlsVisible by mutableStateOf(true)
     private var speed by mutableStateOf(1.0f)
-    private var speedMenu by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -79,14 +79,7 @@ class VideoPlayerActivity : ComponentActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val path = intent.getStringExtra(EXTRA_PATH) ?: return finish()
 
-        player = ExoPlayer.Builder(this)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(c.mediaDataSourceFactory))
-            .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)
-            .setHandleAudioBecomingNoisy(true)
-            .setSeekBackIncrementMs(10_000)
-            .setSeekForwardIncrementMs(10_000)
-            .setWakeMode(C.WAKE_MODE_NETWORK)
-            .build()
+        player = FonsPlayer.build(this, DefaultMediaSourceFactory(c.mediaDataSourceFactory))
         player.addListener(object : Player.Listener {
             // The speed set here is also the speed the next video starts at (owner, 2026-12-31: set in the player, not in Settings).
             override fun onPlaybackParametersChanged(playbackParameters: androidx.media3.common.PlaybackParameters) {
@@ -148,18 +141,7 @@ class VideoPlayerActivity : ComponentActivity() {
                     AndroidView(
                         modifier = Modifier.fillMaxSize(),
                         factory = { ctx ->
-                            PlayerView(ctx).apply {
-                                this.player = this@VideoPlayerActivity.player
-                                setShowPreviousButton(true)
-                                setShowNextButton(true)
-                                setShowSubtitleButton(true)
-                                setShowFastForwardButton(true)
-                                setShowRewindButton(true)
-                                setFullscreenButtonClickListener { full -> setFullscreen(full) }
-                                setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { v ->
-                                    controlsVisible = v == android.view.View.VISIBLE
-                                })
-                            }
+                            FonsPlayer.view(ctx, this@VideoPlayerActivity.player, onControls = { controlsVisible = it }, onFullscreen = { setFullscreen(it) })
                         },
                     )
                     if (controlsVisible) {
@@ -169,21 +151,7 @@ class VideoPlayerActivity : ComponentActivity() {
                         ) {
                             IconButton(onClick = { finish() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = LightGray) }
                             Text(title, color = LightGray, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                            Box {
-                                androidx.compose.material3.TextButton(onClick = { speedMenu = true }) {
-                                    Icon(Icons.Filled.Speed, "Playback speed", tint = LightGray)
-                                    Text(" ${speed}x", color = LightGray)
-                                }
-                                androidx.compose.material3.DropdownMenu(expanded = speedMenu, onDismissRequest = { speedMenu = false }) {
-                                    SPEEDS.forEach { v ->
-                                        androidx.compose.material3.DropdownMenuItem(
-                                            text = { Text("${v}x") },
-                                            onClick = { speedMenu = false; player.setPlaybackSpeed(v) },
-                                            trailingIcon = { if (v == speed) Icon(Icons.Filled.Check, null) },
-                                        )
-                                    }
-                                }
-                            }
+                            SpeedButton(speed) { player.setPlaybackSpeed(it) }
                         }
                     }
                     error?.let { msg ->
@@ -237,6 +205,5 @@ class VideoPlayerActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_PATH = "path"
-        private val SPEEDS = listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f)
     }
 }

@@ -1,9 +1,5 @@
 <resources>
     <!-- On screen the app shows symbols; the words below that name a button are read by TalkBack only. Failures show a warning sign and a short reason. -->
-    <string name="snap_prev">Previous</string>
-    <string name="snap_next">Next</string>
-    <string name="snap_delete">Delete</string>
-    <string name="snap_close">Close</string>
     <string name="copy_label">Copy</string>
     <string name="app_name">unitas-mobile</string>
     <string name="audio_denied">\u26A0 mic</string>
