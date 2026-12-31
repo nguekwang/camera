@@ -1,5 +1,6 @@
 package dev.nguekwang.unitas.studio
 
+import dev.nguekwang.unitas.ui.common.AppAlertDialog
 import dev.nguekwang.unitas.ui.common.PlayIcon
 import dev.nguekwang.unitas.ui.common.EditorBar
 import dev.nguekwang.unitas.ui.common.ToggleSymbol
@@ -48,7 +49,6 @@ import androidx.compose.material.icons.filled.ViewWeek
 import androidx.compose.material.icons.filled.Waves
 import androidx.compose.material.icons.filled.TripOrigin
 import androidx.compose.material.icons.filled.Straighten
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -310,7 +310,7 @@ private fun MusicEditor(a: Actions, project: Project, store: ProjectStore, initi
     }
 
     if (adding) {
-        AlertDialog(
+        AppAlertDialog(
             onDismissRequest = { adding = false },
             title = { DialogTitle(Icons.Filled.Add) },
             text = {

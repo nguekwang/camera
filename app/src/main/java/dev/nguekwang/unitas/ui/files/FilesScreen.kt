@@ -83,6 +83,9 @@ import dev.nguekwang.unitas.ui.common.ValueBar
 import dev.nguekwang.unitas.ui.common.SectionDivider
 import dev.nguekwang.unitas.data.db.MediaFile
 import dev.nguekwang.unitas.ui.common.SectionHeader
+import dev.nguekwang.unitas.ui.common.FolderRow
+import dev.nguekwang.unitas.ui.common.PathTitle
+import dev.nguekwang.unitas.ui.roots.Roots
 import dev.nguekwang.unitas.ui.common.SortMenu
 import dev.nguekwang.unitas.ui.common.NameDialog
 import java.io.File
@@ -117,21 +120,6 @@ fun FilesScreen(a: Actions, header: HorreaHeader = { ToolRow(actions = it) }) {
         }
     }
     menu?.let { FileActionsSheet(a, listOf(it), onDismiss = { menu = null }) }
-}
-
-/** The ways into folders: B2 from its root, and this phone. Shown in the temperatio tab under the space used. */
-@Composable
-fun FolderEntries(a: Actions) {
-    ListItem(
-        modifier = Modifier.clickable { a.nav.navigate("browse?path=") },
-        leadingContent = { Icon(Icons.Filled.Folder, "Browse B2 folders") },
-        headlineContent = { Text("/") },
-    )
-    ListItem(
-        modifier = Modifier.clickable { a.nav.navigate("local") },
-        leadingContent = { Icon(Icons.Filled.PhoneAndroid, "Files on this phone") },
-        headlineContent = { Text("/") },
-    )
 }
 
 /**
@@ -186,7 +174,7 @@ fun StoragePanel(a: Actions) {
             }
         }
         SectionDivider()
-        FolderEntries(a)
+        dev.nguekwang.unitas.ui.roots.RootEntries(a)
     }
 }
 
@@ -218,8 +206,7 @@ fun BrowseScreen(a: Actions, path: String) {
             // Back clears the selection first (the phone's back gesture; there is no top bar).
             androidx.activity.compose.BackHandler(enabled = selected.isNotEmpty()) { selected = emptySet() }
             ToolRow(title = {
-                Text(if (selected.isNotEmpty()) "${selected.size}" else "/" + path, maxLines = 1, overflow = TextOverflow.StartEllipsis,
-                    style = MaterialTheme.typography.bodyMedium)
+                PathTitle(if (selected.isNotEmpty()) "${selected.size}" else Roots.path(Roots.REMOTE, path))
             }) {
                 if (selected.isNotEmpty()) {
                     IconButton(onClick = { selected = emptySet() }) { Icon(Icons.Filled.Close, "Clear selection") }
@@ -247,11 +234,7 @@ fun BrowseScreen(a: Actions, path: String) {
                 }
                 items(folders.size) { i ->
                     val f = folders[i]
-                    ListItem(
-                        modifier = Modifier.clickable { a.nav.navigate("browse?path=${android.net.Uri.encode(f.path)}") },
-                        leadingContent = { Icon(Icons.Filled.Folder, null, tint = MaterialTheme.colorScheme.onSurface) },
-                        headlineContent = { Text(f.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    )
+                    FolderRow(f.name, onClick = { a.nav.navigate(Roots.b2Route(f.path)) })
                 }
                 items(items.itemCount) { i ->
                     val f = items[i] ?: return@items

@@ -6,6 +6,21 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.nguekwang.unitas.R
+import dev.nguekwang.unitas.ui.common.TimeText
+import dev.nguekwang.unitas.ui.theme.UnitasTheme
+import kotlinx.coroutines.delay
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Speed
@@ -71,6 +86,7 @@ object AppPlayer {
             setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { onControls(it == android.view.View.VISIBLE) })
             // Only the controls: the picture, artwork and photos inside the player keep their colors.
             findViewById<View>(androidx.media3.ui.R.id.exo_controller)?.let { noPureWhite(it) }
+            findViewById<ComposeView>(R.id.player_time)?.setContent { UnitasTheme { PlayerTime(player) } }
         }
 
     /**
@@ -97,6 +113,32 @@ object AppPlayer {
     private val LIGHT = 0xFFF3F3F3.toInt()
     private val DARK = 0xFF666666.toInt()
 }
+
+/**
+ * Position and length in the player's bottom bar (exo_player_control_view.xml), with the
+ * app's one time part [TimeText], in place of Media3's own time texts.
+ */
+@Composable
+private fun PlayerTime(player: Player) {
+    var position by remember { mutableLongStateOf(0L) }
+    var length by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(player) {
+        while (true) {
+            position = player.currentPosition
+            length = player.duration.takeIf { it != C.TIME_UNSET } ?: 0L
+            delay(TIME_TICK_MS)
+        }
+    }
+    val style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Bold)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        TimeText(position, Modifier.padding(horizontal = 4.dp), style, LightGray)
+        Text("·", style = style, color = LightGray)
+        TimeText(length, Modifier.padding(horizontal = 4.dp), style, LightGray)
+    }
+}
+
+/** How often [PlayerTime] reads the player. */
+private const val TIME_TICK_MS = 200L
 
 /** The speed mark with the current speed; a tap opens the list of [AppPlayer.SPEEDS]. */
 @UnstableApi

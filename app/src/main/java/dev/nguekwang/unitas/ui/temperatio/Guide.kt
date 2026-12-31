@@ -166,6 +166,7 @@ fun KeyButtons(guide: Guide, testing: Boolean, connectDescription: String, onCon
 fun GuidePage(guide: Guide, onClose: () -> Unit) {
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            dev.nguekwang.unitas.ui.common.NoDimBehind()
             Column(
                 Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),

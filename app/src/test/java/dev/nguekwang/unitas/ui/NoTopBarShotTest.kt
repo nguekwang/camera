@@ -59,6 +59,7 @@ class NoTopBarShotTest {
     @Test fun music() = shoot("horrea-music", "horrea", 1)
     @Test fun photos() = shoot("horrea-photos", "horrea", 2)
     @Test fun files() = shoot("horrea-files", "horrea", 3)
+    @Test fun github() = shoot("github", "github")
     @Test fun browse() = shoot("browse", "browse?path=")
     @Test fun downloads() = shoot("downloads", "downloads")
     @Test fun recent() = shoot("list-recent", "list/recent")
