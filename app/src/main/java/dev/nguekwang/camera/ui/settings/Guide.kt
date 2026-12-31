@@ -1,5 +1,10 @@
 package dev.nguekwang.camera.ui.settings
 
+import android.content.ClipData
+import android.content.ClipDescription
+import android.content.ClipboardManager
+import android.content.Context
+import android.os.PersistableBundle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -163,4 +168,11 @@ private fun CommandBlock(command: String) {
             Icon(Icons.Filled.ContentCopy, "Copy: $command")
         }
     }
+}
+
+/** Puts [command] on the clipboard. The command is not secret, so Android may show it in its copy preview. */
+internal fun copyCommand(context: Context, label: String, command: String) {
+    val clip = ClipData.newPlainText(label, command)
+    clip.description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, false) }
+    context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
 }
