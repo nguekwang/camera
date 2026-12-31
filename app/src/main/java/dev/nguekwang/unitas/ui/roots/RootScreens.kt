@@ -13,7 +13,6 @@ import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PhoneAndroid
-import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Source
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
@@ -45,18 +44,18 @@ import dev.nguekwang.unitas.ui.common.PathTitle
 import dev.nguekwang.unitas.ui.common.ToolRow
 
 /**
- * The top of every folder: "/" holds remote (the storage reached over the network: B2 and GitHub)
- * and local (this phone's own storage, all of it, like a files app). Inside, the app treats them
- * the same way; only the top splits them.
+ * The three tops of every folder, written as pseudo URL schemes: git:// (GitHub), remote:// (B2)
+ * and local:// (this phone's own storage, all of it, like a files app). Inside, the app treats
+ * them the same way; only the scheme splits them.
  */
 object Roots {
+    const val GIT = "git"
     const val REMOTE = "remote"
     const val LOCAL = "local"
-    const val B2 = "b2"
-    const val GITHUB = "github"
 
-    /** The path shown on the left of the row of symbols: "/" and the parts that are not empty. */
-    fun path(vararg parts: String): String = "/" + parts.map { it.trim('/') }.filter { it.isNotEmpty() }.joinToString("/")
+    /** The path shown on the left of the row of symbols: "git://owner/repo/a", "remote://a/b", "local://DCIM". */
+    fun path(scheme: String, vararg parts: String): String =
+        "$scheme://" + parts.map { it.trim('/') }.filter { it.isNotEmpty() }.joinToString("/")
 
     fun b2Route(path: String = "") = "browse?path=" + Uri.encode(path)
 
@@ -64,28 +63,16 @@ object Roots {
         "github?repo=${Uri.encode(repo)}&branch=${Uri.encode(branch)}&path=${Uri.encode(path)}"
 }
 
-/** "/": remote and local. */
+/** The ways into folders: git://, remote:// and local://. Shown in the temperatio tab under the space used. */
 @Composable
-fun RootScreen(a: Actions) {
-    Column(Modifier.fillMaxSize()) {
-        ToolRow(title = { PathTitle(Roots.path()) }) {}
-        FolderRow(Roots.REMOTE, onClick = { a.nav.navigate("remote") }, icon = Icons.Filled.Public)
-        FolderRow(Roots.LOCAL, onClick = { a.nav.navigate("local") }, icon = Icons.Filled.PhoneAndroid)
-    }
-}
-
-/** "/remote": B2 and GitHub. */
-@Composable
-fun RemoteScreen(a: Actions) {
-    Column(Modifier.fillMaxSize()) {
-        ToolRow(title = { PathTitle(Roots.path(Roots.REMOTE)) }) {}
-        FolderRow(Roots.B2, onClick = { a.nav.navigate(Roots.b2Route()) }, icon = Icons.Filled.Cloud)
-        FolderRow(Roots.GITHUB, onClick = { a.nav.navigate(Roots.gitHubRoute()) }, icon = Icons.Filled.Source)
-    }
+fun RootEntries(a: Actions) {
+    FolderRow(Roots.path(Roots.GIT), onClick = { a.nav.navigate(Roots.gitHubRoute()) }, icon = Icons.Filled.Source)
+    FolderRow(Roots.path(Roots.REMOTE), onClick = { a.nav.navigate(Roots.b2Route()) }, icon = Icons.Filled.Cloud)
+    FolderRow(Roots.path(Roots.LOCAL), onClick = { a.nav.navigate("local") }, icon = Icons.Filled.PhoneAndroid)
 }
 
 /**
- * "/remote/github": the repositories the GitHub token can write to, then their folders on the
+ * git://: the repositories the GitHub token can write to, then their folders on the
  * default branch. A file opens in the officina document editor, linked to GitHub the same way
  * as a document made there (sent back with the cloud symbol).
  */
@@ -121,7 +108,7 @@ fun GitHubScreen(a: Actions, repo: String, branch: String, path: String) {
     }
 
     Column(Modifier.fillMaxSize()) {
-        ToolRow(title = { PathTitle(Roots.path(Roots.REMOTE, Roots.GITHUB, repo, path)) }) {}
+        ToolRow(title = { PathTitle(Roots.path(Roots.GIT, repo, path)) }) {}
         when {
             // No token yet: the GitHub section of temperatio connects one.
             !hasToken -> EmptyState(Icons.Filled.Source)

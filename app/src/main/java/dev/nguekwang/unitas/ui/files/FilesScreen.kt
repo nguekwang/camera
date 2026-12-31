@@ -122,12 +122,6 @@ fun FilesScreen(a: Actions, header: HorreaHeader = { ToolRow(actions = it) }) {
     menu?.let { FileActionsSheet(a, listOf(it), onDismiss = { menu = null }) }
 }
 
-/** The way into folders: "/", which holds remote (B2, GitHub) and local (this phone). Shown in the temperatio tab under the space used. */
-@Composable
-fun FolderEntries(a: Actions) {
-    FolderRow(Roots.path(), onClick = { a.nav.navigate("root") })
-}
-
 /**
  * Space used on B2 and on this phone, and the cleanup entries (duplicates, large files,
  * downloads). Shown in the temperatio tab; horrea only has the folders.
@@ -191,7 +185,7 @@ fun StoragePanel(a: Actions) {
             enabled = large.isNotEmpty()) { a.nav.navigate("cleanup/large") }
         // No entry for the downloads list: the owner removed that button from the temperatio tab (2026-12-31).
         SectionDivider()
-        FolderEntries(a)
+        dev.nguekwang.unitas.ui.roots.RootEntries(a)
     }
 }
 
@@ -235,7 +229,7 @@ fun BrowseScreen(a: Actions, path: String) {
             // Back clears the selection first (the phone's back gesture; there is no top bar).
             androidx.activity.compose.BackHandler(enabled = selected.isNotEmpty()) { selected = emptySet() }
             ToolRow(title = {
-                PathTitle(if (selected.isNotEmpty()) "${selected.size}" else Roots.path(Roots.REMOTE, Roots.B2, path))
+                PathTitle(if (selected.isNotEmpty()) "${selected.size}" else Roots.path(Roots.REMOTE, path))
             }) {
                 if (selected.isNotEmpty()) {
                     IconButton(onClick = { selected = emptySet() }) { Icon(Icons.Filled.Close, "Clear selection") }

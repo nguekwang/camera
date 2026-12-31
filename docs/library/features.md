@@ -71,16 +71,16 @@ Grid (lazy loading), all or by folder, full view, pinch zoom (1x to 5x), draggin
 - Search: words (several words are ANDed) + filters for type, format, modified time and size + sorting (name, newest, oldest, size)
 - Files tab: B2 usage with a breakdown by type, on-device download and cache sizes, cleanup (duplicate files, large files, downloaded files, cache), categories, folders
 - Duplicate files: files with the same SHA-1 recorded by B2 and the same size are grouped; "Keep the oldest one and select the rest" deletes them in bulk
-- Folders start at "/" (the row with the folder symbol at the bottom of the temperatio tab's storage part). "/" holds two folders: `remote` (storage reached over the network: `b2` and `github`) and `local` (all of this phone's storage, see 7-2). Inside, the app handles them the same way; only the top splits them. The row of symbols shows the path from the top, such as `/remote/b2/...` or `/local/DCIM` (`ui/roots/RootScreens.kt`)
-- Folder view: the B2 hierarchy as is, under `/remote/b2`. Long press for multiple selection
-- `/remote/github`: the repositories the GitHub token can write to, then their folders on the default branch. A file opens in the officina document editor, linked to GitHub like a document made there; a file already on the phone opens its existing copy
+- Folders start at three pseudo URL schemes, shown as three rows at the bottom of the temperatio tab's storage part: `git://` (GitHub), `remote://` (B2) and `local://` (all of this phone's storage, see 7-2). Inside, the app handles them the same way; only the scheme splits them. The row of symbols shows where you are, such as `git://owner/repo/docs`, `remote://transaction/...` or `local://DCIM` (`ui/roots/RootScreens.kt`)
+- Folder view: the B2 hierarchy as is, under `remote://`. Long press for multiple selection
+- `git://`: the repositories the GitHub token can write to, then their folders on the default branch. A file opens in the officina document editor, linked to GitHub like a document made there; a file already on the phone opens its existing copy
 - File actions: open, download (for offline playback, resumable, checks free space), delete from device, share (downloaded files), add to playlist, rename, move, details (SHA-1 and more), delete from B2 (with confirmation)
 - Upload: pick files on the device (several allowed) from the bottom right of the folder view. Sent in the background
 - New folder
 
 ### 7-2. Files on the device (0.4.0, `ui/local/LocalScreen.kt`, `data/local/`)
 
-Opened as `/local` (see above). Works with all the files on this device, up to the space of the device, not on B2.
+Opened as `local://` (see above). Works with all the files on this device, up to the space of the device, not on B2.
 
 - The first time only, the button with the key symbol opens Android's "All files access" setting to turn it on (Android 11 and later). On Android 8 to 10, the storage permission is asked in place. The list reloads automatically when you come back from the setting
 - Internal storage and the memory card (when inserted), each with used/total space. When there is only one, it opens directly

@@ -130,8 +130,6 @@ fun AppRoot(
                 composable("nowplaying") { NowPlayingScreen(actions) }
                 composable("cleanup/{mode}") { e -> CleanupScreen(actions, e.arguments?.getString("mode") ?: "dup") }
                 composable("downloads") { DownloadsScreen(actions) }
-                composable("root") { dev.nguekwang.unitas.ui.roots.RootScreen(actions) }
-                composable("remote") { dev.nguekwang.unitas.ui.roots.RemoteScreen(actions) }
                 composable("local") { LocalScreen(actions) }
                 composable(
                     "github?repo={repo}&branch={branch}&path={path}",
