@@ -1,0 +1,12 @@
+<resources>
+    <style name="Theme.B2Media" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+    <style name="Theme.B2Media.Player" parent="Theme.B2Media">
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
+    <color name="bg">#000000</color>
+    <color name="launcher_bg">#000000</color>
+</resources>
