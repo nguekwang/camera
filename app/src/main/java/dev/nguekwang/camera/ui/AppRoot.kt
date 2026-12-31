@@ -79,7 +79,10 @@ fun AppRoot(
         }
 
         val wantTab by openTab.collectAsState()
-        LaunchedEffect(wantTab) {
+        // Waits for the NavHost below to have its graph (route is null until then): navigating
+        // before that throws (0.35.0 to 0.36.1 closed when Settings was the first tab opened).
+        LaunchedEffect(wantTab, route != null) {
+            if (route == null) return@LaunchedEffect
             val tab = wantTab?.let { name -> TopTab.entries.firstOrNull { it.name == name } } ?: return@LaunchedEffect
             openTab.value = null
             tab.route?.let { actions.openTab(it) }

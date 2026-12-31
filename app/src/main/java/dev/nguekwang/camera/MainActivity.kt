@@ -401,6 +401,8 @@ class MainActivity : AppCompatActivity() {
                     container = container, player = player, openPlayer = openPlayerRequest,
                     playFromSearch = playFromSearch, openTab = openTab,
                     onFons = { showTab(TopTab.FONS) },
+                    // The first tab asked for is the start screen, so nothing navigates before the graph is set.
+                    start = next.route ?: "horrea",
                 )
             }
         }
