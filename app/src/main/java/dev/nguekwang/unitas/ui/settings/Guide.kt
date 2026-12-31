@@ -36,7 +36,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -48,38 +55,58 @@ import androidx.compose.ui.window.DialogProperties
  * Every command has its own copy button. The commands never contain a key: the first-time
  * command asks for it with `read`, so it is not left in the shell's history.
  */
-data class GuideStep(val text: String, val command: String? = null)
+/** A command to copy. [label] names where it runs ("On Arch", "On Termux") when a step has several. */
+data class GuideCommand(val text: String, val label: String? = null)
+
+/** One numbered step. [link] puts a web address on the words that name the page ([link].first must be in [text]). */
+data class GuideStep(
+    val text: String,
+    val commands: List<GuideCommand> = emptyList(),
+    val link: Pair<String, String>? = null,
+)
 
 data class Guide(val title: String, val firstTime: List<GuideStep>, val laterTimes: List<GuideStep>)
 
+private fun cmd(text: String) = listOf(GuideCommand(text))
+private fun install(arch: String, termux: String) =
+    listOf(GuideCommand(arch, "On Arch"), GuideCommand(termux, "On Termux"))
+
 object Guides {
+    /** Backblaze's Application Keys page (asks to sign in first). */
+    const val B2_KEYS_URL = "https://secure.backblaze.com/app_keys.htm"
+
+    /** Where gh's one-time code is entered. */
+    const val GH_DEVICE_URL = "https://github.com/login/device"
+
     val B2 = Guide(
         title = "B2 key",
         firstTime = listOf(
             GuideStep(
-                "In the Backblaze B2 web console, open Application Keys and add a new key, " +
-                    "allowed to the one bucket only (fons does not take a key for all buckets). " +
-                    "Keep the keyID and applicationKey: the applicationKey is shown only once.",
+                "Open Application Keys and add a new key, allowed to the one bucket only " +
+                    "(fons does not take a key for all buckets). Keep the keyID and applicationKey: " +
+                    "the applicationKey is shown only once.",
+                link = "Application Keys" to B2_KEYS_URL,
             ),
-            GuideStep("Install rclone. On the phone (Termux):", "pkg install rclone"),
-            GuideStep("Or on the PC (Arch Linux):", "sudo pacman -S rclone"),
+            GuideStep("Install rclone.", install("sudo pacman -S rclone", "pkg install rclone")),
             GuideStep(
                 "Register the key as the rclone remote \"b2\". The command asks for the keyID, " +
                     "then the applicationKey (not shown while typing).",
-                "read -rp 'keyID: ' id; read -rsp 'applicationKey: ' key; echo; " +
-                    "rclone config create b2 b2 account=\"\$id\" key=\"\$key\"; unset id key",
+                cmd(
+                    "read -rp 'keyID: ' id; read -rsp 'applicationKey: ' key; echo; " +
+                        "rclone config create b2 b2 account=\"\$id\" key=\"\$key\"; unset id key",
+                ),
             ),
             GuideStep(
                 "Show the key. Paste account into keyID and key into applicationKey here, " +
                     "enter the bucket, and press the test button.",
-                "rclone config show b2",
+                cmd("rclone config show b2"),
             ),
         ),
         laterTimes = listOf(
             GuideStep(
                 "On a device where the first time is done, show the key and paste account " +
                     "into keyID and key into applicationKey.",
-                "rclone config show b2",
+                cmd("rclone config show b2"),
             ),
         ),
     )
@@ -87,21 +114,21 @@ object Guides {
     val GH = Guide(
         title = "GitHub token",
         firstTime = listOf(
-            GuideStep("Install the GitHub command line tool. On the phone (Termux):", "pkg install gh"),
-            GuideStep("Or on the PC (Arch Linux):", "sudo pacman -S github-cli"),
+            GuideStep("Install the GitHub command line tool.", install("sudo pacman -S github-cli", "pkg install gh")),
             GuideStep(
-                "Sign in. It shows a one-time code and opens GitHub in the browser; enter the code there.",
-                "gh auth login --hostname github.com --git-protocol https --web",
+                "Sign in. It shows a one-time code; enter it at Device activation.",
+                cmd("gh auth login --hostname github.com --git-protocol https --web"),
+                link = "Device activation" to GH_DEVICE_URL,
             ),
             GuideStep(
                 "Show the token. Paste it into GitHub token here and press the check button.",
-                "gh auth token",
+                cmd("gh auth token"),
             ),
         ),
         laterTimes = listOf(
             GuideStep(
                 "On a device where the first time is done, show the token and paste it here.",
-                "gh auth token",
+                cmd("gh auth token"),
             ),
         ),
     )
@@ -141,10 +168,29 @@ private fun Section(heading: String, steps: List<GuideStep>) {
     Text(heading, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
     steps.forEachIndexed { i, step ->
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("${i + 1}. ${step.text}", style = MaterialTheme.typography.bodyMedium)
-            step.command?.let { CommandBlock(it) }
+            Text(stepText("${i + 1}. ", step), style = MaterialTheme.typography.bodyMedium)
+            step.commands.forEach { c ->
+                if (c.label == null) CommandBlock(c.text)
+                else Column(Modifier.padding(start = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("\u2022 ${c.label}", style = MaterialTheme.typography.bodyMedium)
+                    CommandBlock(c.text)
+                }
+            }
         }
     }
+}
+
+/** The step's text, with the page's name underlined as a link that opens in the browser. */
+private fun stepText(number: String, step: GuideStep): AnnotatedString = buildAnnotatedString {
+    append(number)
+    val link = step.link
+    val at = link?.let { step.text.indexOf(it.first) } ?: -1
+    if (link == null || at < 0) { append(step.text); return@buildAnnotatedString }
+    append(step.text.substring(0, at))
+    withLink(LinkAnnotation.Url(link.second, TextLinkStyles(SpanStyle(textDecoration = TextDecoration.Underline)))) {
+        append(link.first)
+    }
+    append(step.text.substring(at + link.first.length))
 }
 
 /** A command in a gray box, with a button that copies exactly that text. */
