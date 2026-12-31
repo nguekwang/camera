@@ -90,36 +90,48 @@ import dev.nguekwang.unitas.ui.theme.Ground
 import dev.nguekwang.unitas.ui.theme.DarkGray
 
 /** The file manager overview: storage by type, clean-up suggestions, categories, folders. */
+/**
+ * The horrea documents tab: every file that is not a video, song or photo (PDF, text, office
+ * files...), the same way officina ends with its documents tab. The folders are in the settings tab.
+ */
+@OptIn(ExperimentalFoundationApi::class)
 @UnstableApi
 @Composable
 fun FilesScreen(a: Actions, header: HorreaHeader = { ToolRow(actions = it) }) {
-    // Only the ways into folders. Space used and cleanup are in the settings tab (StoragePanel).
+    var sort by rememberSaveable { mutableStateOf(SortOrder.NAME) }
+    val query = FileQuery(kinds = setOf(MediaKind.OTHER), sort = sort)
+    val vm: QueryViewModel = viewModel(key = query.toString()) { QueryViewModel(a.c, query) }
+    val items = vm.items.collectAsLazyPagingItems()
+    var menu by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxSize()) {
-        header { HorreaActions(onSearch = { a.nav.navigate("search") }) }
-        LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
-            item {
-                ListItem(
-                    modifier = Modifier.clickable { a.nav.navigate("browse?path=") },
-                    leadingContent = { Icon(Icons.Filled.Folder, "Browse B2 folders") },
-                    headlineContent = { Text("/") },
-                )
-            }
-            item {
-                ListItem(
-                    modifier = Modifier.clickable { a.nav.navigate("local") },
-                    leadingContent = { Icon(Icons.Filled.PhoneAndroid, "Files on this phone") },
-                    headlineContent = { Text("/") },
-                )
-            }
-            item {
-                ListItem(
-                    modifier = Modifier.clickable { a.nav.navigate("list/other") },
-                    leadingContent = { Icon(Icons.AutoMirrored.Filled.InsertDriveFile, "Other files") },
-                    headlineContent = { Text("/") },
-                )
+        header { HorreaActions(onSearch = { a.nav.navigate("search") }, sort = { SortMenu(sort) { sort = it } }) }
+        if (items.itemCount == 0) {
+            EmptyState(Icons.Filled.Description)
+        } else {
+            LazyColumn {
+                items(items.itemCount) { i ->
+                    val f = items[i] ?: return@items
+                    FileRow(f, onClick = { a.open(f, null, -1) }, onLongClick = { menu = f.path })
+                }
             }
         }
     }
+    menu?.let { FileActionsSheet(a, listOf(it), onDismiss = { menu = null }) }
+}
+
+/** The ways into folders: B2 from its root, and this phone. Shown in the settings tab under the space used. */
+@Composable
+fun FolderEntries(a: Actions) {
+    ListItem(
+        modifier = Modifier.clickable { a.nav.navigate("browse?path=") },
+        leadingContent = { Icon(Icons.Filled.Folder, "Browse B2 folders") },
+        headlineContent = { Text("/") },
+    )
+    ListItem(
+        modifier = Modifier.clickable { a.nav.navigate("local") },
+        leadingContent = { Icon(Icons.Filled.PhoneAndroid, "Files on this phone") },
+        headlineContent = { Text("/") },
+    )
 }
 
 /**
@@ -183,7 +195,9 @@ fun StoragePanel(a: Actions) {
         CleanCard(Icons.Filled.SdStorage, "Large files",
             large.firstOrNull()?.let { "${it.name}  ${Format.size(it.size)}" } ?: "0",
             enabled = large.isNotEmpty()) { a.nav.navigate("cleanup/large") }
-        CleanCard(Icons.Filled.DownloadDone, "Downloaded", Format.size(dlBytes)) { a.nav.navigate("downloads") }
+        // No entry for the downloads list: the owner removed that button from the settings tab (2026-12-31).
+        SectionDivider()
+        FolderEntries(a)
     }
 }
 
@@ -402,19 +416,4 @@ fun DownloadsScreen(a: Actions) {
 @OptIn(ExperimentalMaterial3Api::class)
 @UnstableApi
 @Composable
-fun ListScreen(a: Actions, source: String) {
-    val query = FileQuery(kinds = setOf(MediaKind.OTHER))
-    val vm: QueryViewModel = viewModel(key = query.toString()) { QueryViewModel(a.c, query) }
-    val items = vm.items.collectAsLazyPagingItems()
-    var menu by remember { mutableStateOf<String?>(null) }
-    Column(Modifier.fillMaxSize()) {
-        if (items.itemCount == 0) return@Column EmptyState()
-        LazyColumn {
-            items(items.itemCount) { i ->
-                val f = items[i] ?: return@items
-                FileRow(f, onClick = { a.open(f, query.copy(kinds = setOf(f.mediaKind)), -1) }, onLongClick = { menu = f.path })
-            }
-        }
-    }
-    menu?.let { FileActionsSheet(a, listOf(it), onDismiss = { menu = null }) }
-}
+fun ListScreen(a: Actions, source: String) = FilesScreen(a)
