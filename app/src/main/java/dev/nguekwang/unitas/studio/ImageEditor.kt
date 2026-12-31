@@ -1,5 +1,6 @@
 package dev.nguekwang.unitas.studio
 
+import dev.nguekwang.unitas.ui.common.EditorBar
 import dev.nguekwang.unitas.ui.common.ToggleSymbol
 import dev.nguekwang.unitas.ui.common.ShownIconButton
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -374,10 +375,7 @@ private fun ImageEditor(a: Actions, s: ImageEditorState, project: Project, store
 
     Column(Modifier.fillMaxSize().background(Ground)) {
         // Top: leave, undo, redo, layers, adjust, turn, mirror, export.
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { leave() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
-            ShownIconButton(onClick = { s.undo() }, enabled = s.canUndo) { Icon(Icons.AutoMirrored.Filled.Undo, "Undo") }
-            ShownIconButton(onClick = { s.redo() }, enabled = s.canRedo) { Icon(Icons.AutoMirrored.Filled.Redo, "Redo") }
+        EditorBar(onBack = { leave() }, canUndo = s.canUndo, onUndo = { s.undo() }, canRedo = s.canRedo, onRedo = { s.redo() }) {
             IconToggleButton(checked = showLayers, onCheckedChange = { showLayers = it; showAdjust = false }) { Icon(Icons.Filled.Layers, "Layers") }
             IconToggleButton(checked = showAdjust, onCheckedChange = {
                 showAdjust = it; showLayers = false

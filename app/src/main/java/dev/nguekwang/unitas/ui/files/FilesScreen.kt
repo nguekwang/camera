@@ -135,19 +135,16 @@ fun FolderEntries(a: Actions) {
 }
 
 /**
- * Space used on B2 and on this phone, and the cleanup entries (duplicates, large files,
- * downloads). Shown in the temperatio tab; horrea only has the folders.
+ * Space used on B2 and on this phone, then the folder entries. Shown in the temperatio tab. No
+ * cleanup entries: files on B2 are kept, not cleaned up (owner, 2026-12-31).
  */
 @UnstableApi
 @Composable
 fun StoragePanel(a: Actions) {
     val usage by a.c.db.files().usage().collectAsState(initial = emptyList())
-    val dups by a.c.db.files().duplicateGroups().collectAsState(initial = emptyList())
     val dlBytes by a.c.db.downloads().doneBytes().collectAsState(initial = 0L)
     val cacheBytes by produceState(0L, usage) { value = a.c.mediaCacheEvictor.sizeBytes }
-    val large by a.c.db.files().largest(1).collectAsState(initial = emptyList())
     val total = usage.sumOf { it.bytes }
-    val dupBytes = dups.sumOf { it.size * (it.count - 1) }
     // A plain column inside the temperatio tab's scrolling column.
     Column {
         Card(Modifier.fillMaxWidth().padding(16.dp), shape = RoundedCornerShape(16.dp)) {
@@ -189,27 +186,7 @@ fun StoragePanel(a: Actions) {
             }
         }
         SectionDivider()
-        CleanCard(Icons.Filled.ContentCopy, "Duplicate files",
-            if (dups.isEmpty()) "0" else "${dups.size}  \u2212${Format.size(dupBytes)}",
-            enabled = dups.isNotEmpty()) { a.nav.navigate("cleanup/dup") }
-        CleanCard(Icons.Filled.SdStorage, "Large files",
-            large.firstOrNull()?.let { "${it.name}  ${Format.size(it.size)}" } ?: "0",
-            enabled = large.isNotEmpty()) { a.nav.navigate("cleanup/large") }
-        // No entry for the downloads list: the owner removed that button from the temperatio tab (2026-12-31).
-        SectionDivider()
         FolderEntries(a)
-    }
-}
-
-/** A cleanup entry: its icon ([label] is for TalkBack only) and a number or size. */
-@Composable
-private fun CleanCard(icon: ImageVector, label: String, value: String, enabled: Boolean = true, onClick: () -> Unit) {
-    Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clickable(enabled = enabled, onClick = onClick), shape = RoundedCornerShape(14.dp)) {
-        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, label, tint = MaterialTheme.colorScheme.onSurface)
-            Spacer(Modifier.width(14.dp))
-            Text(value, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        }
     }
 }
 
@@ -307,58 +284,6 @@ fun BrowseScreen(a: Actions, path: String) {
     if (newFolder) NameDialog(Icons.Filled.CreateNewFolder, "", onDismiss = { newFolder = false }) { name ->
         newFolder = false
         a.run { a.c.repository.makeFolder(path, name) }
-    }
-}
-
-/** Duplicate files (same SHA-1 and size) or the largest files. */
-@OptIn(ExperimentalMaterial3Api::class)
-@UnstableApi
-@Composable
-fun CleanupScreen(a: Actions, mode: String) {
-    var selected by remember { mutableStateOf(setOf<String>()) }
-    var confirm by remember { mutableStateOf(false) }
-    var reload by remember { mutableStateOf(0) }
-    val groups by a.c.db.files().duplicateGroups().collectAsState(initial = emptyList())
-    val dupFiles by produceState(emptyList<List<dev.nguekwang.unitas.data.db.MediaFile>>(), groups, reload) {
-        value = if (mode == "dup") groups.take(300).map { a.c.db.files().bySha1(it.sha1, it.size) } else emptyList()
-    }
-    val large by a.c.db.files().largest(200).collectAsState(initial = emptyList())
-    Column(Modifier.fillMaxSize()) {
-        if ((mode == "dup" && dupFiles.isNotEmpty()) || selected.isNotEmpty()) ToolRow {
-            if (mode == "dup" && dupFiles.isNotEmpty()) TextButton(onClick = {
-                // Keep the oldest copy of each group, select the rest.
-                selected = dupFiles.flatMap { g -> g.drop(1).map { it.path } }.toSet()
-            }) { Icon(Icons.Filled.Rule, "Select all but the oldest") }
-            if (selected.isNotEmpty()) IconButton(onClick = { confirm = true }) { Icon(Icons.Filled.Delete, "Delete selected files") }
-        }
-        val toggle = { p: String -> selected = if (p in selected) selected - p else selected + p }
-        LazyColumn {
-            if (mode == "dup") {
-                if (dupFiles.isEmpty()) item { EmptyState(Icons.Filled.ContentCopy) }
-                dupFiles.forEach { g ->
-                    item { SectionHeader(Icons.Filled.ContentCopy, text = "${g.size} \u00d7 ${Format.size(g.first().size)}") }
-                    g.forEach { f ->
-                        item(key = f.path) {
-                            FileRow(f, onClick = { toggle(f.path) }, selected = f.path in selected, subtitle = "/${f.parent}  ${Format.date(f.modified)}")
-                        }
-                    }
-                }
-            } else {
-                items(large.size) { i ->
-                    val f = large[i]
-                    FileRow(f, onClick = { toggle(f.path) }, selected = f.path in selected, subtitle = "${Format.size(f.size)}  /${f.parent}")
-                }
-            }
-        }
-    }
-    if (confirm) B2DeleteDialog(selected.size, onDismiss = { confirm = false }) {
-        confirm = false
-        val paths = selected.toList()
-        a.run {
-            a.c.db.files().getMany(paths).forEach { a.c.repository.delete(it) }
-            selected = emptySet()
-            reload++
-        }
     }
 }
 

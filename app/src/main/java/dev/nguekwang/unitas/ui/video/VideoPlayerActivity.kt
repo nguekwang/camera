@@ -1,5 +1,6 @@
 package dev.nguekwang.unitas.ui.video
 
+import dev.nguekwang.unitas.ui.common.ViewerBar
 import dev.nguekwang.unitas.ui.common.FillButton
 import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.filled.*
@@ -147,14 +148,7 @@ class VideoPlayerActivity : ComponentActivity() {
                         },
                     )
                     if (controlsVisible) {
-                        Row(
-                            Modifier.fillMaxWidth().background(Ground).statusBarsPadding().padding(4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            IconButton(onClick = { finish() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = LightGray) }
-                            Text(title, color = LightGray, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                            SpeedButton(speed) { player.setPlaybackSpeed(it) }
-                        }
+                        ViewerBar(title, onBack = { finish() }) { SpeedButton(speed) { player.setPlaybackSpeed(it) } }
                     }
                     error?.let { msg ->
                         Column(

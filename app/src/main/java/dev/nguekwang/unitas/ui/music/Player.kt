@@ -1,5 +1,6 @@
 package dev.nguekwang.unitas.ui.music
 
+import dev.nguekwang.unitas.ui.common.PlayIcon
 import dev.nguekwang.unitas.ui.common.ShownIconButton
 import dev.nguekwang.unitas.ui.theme.DarkGray
 import dev.nguekwang.unitas.ui.common.EmptyState
@@ -105,7 +106,7 @@ fun MiniPlayer(now: NowPlaying, player: PlayerConnection, onOpen: () -> Unit) {
                 }
                 ShownIconButton(onClick = { controller?.seekToPreviousMediaItem() }, enabled = now.hasPrevious) { Icon(Icons.Filled.SkipPrevious, "Previous") }
                 IconButton(onClick = { player.togglePlay() }) {
-                    Icon(if (now.playWhenReady) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (now.playWhenReady) "Pause" else "Play")
+                    PlayIcon(now.playWhenReady)
                 }
                 ShownIconButton(onClick = { controller?.seekToNextMediaItem() }, enabled = now.hasNext) { Icon(Icons.Filled.SkipNext, "Next") }
             }
@@ -179,7 +180,7 @@ fun NowPlayingScreen(a: Actions) {
                 }
                 IconButton(onClick = { controller?.seekToPrevious() }) { Icon(Icons.Filled.SkipPrevious, "Previous", modifier = Modifier.size(36.dp)) }
                 FilledIconButton(onClick = { a.player.togglePlay() }, modifier = Modifier.size(68.dp), colors = IconButtonDefaults.filledIconButtonColors(containerColor = DarkGray, contentColor = MaterialTheme.colorScheme.onSurface)) {
-                    Icon(if (now.playWhenReady) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (now.playWhenReady) "Pause" else "Play", modifier = Modifier.size(40.dp))
+                    PlayIcon(now.playWhenReady, Modifier.size(40.dp))
                 }
                 ShownIconButton(onClick = { controller?.seekToNext() }, enabled = now.hasNext) { Icon(Icons.Filled.SkipNext, "Next", modifier = Modifier.size(36.dp)) }
                 IconButton(onClick = {
