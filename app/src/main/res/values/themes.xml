@@ -1,6 +1,6 @@
 <resources>
     <!-- Dark only: there is no light theme and no setting to switch. -->
-    <style name="Theme.Camera" parent="Theme.AppCompat.NoActionBar">
+    <style name="Theme.Fons" parent="Theme.AppCompat.NoActionBar">
         <item name="android:windowBackground">@color/ground</item>
         <item name="android:statusBarColor">@color/ground</item>
         <item name="android:navigationBarColor">@color/ground</item>
@@ -21,7 +21,7 @@
         <item name="colorButtonNormal">@color/gray_dark</item>
         <item name="buttonStyle">@style/Widget.Camera.Button</item>
         <item name="android:buttonStyle">@style/Widget.Camera.Button</item>
-        <item name="alertDialogTheme">@style/Theme.Camera.Dialog</item>
+        <item name="alertDialogTheme">@style/Theme.Fons.Dialog</item>
     </style>
 
     <style name="Widget.Camera.Button" parent="Widget.AppCompat.Button">
@@ -62,7 +62,7 @@
         <item name="android:stateListAnimator">@null</item>
     </style>
 
-    <style name="Theme.Camera.Dialog" parent="Theme.AppCompat.Dialog.Alert">
+    <style name="Theme.Fons.Dialog" parent="Theme.AppCompat.Dialog.Alert">
         <item name="android:fontFamily">@font/noto_sans</item>
         <item name="fontFamily">@font/noto_sans</item>
         <item name="android:windowBackground">@drawable/dialog_background</item>
@@ -77,5 +77,11 @@
         <item name="colorControlActivated">@color/ground</item>
         <item name="colorControlHighlight">@android:color/transparent</item>
         <item name="android:colorControlHighlight">@android:color/transparent</item>
+    </style>
+
+    <!-- The video player: full screen, the same ground. -->
+    <style name="Theme.Fons.Player" parent="Theme.Fons">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
 </resources>

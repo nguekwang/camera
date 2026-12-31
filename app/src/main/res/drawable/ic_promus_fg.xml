@@ -1,6 +1,0 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <!-- cloud -->
-    <path android:fillColor="#666666" android:pathData="M72,48.5c-1.8,-8.4 -9.2,-14.5 -18,-14.5 -7,0 -13.1,4 -16.1,9.8C30.6,44.6 25,50.8 25,58.3 25,66.4 31.6,73 39.7,73h31.8c6.8,0 12.3,-5.5 12.3,-12.3 0,-6.4 -5.1,-11.7 -11.8,-12.2z" />
-    <!-- play triangle -->
-    <path android:fillColor="#F3F3F3" android:pathData="M49,47 L49,65 L63,56 Z" />
-</vector>

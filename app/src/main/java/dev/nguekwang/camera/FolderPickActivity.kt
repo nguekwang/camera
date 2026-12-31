@@ -11,7 +11,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Opens Android's folder picker for one of the camera's folders ([KEY]: [SaveFolder.ROOT] or
- * [SaveFolder.SCREENSHOTS]), keeps the choice and closes. Started from Promus's settings screen.
+ * [SaveFolder.SCREENSHOTS]), keeps the choice and closes. Started from the Settings tab.
  */
 class FolderPickActivity : ComponentActivity() {
     override fun attachBaseContext(base: Context) = super.attachBaseContext(Fixed.wrap(base))

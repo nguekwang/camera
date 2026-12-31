@@ -13,7 +13,7 @@
     <!-- Self update from GitHub Releases (SelfUpdate.kt). -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <!-- Promus (dev.nguekwang.media): B2 sync, playback and the device files screen. -->
+    <!-- The library (B2 sync), playback and the device files screen. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <!-- Downloads and uploads run as WorkManager foreground work. -->
@@ -38,7 +38,7 @@
     </queries>
 
     <application
-        android:name=".CameraApp"
+        android:name=".App"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="false"
@@ -48,13 +48,14 @@
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:label="@string/app_name"
-        android:theme="@style/Theme.Camera">
+        android:theme="@style/Theme.Fons">
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:taskAffinity="dev.nguekwang.camera"
             android:launchMode="singleTask"
-            android:screenOrientation="portrait">
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -71,8 +72,13 @@
                 <action android:name="android.media.action.VIDEO_CAMERA" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
+            <!-- Voice search ("play ... on fons"): opens horrea and plays the songs found. -->
+            <intent-filter>
+                <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
-        <!-- The folder picker started from Promus's settings screen (CameraApp). -->
+        <!-- The folder picker started from the settings tab. -->
         <activity
             android:name=".FolderPickActivity"
             android:exported="false"
@@ -82,10 +88,6 @@
             android:name=".SnapViewerActivity"
             android:exported="false"
             android:screenOrientation="portrait" />
-        <service
-            android:name=".SnapCleaner"
-            android:exported="false"
-            android:stopWithTask="false" />
         <activity
             android:name=".ScreenshotActivity"
             android:excludeFromRecents="true"
@@ -142,30 +144,15 @@
         <receiver
             android:name=".UpdateResult"
             android:exported="false" />
-        <!-- Promus, the media library (package dev.nguekwang.media). No launcher icon of its own:
-             it opens from inside the app, in the camera's task. -->
         <activity
-            android:name="dev.nguekwang.media.MainActivity"
-            android:exported="true"
-            android:label="@string/promus_name"
-            android:theme="@style/Theme.B2Media"
-            android:launchMode="singleTop"
-            android:windowSoftInputMode="adjustResize">
-            <intent-filter>
-                <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-        </activity>
-
-        <activity
-            android:name="dev.nguekwang.media.ui.video.VideoPlayerActivity"
+            android:name="dev.nguekwang.camera.ui.video.VideoPlayerActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"
             android:exported="false"
             android:supportsPictureInPicture="false"
-            android:theme="@style/Theme.B2Media.Player" />
+            android:theme="@style/Theme.Fons.Player" />
 
         <service
-            android:name="dev.nguekwang.media.playback.PlaybackService"
+            android:name="dev.nguekwang.camera.playback.PlaybackService"
             android:exported="true"
             android:foregroundServiceType="mediaPlayback">
             <intent-filter>
@@ -188,6 +175,18 @@
             android:name="androidx.work.impl.foreground.SystemForegroundService"
             android:foregroundServiceType="dataSync"
             tools:node="merge" />
+
+        <!-- WorkManager starts from App (Configuration.Provider, MovedWorkers), not by itself. -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                android:value="androidx.startup"
+                tools:node="remove" />
+        </provider>
 
         <provider
             android:name="androidx.core.content.FileProvider"
