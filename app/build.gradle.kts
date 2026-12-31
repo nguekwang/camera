@@ -49,11 +49,24 @@ android {
     }
     buildTypes {
         release {
+            // R8: removes the code and resources nothing uses (most of it inside libraries) and
+            // shortens names. What must survive is in proguard-rules.pro, each rule with its reason.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             if (releaseKeystore != null) {
                 signingConfig = signingConfigs.getByName("release")
             }
         }
+        // The release build (same R8 and rules) signed with the debug key, so the emulator check
+        // (.github/workflows/r8-check.yml) can install it and open every tab on it.
+        create("r8check") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
+        }
     }
+    testBuildType = "r8check"
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -68,6 +81,7 @@ android {
         compose = true
         buildConfig = true
     }
+    defaultConfig.testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     testOptions {
         unitTests.isReturnDefaultValues = true
         unitTests.isIncludeAndroidResources = true
@@ -158,4 +172,11 @@ dependencies {
     testImplementation("com.squareup.okhttp3:mockwebserver:5.5.1")
     testImplementation("org.robolectric:robolectric:4.18.1")
     testImplementation("androidx.test:core:1.7.0")
+
+    // The emulator check of the R8 build (app/src/androidTest).
+    androidTestImplementation(platform("androidx.compose:compose-bom:2026.12.00"))
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    androidTestImplementation("androidx.test:runner:1.7.0")
+    androidTestImplementation("androidx.test:rules:1.7.0")
+    androidTestImplementation("androidx.test.ext:junit:1.3.0")
 }

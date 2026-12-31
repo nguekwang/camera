@@ -51,6 +51,7 @@ The APK is kept small by these rules. Keep them when adding anything.
 - arm64 only: `ndk.abiFilters` in `app/build.gradle.kts` packs native code for `arm64-v8a` alone. The app runs on the owner's phone only; 32-bit and x86 phones cannot install it
 - Fonts: only the Noto Sans weights the screens use are in `app/src/main/res/font/` (regular 400 and bold 700). A screen that needs another weight adds its file and its line in `noto_sans.xml` together
 - Images: no image in `app/src/main/res/` that nothing uses. Delete an image in the same change that stops using it
+- R8: the release build runs R8 (`isMinifyEnabled`, `isShrinkResources`), which removes the code and resources nothing uses, most of them inside libraries. Code found by name at run time needs a rule in `app/proguard-rules.pro`, with its reason; no blanket `-keep`. The `r8-check` workflow installs the R8 build on an emulator and opens every tab (`app/src/androidTest`) on every pull request
 
 ## Build
 
@@ -60,6 +61,7 @@ echo "sdk.dir=/path/to/android-sdk" > local.properties
 ```
 
 Tests: `./gradlew testDebugUnitTest` (Robolectric).
+Emulator check of the R8 build: `./gradlew connectedR8checkAndroidTest` with an emulator or phone connected (the `r8check` build type is the release build signed with the debug key).
 
 If Maven Central returns 429, run again with `--max-workers=1`.
 Signing keys are not kept in the repository.
