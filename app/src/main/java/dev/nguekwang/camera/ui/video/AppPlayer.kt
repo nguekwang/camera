@@ -31,7 +31,7 @@ import dev.nguekwang.camera.ui.theme.LightGray
  * build their player and its view here, and both put [SpeedButton] in their top bar.
  */
 @UnstableApi
-object FonsPlayer {
+object AppPlayer {
     /** The speeds offered by [SpeedButton]. */
     val SPEEDS = listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f)
 
@@ -65,7 +65,7 @@ object FonsPlayer {
         }
 }
 
-/** The speed mark with the current speed; a tap opens the list of [FonsPlayer.SPEEDS]. */
+/** The speed mark with the current speed; a tap opens the list of [AppPlayer.SPEEDS]. */
 @UnstableApi
 @Composable
 fun SpeedButton(speed: Float, onPick: (Float) -> Unit) {
@@ -76,7 +76,7 @@ fun SpeedButton(speed: Float, onPick: (Float) -> Unit) {
             Text(" ${speed}x", color = LightGray)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            FonsPlayer.SPEEDS.forEach { v ->
+            AppPlayer.SPEEDS.forEach { v ->
                 DropdownMenuItem(
                     text = { Text("${v}x") },
                     onClick = { open = false; onPick(v) },

@@ -60,7 +60,7 @@ import dev.nguekwang.camera.ui.theme.LightGray
  * Full-screen video player. Streams from B2 with Range requests through the
  * shared media cache, so seeking fetches only the needed bytes. Survives
  * rotation (configChanges in the manifest) without rebuffering. The player and its controls
- * come from [FonsPlayer], the same as the snaps opened from the fons tab.
+ * come from [AppPlayer], the same as the snaps opened from the fons tab.
  */
 @UnstableApi
 class VideoPlayerActivity : ComponentActivity() {
@@ -79,7 +79,7 @@ class VideoPlayerActivity : ComponentActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val path = intent.getStringExtra(EXTRA_PATH) ?: return finish()
 
-        player = FonsPlayer.build(this, DefaultMediaSourceFactory(c.mediaDataSourceFactory))
+        player = AppPlayer.build(this, DefaultMediaSourceFactory(c.mediaDataSourceFactory))
         player.addListener(object : Player.Listener {
             // The speed set here is also the speed the next video starts at (owner, 2026-12-31: set in the player, not in Settings).
             override fun onPlaybackParametersChanged(playbackParameters: androidx.media3.common.PlaybackParameters) {
@@ -141,7 +141,7 @@ class VideoPlayerActivity : ComponentActivity() {
                     AndroidView(
                         modifier = Modifier.fillMaxSize(),
                         factory = { ctx ->
-                            FonsPlayer.view(ctx, this@VideoPlayerActivity.player, onControls = { controlsVisible = it }, onFullscreen = { setFullscreen(it) })
+                            AppPlayer.view(ctx, this@VideoPlayerActivity.player, onControls = { controlsVisible = it }, onFullscreen = { setFullscreen(it) })
                         },
                     )
                     if (controlsVisible) {
