@@ -26,7 +26,6 @@ import androidx.navigation.navArgument
 import dev.nguekwang.unitas.AppContainer
 import dev.nguekwang.unitas.data.settings.AppSettings
 import dev.nguekwang.unitas.ui.files.BrowseScreen
-import dev.nguekwang.unitas.ui.files.CleanupScreen
 import dev.nguekwang.unitas.ui.files.DownloadsScreen
 import dev.nguekwang.unitas.ui.local.LocalScreen
 import dev.nguekwang.unitas.ui.files.ListScreen
@@ -128,7 +127,6 @@ fun AppRoot(
                 composable("search") { SearchScreen(actions) }
                 composable("settings") { SettingsScreen(actions) }
                 composable("nowplaying") { NowPlayingScreen(actions) }
-                composable("cleanup/{mode}") { e -> CleanupScreen(actions, e.arguments?.getString("mode") ?: "dup") }
                 composable("downloads") { DownloadsScreen(actions) }
                 composable("local") { LocalScreen(actions) }
                 composable("list/{source}") { e -> ListScreen(actions, e.arguments?.getString("source") ?: "other") }

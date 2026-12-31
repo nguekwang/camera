@@ -1,5 +1,6 @@
 package dev.nguekwang.unitas.studio
 
+import dev.nguekwang.unitas.ui.common.EditorBar
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -358,14 +359,13 @@ private fun DocEditor(a: Actions, store: DocStore, name: String, initial: String
     }
 
     Column(Modifier.fillMaxSize().background(Ground).imePadding()) {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { leave() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
-            IconButton(enabled = undos.isNotEmpty() && !preview, onClick = {
-                redos.add(value); value = undos.removeAt(undos.size - 1); lastPush = 0
-            }) { Icon(Icons.AutoMirrored.Filled.Undo, "Undo") }
-            IconButton(enabled = redos.isNotEmpty() && !preview, onClick = {
-                undos.add(value); value = redos.removeAt(redos.size - 1); lastPush = 0
-            }) { Icon(Icons.AutoMirrored.Filled.Redo, "Redo") }
+        EditorBar(
+            onBack = { leave() },
+            canUndo = undos.isNotEmpty() && !preview,
+            onUndo = { redos.add(value); value = undos.removeAt(undos.size - 1); lastPush = 0 },
+            canRedo = redos.isNotEmpty() && !preview,
+            onRedo = { undos.add(value); value = redos.removeAt(redos.size - 1); lastPush = 0 },
+        ) {
             if (lang.preview) {
                 IconButton(onClick = { preview = !preview }) {
                     Icon(if (preview) Icons.Filled.Edit else Icons.Filled.Visibility, if (preview) "Edit" else "Preview")

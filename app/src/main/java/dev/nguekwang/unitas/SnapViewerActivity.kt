@@ -1,5 +1,6 @@
 package dev.nguekwang.unitas
 
+import dev.nguekwang.unitas.ui.common.ViewerBar
 import android.content.Context
 import android.net.Uri
 import android.os.Bundle
@@ -126,17 +127,7 @@ class SnapViewerActivity : ComponentActivity() {
                         )
                     }
                     if (chrome || file == null) {
-                        Row(
-                            Modifier.fillMaxWidth().background(Color(0x88333333)).statusBarsPadding().padding(4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            IconButton(onClick = { finish() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = LightGray) }
-                            Text(
-                                if (snaps.isEmpty()) "" else getString(R.string.snap_counter, index + 1, snaps.size),
-                                color = LightGray,
-                                style = MaterialTheme.typography.titleMedium,
-                                modifier = Modifier.weight(1f),
-                            )
+                        ViewerBar(if (snaps.isEmpty()) "" else getString(R.string.snap_counter, index + 1, snaps.size), onBack = { finish() }) {
                             if (file != null && !Snaps.isPhoto(file)) SpeedButton(speed) { player.setPlaybackSpeed(it) }
                             if (file != null) {
                                 IconButton(onClick = { deleteCurrent() }) { Icon(Icons.Filled.Delete, "Delete", tint = LightGray) }

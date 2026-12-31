@@ -118,8 +118,6 @@ data class ArtistRow(val artistKey: String, val count: Int, val albums: Int)
 
 data class KindUsage(val kind: Int, val count: Int, val bytes: Long)
 
-data class DuplicateGroup(val sha1: String, val size: Long, val count: Int)
-
 data class PlaylistRow(
     @ColumnInfo(name = "id") val id: Long,
     val name: String,
