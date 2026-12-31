@@ -98,7 +98,7 @@ List (Room), thumbnails and photos (Coil disk cache; video thumbnails are saved 
 
 ## 9. Settings
 
-No headings: groups are split by a short line (#434343, round ends). From the top: manual sync with the time of the last sync, and the reason of a failed sync in two lines (what went wrong, what to do); B2 keyID, applicationKey and bucket, save and test (shows bucket, permission and download host); playback cache limit (10 GB by default), image cache limit (1 GB by default), clearing the cache; saving the playback position; the camera's folders; app version.
+No headings: groups are split by a short line (#434343, round ends). From the top: manual sync with the time of the last sync, and the reason of a failed sync in two lines (what went wrong, what to do); B2 keyID, applicationKey and bucket, save and test (shows bucket, permission and download host); two buttons that copy a command for the PC's terminal, `rclone config show b2` (prints the keyID as `account` and the applicationKey as `key`) and `gh auth token` (prints the GitHub token): they copy the command text only, never a key (`ui/settings/CredentialCommands.kt`); playback cache limit (10 GB by default), image cache limit (1 GB by default), clearing the cache; saving the playback position; the camera's folders; app version.
 
 The list is always synced automatically every hour, and always from the whole bucket. Shuffle and repeat are changed in the music player, the video speed in the video player (it is kept for the next video). The applicationKey is shown as `********` after saving. There are no favorites (owner, 2026-12-31).
 
