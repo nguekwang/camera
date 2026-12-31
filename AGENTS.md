@@ -22,7 +22,7 @@ These rules apply to every screen of the app. When a rule cannot be met, tell th
 
 ## Shape and layout
 
-- When content is a sentence that ends with punctuation, a list or a record, left-align it. Otherwise, center it both vertically and horizontally.
+- When content is a sentence or a record, left-align it. Otherwise, center it both vertically and horizontally.
 - No fixed top bar. Put screen actions in a thin row; going back uses the device's back gesture.
 - No heading areas anywhere in the app. Separate groups with the shared divider component.
 - Round the corners of every rectangular frame.
