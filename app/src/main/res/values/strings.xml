@@ -41,6 +41,9 @@
     <string name="switch_lens">Flip</string>
     <string name="upload_skipped">\u26A0 %1$s</string>
     <string name="mode_audio">Audio</string>
+    <string name="mode_document">Document</string>
+    <string name="read_text">Read text</string>
+    <string name="no_text">\u2205</string>
     <string name="audio_needs_mic">\u26A0 mic</string>
     <string name="zoom_ratio">%1$.1fx</string>
     <string name="zoom_one">1.0x</string>
