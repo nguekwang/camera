@@ -132,8 +132,8 @@ private fun PlayerTime(player: Player) {
     val style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Bold)
     Row(verticalAlignment = Alignment.CenterVertically) {
         TimeText(position, Modifier.padding(horizontal = 4.dp), style, LightGray)
-        Text("·", style = style, color = LightGray.copy(alpha = 0.7f))
-        TimeText(length, Modifier.padding(horizontal = 4.dp), style, LightGray.copy(alpha = 0.7f))
+        Text("·", style = style, color = LightGray)
+        TimeText(length, Modifier.padding(horizontal = 4.dp), style, LightGray)
     }
 }
 
