@@ -5,6 +5,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.material.icons.automirrored.filled.*
 import androidx.compose.material.icons.filled.*
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -168,6 +170,28 @@ fun KeyField(value: String, onValueChange: (String) -> Unit, icon: ImageVector, 
         ),
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
     )
+}
+
+/**
+ * The one folder row of every folder list (the top folders, B2, GitHub): its symbol and its name.
+ * Folder names are the user's own data, so they stay as text.
+ */
+@Composable
+fun FolderRow(name: String, onClick: () -> Unit, icon: ImageVector = Icons.Filled.Folder, dim: Boolean = false) {
+    androidx.compose.material3.ListItem(
+        modifier = Modifier.clickable(onClick = onClick),
+        leadingContent = { Icon(icon, null, tint = if (dim) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface) },
+        headlineContent = {
+            Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                color = if (dim) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
+        },
+    )
+}
+
+/** The folder shown on the left of a [ToolRow]: its path from the top ("/remote/b2/..."), cut at the start when long. */
+@Composable
+fun PathTitle(path: String) {
+    Text(path, maxLines = 1, overflow = TextOverflow.StartEllipsis, style = MaterialTheme.typography.bodyMedium)
 }
 
 /** An empty screen: one large icon, and an optional icon button under it. */
@@ -324,7 +348,8 @@ fun InfoLine(icon: ImageVector, value: String, label: String, color: androidx.co
  */
 @Composable
 fun ToolRow(title: (@Composable () -> Unit)? = null, actions: @Composable RowScope.() -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    // Always as tall as a symbol button, so a row with only a path sits where the others do.
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f)) { title?.invoke() }
         actions()
     }

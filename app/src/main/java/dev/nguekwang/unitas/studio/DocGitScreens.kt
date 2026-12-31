@@ -45,6 +45,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.nguekwang.unitas.core.ErrorText
 import dev.nguekwang.unitas.data.api.GhEntry
+import dev.nguekwang.unitas.data.api.GitHub
 import dev.nguekwang.unitas.data.api.GhRepo
 import dev.nguekwang.unitas.ui.Actions
 import dev.nguekwang.unitas.ui.common.CancelButton
@@ -93,14 +94,7 @@ fun NewDocDialog(a: Actions, store: DocStore, links: DocLinks, onDismiss: () -> 
         busy = true
         a.run {
             try {
-                val f = gh.file(r.fullName, e.path, r.defaultBranch) ?: throw GitHubMissing()
-                val local = withContext(Dispatchers.IO) {
-                    val n = uniqueDocName(store, e.name.takeIf { DocStore.valid(it) } ?: DocStore.defaultName(e.name.substringAfterLast('.', "txt")))
-                    if (!store.create(n, f.text)) throw GitHubMissing()
-                    links.set(n, DocLink(r.fullName, e.path, r.defaultBranch, known = listOf(f.sha)))
-                    n
-                }
-                onDone(local)
+                onDone(takeGitHubDoc(gh, store, links, r.fullName, r.defaultBranch, e.path))
             } finally {
                 busy = false
             }
@@ -181,6 +175,24 @@ fun NewDocDialog(a: Actions, store: DocStore, links: DocLinks, onDismiss: () -> 
 }
 
 private class GitHubMissing : Exception()
+
+/**
+ * The phone's copy of [path] in [repo]: the document already linked to it, or a new one taken from
+ * [branch] and linked to it. Returns its name among the documents. Used by the new-document dialog
+ * and by the GitHub folders under remote.
+ */
+suspend fun takeGitHubDoc(gh: GitHub, store: DocStore, links: DocLinks, repo: String, branch: String, path: String): String {
+    withContext(Dispatchers.IO) { links.all().entries.firstOrNull { it.value.repo == repo && it.value.path == path && store.open(it.key) != null } }
+        ?.let { return it.key }
+    val f = gh.file(repo, path, branch) ?: throw GitHubMissing()
+    return withContext(Dispatchers.IO) {
+        val name = path.substringAfterLast('/')
+        val n = uniqueDocName(store, name.takeIf { DocStore.valid(it) } ?: DocStore.defaultName(name.substringAfterLast('.', "txt")))
+        if (!store.create(n, f.text)) throw GitHubMissing()
+        links.set(n, DocLink(repo, path, branch, known = listOf(f.sha)))
+        n
+    }
+}
 
 @Composable
 private fun ChoiceRow(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String?, onClick: () -> Unit) {

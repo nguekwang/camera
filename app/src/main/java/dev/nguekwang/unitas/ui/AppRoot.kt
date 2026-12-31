@@ -129,6 +129,13 @@ fun AppRoot(
                 composable("nowplaying") { NowPlayingScreen(actions) }
                 composable("downloads") { DownloadsScreen(actions) }
                 composable("local") { LocalScreen(actions) }
+                composable(
+                    "github?repo={repo}&branch={branch}&path={path}",
+                    arguments = listOf("repo", "branch", "path").map { n -> navArgument(n) { type = NavType.StringType; defaultValue = "" } },
+                ) { e ->
+                    val arg = { n: String -> e.arguments?.getString(n) ?: "" }
+                    dev.nguekwang.unitas.ui.roots.GitHubScreen(actions, arg("repo"), arg("branch"), arg("path"))
+                }
                 composable("list/{source}") { e -> ListScreen(actions, e.arguments?.getString("source") ?: "other") }
                 composable(
                     "browse?path={path}",
