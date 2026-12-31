@@ -27,6 +27,12 @@ class CameraApp : App() {
             folder(SaveFolder.ROOT, Icons.Filled.CreateNewFolder, getString(R.string.save_folder)),
             folder(SaveFolder.SCREENSHOTS, Icons.Filled.Screenshot, getString(R.string.screenshots)),
         )
+        // Studio works are saved like photos: the event folder, otherwise the save folder.
+        Host.createOutput = { context, kind, mime, extension ->
+            val parent = EventStore(context).current?.folder
+                ?: SaveFolder(context, SaveFolder.ROOT).uri?.let(SaveFolder::rootDocument)
+            parent?.let { Docs.create(context, it, mime, FileNaming.creationName(kind, extension)) }
+        }
         // Install updates only while nothing plays in the background.
         SelfUpdate.mayInstall = { !PlaybackService.running }
         SelfUpdate.start(this)

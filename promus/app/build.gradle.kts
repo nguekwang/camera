@@ -66,6 +66,9 @@ dependencies {
     implementation("androidx.media3:media3-ui:$media3")
     implementation("androidx.media3:media3-datasource-okhttp:$media3")
     implementation("androidx.media3:media3-database:$media3")
+    // Studio movies (MV): joining clips, pictures and music into one MP4.
+    implementation("androidx.media3:media3-transformer:$media3")
+    implementation("androidx.media3:media3-effect:$media3")
 
     val room = "2.8.5"
     implementation("androidx.room:room-runtime:$room")

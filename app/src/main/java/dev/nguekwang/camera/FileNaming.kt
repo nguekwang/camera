@@ -44,6 +44,16 @@ object FileNaming {
     fun audioCaptureName(now: LocalDateTime = LocalDateTime.now()): String =
         "CAP_${stamp.format(now)}.m4a"
 
+    /** A finished work from the studio: ART_ (image), MUS_ (music) or MV_ (video). */
+    fun creationName(kind: String, extension: String, now: LocalDateTime = LocalDateTime.now()): String {
+        val prefix = when (kind) {
+            "image" -> "ART"
+            "music" -> "MUS"
+            else -> "MV"
+        }
+        return "${prefix}_${stamp.format(now)}.$extension"
+    }
+
     fun snapName(now: LocalDateTime = LocalDateTime.now()): String =
         "SNAP_${stamp.format(now)}.jpg"
 

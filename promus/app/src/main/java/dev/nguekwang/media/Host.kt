@@ -20,6 +20,14 @@ object Host {
     @Volatile var folders: List<Folder> = emptyList()
 
     /**
+     * Makes the file a finished studio work is saved to (an image, a song or a movie): in the
+     * event folder while an event runs, otherwise in the camera's save folder. [kind] is
+     * "image", "music" or "video"; the app names the file. Null when no folder is chosen.
+     */
+    @Volatile var createOutput: (context: Context, kind: String, mime: String, extension: String) -> android.net.Uri? =
+        { _, _, _, _ -> null }
+
+    /**
      * A folder the camera uses. [label] is its path for the screen (null while none is chosen);
      * [pick] opens Android's folder picker.
      */
