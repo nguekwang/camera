@@ -31,10 +31,11 @@ class MediaTypesTest {
     }
 
     @Test fun formatting() {
-        assertEquals("01:05", Format.duration(65_000))
-        assertEquals("00:00", Format.duration(0))
-        assertEquals("12:34", Format.duration(754_400))
-        assertEquals("1:01:01", Format.duration(3_661_000))
+        assertEquals("00:01:05", Format.duration(65_000))
+        assertEquals("00:00:00", Format.duration(0))
+        assertEquals("00:12:34", Format.duration(754_400))
+        assertEquals("01:01:01", Format.duration(3_661_000))
+        assertEquals("00:00:00", Format.duration(-5))
         assertEquals("1.5 KB", Format.size(1536))
         assertEquals("512 B", Format.size(512))
     }

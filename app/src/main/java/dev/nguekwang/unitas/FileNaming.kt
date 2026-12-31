@@ -7,6 +7,8 @@ import java.time.format.DateTimeFormatter
 /**
  * The single place that decides what folders and files are called.
  * The naming convention is not settled yet: change only this file.
+ * Dates are YYYY-MM-DD (AGENTS.md). File names cannot hold ":" or a space, so the time is
+ * HH-MM-SS after an underscore: 2026-12-31_Event, IMG_2026-12-31_17-24-57_123.jpg.
  */
 object FileNaming {
     const val PHOTO_MIME = "image/jpeg"
@@ -15,8 +17,8 @@ object FileNaming {
     const val SCREENSHOT_MIME = "image/png"
     const val TEXT_MIME = "text/plain"
 
-    private val day = DateTimeFormatter.ofPattern("yyyyMMdd")
-    private val stamp = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss_SSS")
+    private val day = DateTimeFormatter.ofPattern("uuuu-MM-dd")
+    private val stamp = DateTimeFormatter.ofPattern("uuuu-MM-dd_HH-mm-ss_SSS")
     private val unsafe = Regex("[\\\\/:*?\"<>|\\x00-\\x1F]")
     private val spaces = Regex("\\s+")
 

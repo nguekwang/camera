@@ -1,8 +1,5 @@
 package dev.nguekwang.unitas.core
 
-import androidx.annotation.OptIn
-import androidx.media3.common.util.UnstableApi
-import androidx.media3.common.util.Util
 import java.util.Locale
 
 object Format {
@@ -20,11 +17,12 @@ object Format {
 
     /**
      * Every length and position in the app (the recording timer, the music and video players,
-     * the lists, the movie editor): 00:05 under an hour, 1:02:03 from an hour. It is Media3's
-     * own text, so the video player's time bar shows the same.
+     * the lists, the movie editor): always HH:MM:SS, e.g. 00:00:05 and 01:02:03 (AGENTS.md).
      */
-    @OptIn(UnstableApi::class)
-    fun duration(ms: Long): String = Util.getStringForTime(ms.coerceAtLeast(0))
+    fun duration(ms: Long): String {
+        val s = ms.coerceAtLeast(0) / 1000
+        return String.format(Locale.US, "%02d:%02d:%02d", s / 3600, s / 60 % 60, s % 60)
+    }
 
     /** Every date and time in the app: YYYY-MM-DD HH:MM:SS, 24-hour. */
     fun date(ms: Long): String =
