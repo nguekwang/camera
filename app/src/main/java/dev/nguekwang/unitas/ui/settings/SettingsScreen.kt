@@ -95,11 +95,11 @@ fun SettingsScreen(a: Actions) {
                 KeyField(keyId, { keyId = it }, Icons.Filled.Badge, "B2 keyID", "keyID")
                 KeyField(appKey, { appKey = it }, Icons.Filled.Key, "B2 applicationKey", "applicationKey", secret = true)
                 KeyField(bucket, { bucket = it }, Icons.Filled.Inventory2, "Bucket", "bucket")
-                Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Button(enabled = !testing, onClick = {
+                // Connect and Guide side by side, as wide as the fields above.
+                KeyButtons(Guides.B2, testing, "Save and test connection", onConnect = {
                         if (keyId.isBlank() || appKey.isBlank() || bucket.isBlank()) {
                             testResult = TestResult.Failed("Enter the keyID, applicationKey and bucket")
-                            return@Button
+                            return@KeyButtons
                         }
                         testing = true
                         scope.launch {
@@ -121,14 +121,7 @@ fun SettingsScreen(a: Actions) {
                             }
                             testing = false
                         }
-                    }) {
-                        if (testing) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                        else Icon(Icons.Filled.CloudSync, "Save and test connection")
-                    }
-                }
-                Row(Modifier.padding(top = 8.dp)) {
-                    GuideButton(Guides.B2)
-                }
+                    })
                 when (val r = testResult) {
                     is TestResult.Ok -> Column(Modifier.padding(top = 8.dp)) {
                         InfoLine(Icons.Filled.CheckCircle, r.info.bucket, "Connected. Bucket")
