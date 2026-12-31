@@ -24,7 +24,7 @@ android {
         applicationId = "dev.nguekwang.camera"
         minSdk = 26
         targetSdk = 37
-        versionCode = 42
+        versionCode = 43
         versionName = "0.37.0"
     }
 
