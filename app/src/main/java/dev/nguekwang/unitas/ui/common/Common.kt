@@ -491,9 +491,9 @@ fun AppAlertDialog(
     text: (@Composable () -> Unit)? = null,
     properties: androidx.compose.ui.window.DialogProperties = androidx.compose.ui.window.DialogProperties(),
 ) {
-    // Everything centered, across and down (AGENTS.md): Material puts the title and text at the
-    // start and the buttons at the end, so each slot is laid out centered here, and cancel and OK
-    // go in one centered row in the confirm slot.
+    // Centered, across and down (AGENTS.md): Material puts the title and text at the start and the
+    // buttons at the end, so each slot is laid out centered here, and cancel and OK go in one
+    // centered row in the confirm slot.
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = {
@@ -507,7 +507,9 @@ fun AppAlertDialog(
         dismissButton = null,
         icon = if (icon == null) null else ({ Centered(icon) }),
         title = if (title == null) null else ({ Centered(title) }),
-        text = if (text == null) null else ({ Centered(text) }),
+        // The text slot is centered as a block but keeps its own alignment: sentences start at the
+        // left (owner, 2026-12-31), while a field or a single label sits in the middle.
+        text = if (text == null) null else ({ Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { text() } }),
         properties = properties,
         tonalElevation = 0.dp,
     )

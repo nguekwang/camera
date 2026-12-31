@@ -13,6 +13,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CreateNewFolder
 import dev.nguekwang.unitas.R
+import dev.nguekwang.unitas.isSentence
 import dev.nguekwang.unitas.showQuietly
 import dev.nguekwang.unitas.ui.common.NameDialog
 import dev.nguekwang.unitas.ui.theme.UnitasTheme
@@ -64,6 +65,29 @@ class DialogCenterTest {
         assertEquals(View.GONE, dialog.findViewById<View>(androidx.appcompat.R.id.spacer)!!.visibility)
         assertEquals(Gravity.CENTER, (dialog.getButton(AlertDialog.BUTTON_POSITIVE).parent as LinearLayout).gravity)
         save(dialog.window!!.decorView, "dialog-camera-event.png")
+        controller.pause().stop().destroy()
+    }
+
+    @Test
+    fun sentenceStartsLeft() {
+        org.junit.Assert.assertTrue(isSentence("Deleted for good."))
+        org.junit.Assert.assertTrue(isSentence("\u524a\u9664\u3057\u307e\u3059\u3002"))
+        org.junit.Assert.assertFalse(isSentence("photo.jpg "))
+        org.junit.Assert.assertFalse(isSentence("2026-12-31_event"))
+        val controller = Robolectric.buildActivity(AppCompatActivity::class.java)
+        controller.get().setTheme(R.style.Theme_Unitas)
+        val activity = controller.setup().get()
+        val dialog = AlertDialog.Builder(activity)
+            .setIcon(R.drawable.ic_delete)
+            .setTitle("audio.m4a")
+            .setMessage(R.string.audio_discard_message)
+            .setPositiveButton(R.string.delete, null)
+            .setNegativeButton(R.string.cancel, null)
+            .showQuietly()
+        idle()
+        val message = dialog.findViewById<android.widget.TextView>(android.R.id.message)!!
+        assertEquals(Gravity.START or Gravity.CENTER_VERTICAL, message.gravity)
+        save(dialog.window!!.decorView, "dialog-camera-sentence.png")
         controller.pause().stop().destroy()
     }
 

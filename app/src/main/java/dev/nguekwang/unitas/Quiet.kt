@@ -27,7 +27,8 @@ fun AlertDialog.Builder.showQuietly(): AlertDialog =
 /**
  * Everything centered, across and down (AGENTS.md). The platform dialog puts the symbol and title
  * at the top left and the buttons at the bottom right; here the symbol and title, the message, a
- * text field and the buttons are all centered. A blank title (" ") is hidden, so the symbol
+ * text field and the buttons are all centered, except a message that is a sentence, which starts
+ * at the left. A blank title (" ") is hidden, so the symbol
  * alone sits in the middle.
  */
 fun AlertDialog.centered() {
@@ -37,7 +38,10 @@ fun AlertDialog.centered() {
         t.gravity = Gravity.CENTER
         if (t.text.isNullOrBlank()) t.visibility = View.GONE
     }
-    findViewById<TextView>(android.R.id.message)?.gravity = Gravity.CENTER
+    // A sentence (ends with a full stop) is the one exception and starts at the left (owner, 2026-12-31).
+    findViewById<TextView>(android.R.id.message)?.let { m ->
+        m.gravity = if (isSentence(m.text)) Gravity.START or Gravity.CENTER_VERTICAL else Gravity.CENTER
+    }
     window?.decorView?.let(::centerFields)
     findViewById<View>(androidx.appcompat.R.id.spacer)?.visibility = View.GONE
     (findViewById<View>(android.R.id.button1)?.parent as? LinearLayout)?.gravity = Gravity.CENTER
@@ -47,3 +51,7 @@ private fun centerFields(view: View) {
     if (view is EditText) view.gravity = Gravity.CENTER
     if (view is ViewGroup) for (i in 0 until view.childCount) centerFields(view.getChildAt(i))
 }
+
+/** A sentence ends with a full stop, question or exclamation mark; names and labels do not. */
+fun isSentence(text: CharSequence?): Boolean =
+    text?.trim()?.lastOrNull()?.let { it in ".?!\u3002\uFF1F\uFF01" } ?: false
