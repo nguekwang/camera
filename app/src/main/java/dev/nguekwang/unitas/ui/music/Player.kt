@@ -4,6 +4,7 @@ import dev.nguekwang.unitas.ui.common.PlayIcon
 import dev.nguekwang.unitas.ui.common.ShownIconButton
 import dev.nguekwang.unitas.ui.theme.DarkGray
 import dev.nguekwang.unitas.ui.common.EmptyState
+import dev.nguekwang.unitas.ui.common.TimeText
 import dev.nguekwang.unitas.ui.common.icon
 import androidx.compose.material.icons.filled.*
 import androidx.compose.foundation.background
@@ -66,7 +67,6 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import coil3.compose.AsyncImage
-import dev.nguekwang.unitas.core.Format
 import dev.nguekwang.unitas.playback.AudioOutputMonitor
 import dev.nguekwang.unitas.playback.OutputRoute
 import dev.nguekwang.unitas.ui.Actions
@@ -170,8 +170,8 @@ fun NowPlayingScreen(a: Actions) {
                 },
             )
             Row(Modifier.fillMaxWidth()) {
-                Text(Format.duration(dragging?.let { (it * dur).toLong() } ?: position), style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
-                Text(Format.duration(now.durationMs), style = MaterialTheme.typography.labelSmall)
+                TimeText(dragging?.let { (it * dur).toLong() } ?: position, Modifier.weight(1f), MaterialTheme.typography.labelSmall)
+                TimeText(now.durationMs, style = MaterialTheme.typography.labelSmall)
             }
             Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { controller?.shuffleModeEnabled = !now.shuffle }) {

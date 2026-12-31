@@ -1,6 +1,6 @@
 package dev.nguekwang.unitas.ui.video
 
-import android.app.Activity
+import androidx.activity.ComponentActivity
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -26,7 +26,8 @@ import java.io.File
 
 /**
  * The video player has no settings (gear) button and no pure white (owner, 2026-12-31). Draws
- * the controls to build/screens/player/controls.png.
+ * the controls to build/screens/player/controls.png. A ComponentActivity, as in the app: the
+ * time in the bottom bar is a ComposeView, which needs the lifecycle owner it sets.
  */
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)
@@ -36,7 +37,7 @@ class AppPlayerColorsTest {
 
     @Test
     fun noGearAndNoPureWhite() {
-        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
         val player = AppPlayer.build(activity)
         player.setMediaItems(listOf(MediaItem.fromUri("file:///none/a.mp4"), MediaItem.fromUri("file:///none/b.mp4")))
         val view = AppPlayer.view(activity, player, onControls = {})
