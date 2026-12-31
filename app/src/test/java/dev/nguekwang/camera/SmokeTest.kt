@@ -32,6 +32,23 @@ class SmokeTest {
         controller.pause().stop().destroy()
     }
 
+    /** Every bottom tab opens on the one screen and goes back to fons (0.35.0 closed on Settings). */
+    @Test fun everyTabOpens() {
+        val app = ApplicationProvider.getApplicationContext<android.app.Application>()
+        shadowOf(app).setComponentNameAndServiceForBindService(
+            android.content.ComponentName(app, PlaybackService::class.java), android.os.Binder(),
+        )
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val show = MainActivity::class.java.getDeclaredMethod("showTab", TopTab::class.java).apply { isAccessible = true }
+        for (tab in listOf(TopTab.SETTINGS, TopTab.HORREA, TopTab.OFFICINA, TopTab.FONS, TopTab.SETTINGS)) {
+            show.invoke(controller.get(), tab)
+            shadowOf(Looper.getMainLooper()).idle()
+            controller.get().window.decorView.let { it.measure(android.view.View.MeasureSpec.makeMeasureSpec(1080, android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec(2400, android.view.View.MeasureSpec.EXACTLY)); it.layout(0, 0, 1080, 2400) }
+            shadowOf(Looper.getMainLooper()).idle()
+        }
+        controller.pause().stop().destroy()
+    }
+
     @Test fun playbackServiceCreatesSessionAndStops() {
         val service = Robolectric.buildService(PlaybackService::class.java).create().get()
         shadowOf(Looper.getMainLooper()).idle()

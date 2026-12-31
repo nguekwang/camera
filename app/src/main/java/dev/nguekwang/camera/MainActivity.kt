@@ -315,6 +315,7 @@ class MainActivity : AppCompatActivity() {
 
         showLabels()
         showMode()
+        CrashLog.showIfAny(this)
         handleLibraryIntent(intent)
         if (tab.value == TopTab.FONS) {
             if (granted(Manifest.permission.CAMERA)) startCamera()
