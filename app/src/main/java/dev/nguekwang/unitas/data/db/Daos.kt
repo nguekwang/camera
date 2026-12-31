@@ -96,18 +96,6 @@ interface FileDao {
 
     @Query("SELECT kind, COUNT(*) AS count, COALESCE(SUM(size), 0) AS bytes FROM files GROUP BY kind")
     fun usage(): Flow<List<KindUsage>>
-
-    @Query(
-        "SELECT sha1, size, COUNT(*) AS count FROM files WHERE sha1 IS NOT NULL AND sha1 != '' AND size > 0 " +
-            "GROUP BY sha1, size HAVING COUNT(*) > 1 ORDER BY size * (COUNT(*) - 1) DESC"
-    )
-    fun duplicateGroups(): Flow<List<DuplicateGroup>>
-
-    @Query("SELECT * FROM files WHERE sha1 = :sha1 AND size = :size ORDER BY modified")
-    suspend fun bySha1(sha1: String, size: Long): List<MediaFile>
-
-    @Query("SELECT * FROM files ORDER BY size DESC LIMIT :limit")
-    fun largest(limit: Int): Flow<List<MediaFile>>
 }
 
 @Dao

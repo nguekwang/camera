@@ -1,5 +1,7 @@
 package dev.nguekwang.unitas.ui.music
 
+import dev.nguekwang.unitas.ui.common.PlayIcon
+import dev.nguekwang.unitas.ui.common.ShownIconButton
 import dev.nguekwang.unitas.ui.theme.DarkGray
 import dev.nguekwang.unitas.ui.common.EmptyState
 import dev.nguekwang.unitas.ui.common.icon
@@ -102,11 +104,11 @@ fun MiniPlayer(now: NowPlaying, player: PlayerConnection, onOpen: () -> Unit) {
                     Text(now.error ?: now.artist, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall,
                         color = if (now.error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                IconButton(onClick = { controller?.seekToPreviousMediaItem() }, enabled = now.hasPrevious) { Icon(Icons.Filled.SkipPrevious, "Previous") }
+                ShownIconButton(onClick = { controller?.seekToPreviousMediaItem() }, enabled = now.hasPrevious) { Icon(Icons.Filled.SkipPrevious, "Previous") }
                 IconButton(onClick = { player.togglePlay() }) {
-                    Icon(if (now.playWhenReady) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (now.playWhenReady) "Pause" else "Play")
+                    PlayIcon(now.playWhenReady)
                 }
-                IconButton(onClick = { controller?.seekToNextMediaItem() }, enabled = now.hasNext) { Icon(Icons.Filled.SkipNext, "Next") }
+                ShownIconButton(onClick = { controller?.seekToNextMediaItem() }, enabled = now.hasNext) { Icon(Icons.Filled.SkipNext, "Next") }
             }
         }
     }
@@ -161,11 +163,11 @@ fun NowPlayingScreen(a: Actions) {
             Slider(
                 value = dragging ?: (position.toFloat() / dur).coerceIn(0f, 1f),
                 onValueChange = { dragging = it },
+                // Not disabled while the length is unknown (Material would make it see-through): a seek then does nothing.
                 onValueChangeFinished = {
-                    dragging?.let { controller?.seekTo((it * dur).toLong()) }
+                    dragging?.let { if (now.durationMs > 0) controller?.seekTo((it * dur).toLong()) }
                     dragging = null
                 },
-                enabled = now.durationMs > 0,
             )
             Row(Modifier.fillMaxWidth()) {
                 Text(Format.duration(dragging?.let { (it * dur).toLong() } ?: position), style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
@@ -173,13 +175,14 @@ fun NowPlayingScreen(a: Actions) {
             }
             Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { controller?.shuffleModeEnabled = !now.shuffle }) {
-                    Icon(Icons.Filled.Shuffle, "Shuffle", tint = if (now.shuffle) MaterialTheme.colorScheme.onSurface else DarkGray)
+                    // On or off shows by the symbol's shape, not a dimmer color (owner, 2026-12-31).
+                    Icon(if (now.shuffle) Icons.Filled.ShuffleOn else Icons.Filled.Shuffle, "Shuffle")
                 }
                 IconButton(onClick = { controller?.seekToPrevious() }) { Icon(Icons.Filled.SkipPrevious, "Previous", modifier = Modifier.size(36.dp)) }
-                FilledIconButton(onClick = { a.player.togglePlay() }, modifier = Modifier.size(68.dp), colors = IconButtonDefaults.filledIconButtonColors()) {
-                    Icon(if (now.playWhenReady) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (now.playWhenReady) "Pause" else "Play", modifier = Modifier.size(40.dp))
+                FilledIconButton(onClick = { a.player.togglePlay() }, modifier = Modifier.size(68.dp), colors = IconButtonDefaults.filledIconButtonColors(containerColor = DarkGray, contentColor = MaterialTheme.colorScheme.onSurface)) {
+                    PlayIcon(now.playWhenReady, Modifier.size(40.dp))
                 }
-                IconButton(onClick = { controller?.seekToNext() }, enabled = now.hasNext) { Icon(Icons.Filled.SkipNext, "Next", modifier = Modifier.size(36.dp)) }
+                ShownIconButton(onClick = { controller?.seekToNext() }, enabled = now.hasNext) { Icon(Icons.Filled.SkipNext, "Next", modifier = Modifier.size(36.dp)) }
                 IconButton(onClick = {
                     controller?.repeatMode = when (now.repeatMode) {
                         Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
@@ -188,8 +191,12 @@ fun NowPlayingScreen(a: Actions) {
                     }
                 }) {
                     Icon(
-                        if (now.repeatMode == Player.REPEAT_MODE_ONE) Icons.Filled.RepeatOne else Icons.Filled.Repeat, "Repeat",
-                        tint = if (now.repeatMode != Player.REPEAT_MODE_OFF) MaterialTheme.colorScheme.onSurface else DarkGray,
+                        when (now.repeatMode) {
+                            Player.REPEAT_MODE_ONE -> Icons.Filled.RepeatOneOn
+                            Player.REPEAT_MODE_ALL -> Icons.Filled.RepeatOn
+                            else -> Icons.Filled.Repeat
+                        },
+                        "Repeat",
                     )
                 }
             }
@@ -205,7 +212,7 @@ fun NowPlayingScreen(a: Actions) {
             val bt = output.route == OutputRoute.BLUETOOTH
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(output.route.icon, output.route.label,
-                    tint = if (bt) MaterialTheme.colorScheme.onSurface else DarkGray, modifier = Modifier.size(18.dp))
+                    modifier = Modifier.size(18.dp))
                 output.deviceName?.let {
                     Spacer(Modifier.width(6.dp))
                     Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

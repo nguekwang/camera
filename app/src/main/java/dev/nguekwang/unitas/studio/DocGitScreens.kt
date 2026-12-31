@@ -144,7 +144,7 @@ fun NewDocDialog(a: Actions, store: DocStore, links: DocLinks, onDismiss: () -> 
                             if (list == null && error == null) item { Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(24.dp)) } }
                             items(list.orEmpty(), key = { it.path }) { e ->
                                 if (e.dir) ChoiceRow(Icons.Filled.Folder, e.name) { path = e.path }
-                                else ChoiceRow(DocLang.of(e.name).icon(), e.name, dim = true) { if (!busy) openExisting(r, e) }
+                                else ChoiceRow(DocLang.of(e.name).icon(), e.name) { if (!busy) openExisting(r, e) }
                             }
                         }
                         HorizontalDivider(color = DarkGray, modifier = Modifier.padding(vertical = 8.dp))
@@ -195,14 +195,14 @@ suspend fun takeGitHubDoc(gh: GitHub, store: DocStore, links: DocLinks, repo: St
 }
 
 @Composable
-private fun ChoiceRow(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String?, dim: Boolean = false, onClick: () -> Unit) {
+private fun ChoiceRow(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String?, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 10.dp, horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, label, tint = if (dim) DarkGray else MaterialTheme.colorScheme.onSurface)
+        Icon(icon, label, tint = MaterialTheme.colorScheme.onSurface)
         if (label != null) Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 12.dp),
-            color = if (dim) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
+            color = MaterialTheme.colorScheme.onSurface)
     }
 }
 

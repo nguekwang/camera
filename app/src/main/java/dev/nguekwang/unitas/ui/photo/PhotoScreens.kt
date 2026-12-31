@@ -1,5 +1,6 @@
 package dev.nguekwang.unitas.ui.photo
 
+import dev.nguekwang.unitas.ui.common.ViewerBar
 import dev.nguekwang.unitas.ui.common.HorreaActions
 import dev.nguekwang.unitas.ui.common.HorreaHeader
 import dev.nguekwang.unitas.ui.common.ToolRow
@@ -229,16 +230,12 @@ fun PhotoViewerScreen(a: Actions, queryId: Int, index: Int, path: String) {
             else ZoomableImage(Thumb(f), f.name, f.path, onTap = { chrome = !chrome }, onZoomChanged = { if (page == pager.currentPage) zoomed = it })
         }
         if (chrome && current != null) {
-            Column(Modifier.fillMaxWidth().background(Color(0x99333333)).statusBarsPadding()) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { a.nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = LightGray) }
-                    Text(current.name, color = LightGray, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            ViewerBar(current.name, onBack = { a.nav.popBackStack() }) {
                     IconButton(onClick = { slideshow = !slideshow }) {
                         Icon(if (slideshow) Icons.Filled.Pause else Icons.Filled.Slideshow, "Slideshow", tint = LightGray)
                     }
                     IconButton(onClick = { showInfo = !showInfo }) { Icon(Icons.Filled.Info, "Details", tint = LightGray) }
                     IconButton(onClick = { menuFor = current.path }) { Icon(Icons.Filled.MoreVert, "Other", tint = LightGray) }
-                }
             }
             if (showInfo) PhotoInfo(a, current, Modifier.align(Alignment.BottomCenter))
         }
@@ -250,7 +247,7 @@ fun PhotoViewerScreen(a: Actions, queryId: Int, index: Int, path: String) {
 @Composable
 private fun PhotoInfo(a: Actions, f: MediaFile, modifier: Modifier) {
     val taken by produceState(f.takenAt, f.path) { value = f.takenAt ?: PhotoExif.takenAt(a.c, f) }
-    Column(modifier.fillMaxWidth().background(Color(0xCC333333)).navigationBarsPadding().padding(16.dp)) {
+    Column(modifier.fillMaxWidth().background(Ground).navigationBarsPadding().padding(16.dp)) {
         Text(f.name, color = LightGray, style = MaterialTheme.typography.titleSmall)
         InfoLine(Icons.Filled.PhotoCamera, taken?.let { Format.date(it) } ?: "?", "Taken", LightGray)
         InfoLine(Icons.Filled.Update, Format.date(f.modified), "Modified", LightGray)
