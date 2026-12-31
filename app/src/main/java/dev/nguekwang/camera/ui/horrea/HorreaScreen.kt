@@ -5,7 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.material.icons.Icons
 import dev.nguekwang.camera.ui.common.HorreaHeader
 import dev.nguekwang.camera.ui.common.SubTabs
-import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Videocam
@@ -21,12 +21,12 @@ private val HORREA_TABS = listOf(
     Icons.Filled.Videocam to "Videos",
     Icons.Filled.MusicNote to "Music",
     Icons.Filled.Image to "Photos",
-    Icons.Filled.Folder to "Files",
+    Icons.Filled.Description to "Documents",
 )
 
 /**
  * The horrea tab (storage): one bottom tab for what used to be the Videos, Music, Photos and
- * Files tabs (no Home row). The row of symbols at the top picks which one is shown, and the shown
+ * Files tabs (now documents; no Home row). The row of symbols at the top picks which one is shown, and the shown
  * screen's own symbols (search, sort, view) sit at the right end of that row: there is no top bar.
  */
 @UnstableApi
