@@ -5,7 +5,7 @@ unitas-mobile is an Android app (Kotlin) for taking things in (camera, recorder,
 ## One app
 
 - One screen (`MainActivity`) with four bottom tabs that switch in place: fons (the camera), officina (the studio), horrea (the B2 library) and temperatio (the settings). The camera button and the lock screen camera open it on fons
-- One package, `dev.nguekwang.unitas`: the camera at its top, the rest in `core/`, `data/`, `image/`, `playback/`, `studio/` and `ui/`. One `App`, one theme (`Theme.Unitas`, `UnitasTheme` in Compose), one `Fixed` (English, dark, YYYY/MM/DD HH:MM:SS)
+- One package, `dev.nguekwang.unitas`: the camera at its top, the rest in `core/`, `data/`, `image/`, `playback/`, `studio/` and `ui/`. One `App`, one theme (`Theme.Unitas`, `UnitasTheme` in Compose), one `Fixed` (English, dark, YYYY-MM-DD HH:MM:SS)
 - One Gradle module, `app`: code, resources and one manifest in `app/src/main/`, tests in `app/src/test/`, the Room schemas in `app/schemas/`. More on the library in `docs/library/README.md`
 - No fingerprint or face lock (dropped by the owner on 2026-12-31). The camera opened from the phone's lock screen asks for the phone's unlock before leaving fons
 - The library came from the nguekwang/promus repository (as Promus, with its full history); its parts no longer stand apart. Old names stay where a new one would break the app already on phones: the application ID `dev.nguekwang.camera` (a new one would not update in place; the code package is `dev.nguekwang.unitas` since 0.41.0), the Keystore aliases of the B2 key (`promus_b2_key`) and the GitHub token (`fons_github_token`), and old queued work under `dev.nguekwang.media` and `dev.nguekwang.camera` names, which `MovedWorkers` starts with the new classes

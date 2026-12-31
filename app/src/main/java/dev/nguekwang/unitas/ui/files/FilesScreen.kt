@@ -47,7 +47,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -80,6 +79,7 @@ import dev.nguekwang.unitas.ui.QueryViewModel
 import dev.nguekwang.unitas.ui.common.EmptyState
 import dev.nguekwang.unitas.ui.common.FileRow
 import dev.nguekwang.unitas.ui.common.ProgressLine
+import dev.nguekwang.unitas.ui.common.ValueBar
 import dev.nguekwang.unitas.ui.common.SectionDivider
 import dev.nguekwang.unitas.data.db.MediaFile
 import dev.nguekwang.unitas.ui.common.SectionHeader
@@ -226,13 +226,8 @@ fun BrowseScreen(a: Actions, path: String) {
                         leadingContent = { Icon(Icons.Filled.Restore, "Continue", tint = MaterialTheme.colorScheme.onSurface) },
                         headlineContent = { Text(resume.displayTitle, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         supportingContent = {
-                            Column {
-                                Text(
-                                    Format.duration(at.positionMs) + if (at.durationMs > 0) " / " + Format.duration(at.durationMs) else "",
-                                    style = MaterialTheme.typography.bodySmall,
-                                )
-                                if (at.durationMs > 0) ProgressLine(at.positionMs.toFloat() / at.durationMs, Modifier.padding(top = 4.dp))
-                            }
+                            if (at.durationMs > 0) ValueBar(Format.duration(at.positionMs), Format.duration(at.durationMs), at.positionMs.toFloat() / at.durationMs)
+                            else Text(Format.duration(at.positionMs), style = MaterialTheme.typography.bodySmall)
                         },
                     )
                     SectionDivider()
@@ -299,8 +294,7 @@ fun DownloadsScreen(a: Actions) {
                                     Text("  ${d.error ?: ""}", color = MaterialTheme.colorScheme.error)
                                 }
                                 else -> {
-                                    Text("${Format.size(d.bytes)} / ${Format.size(d.total)}")
-                                    LinearProgressIndicator(progress = { if (d.total > 0) d.bytes.toFloat() / d.total else 0f }, modifier = Modifier.fillMaxWidth())
+                                    ValueBar(Format.size(d.bytes), Format.size(d.total), if (d.total > 0) d.bytes.toFloat() / d.total else 0f)
                                 }
                             }
                         }

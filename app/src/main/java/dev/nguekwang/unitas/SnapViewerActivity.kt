@@ -1,6 +1,7 @@
 package dev.nguekwang.unitas
 
 import dev.nguekwang.unitas.ui.common.ViewerBar
+import dev.nguekwang.unitas.ui.common.StepBar
 import android.content.Context
 import android.net.Uri
 import android.os.Bundle
@@ -127,13 +128,15 @@ class SnapViewerActivity : ComponentActivity() {
                         )
                     }
                     if (chrome || file == null) {
-                        ViewerBar(if (snaps.isEmpty()) "" else getString(R.string.snap_counter, index + 1, snaps.size), onBack = { finish() }) {
+                        ViewerBar("", onBack = { finish() }) {
                             if (file != null && !Snaps.isPhoto(file)) SpeedButton(speed) { player.setPlaybackSpeed(it) }
                             if (file != null) {
                                 IconButton(onClick = { deleteCurrent() }) { Icon(Icons.Filled.Delete, "Delete", tint = LightGray) }
                             }
                         }
                     }
+                    // Where this snap is among all of them, in place of a "3 / 10" count.
+                    StepBar(snaps.size, index, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 2.dp))
                 }
             }
         }
