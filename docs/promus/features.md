@@ -29,7 +29,7 @@ What was built for each chapter of the specification, and where it lives. For ch
 ## 3. Home screen
 
 - Eight categories (videos, music, photos, folders, favorites, recently played, recently added, downloads)
-- Bottom navigation (Home, Videos, Music, Photos, Files)
+- Bottom tabs, the same on the camera screen and in Promus (`camera/TopTabs.kt`): fons (the camera screen), officina (the studio), horrea (storage) and Settings. horrea has a row of symbols at the top for videos, music, photos and files (`ui/horrea/HorreaScreen.kt`). What the Home tab showed (B2 list size and last refresh, refresh, favorites, recently played, recently added, downloads) is at the top of Settings (`ui/home/HomeScreen.kt` HomePanel)
 - Thumbnail rows for recently played and recently added. Sync status and failures are shown
 - Dark theme only. There is no light theme and no setting to switch
 - The UI language is English only, whatever the device language
@@ -43,7 +43,7 @@ List (thumbnail grid, sorting), full screen, play/pause, seek bar, 10 seconds ba
 
 | Feature | Location |
 | --- | --- |
-| Tabs for songs, albums, artists and playlists; album art; title and artist (file name when missing) | `ui/music/MusicScreen.kt`; song information is read from B2 by `MetadataWorker` |
+| Songs, albums, artists and playlists, switched with the symbol at the top right (no row of tabs); album art; title and artist (file name when missing) | `ui/music/MusicScreen.kt`; song information is read from B2 by `MetadataWorker` |
 | Play/pause, previous/next, seek, shuffle, repeat, favorites, play history, saving the playback position | `ui/music/Player.kt`, `PlaybackService.kt` |
 | Background, screen off, lock screen, notification shade | Media3 `MediaLibraryService` (foreground service, type mediaPlayback) and the default media notification (art, title, artist, play/pause, previous, next) |
 | Bluetooth earphone controls | No vendor-specific SDKs. Earphone buttons arrive through AVRCP at the MediaSession as standard Android media commands (play, pause, play/pause, previous, next), and Media3 turns them into Player actions |

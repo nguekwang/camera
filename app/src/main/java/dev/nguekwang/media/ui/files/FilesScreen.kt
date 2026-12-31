@@ -96,7 +96,7 @@ import dev.nguekwang.media.ui.theme.DarkGray
 @OptIn(ExperimentalMaterial3Api::class)
 @UnstableApi
 @Composable
-fun FilesScreen(a: Actions) {
+fun FilesScreen(a: Actions, header: @Composable () -> Unit = {}) {
     val usage by a.c.db.files().usage().collectAsState(initial = emptyList())
     val dups by a.c.db.files().duplicateGroups().collectAsState(initial = emptyList())
     val dlBytes by a.c.db.downloads().doneBytes().collectAsState(initial = 0L)
@@ -110,6 +110,7 @@ fun FilesScreen(a: Actions) {
             title = {},
             actions = { IconButton(onClick = { a.nav.navigate("search") }) { Icon(Icons.Filled.Search, "Search") } },
         )
+        header()
         LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
             item {
                 Card(Modifier.fillMaxWidth().padding(16.dp), shape = RoundedCornerShape(16.dp)) {
@@ -171,9 +172,9 @@ fun FilesScreen(a: Actions) {
             item { SectionHeader(Icons.Filled.Category) }
             item {
                 Row(Modifier.padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    KindTile(Icons.Filled.Videocam, "Videos", Modifier.weight(1f)) { a.nav.navigate("videos") }
-                    KindTile(Icons.Filled.MusicNote, "Music", Modifier.weight(1f)) { a.nav.navigate("music") }
-                    KindTile(Icons.Filled.Image, "Photos", Modifier.weight(1f)) { a.nav.navigate("photos") }
+                    KindTile(Icons.Filled.Videocam, "Videos", Modifier.weight(1f)) { a.openHorrea(0) }
+                    KindTile(Icons.Filled.MusicNote, "Music", Modifier.weight(1f)) { a.openHorrea(1) }
+                    KindTile(Icons.Filled.Image, "Photos", Modifier.weight(1f)) { a.openHorrea(2) }
                     KindTile(Icons.AutoMirrored.Filled.InsertDriveFile, "Other", Modifier.weight(1f)) { a.nav.navigate("list/other") }
                 }
             }

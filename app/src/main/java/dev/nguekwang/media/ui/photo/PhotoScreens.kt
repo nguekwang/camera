@@ -95,7 +95,7 @@ import dev.nguekwang.media.ui.theme.LightGray
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @UnstableApi
 @Composable
-fun PhotoGridScreen(a: Actions) {
+fun PhotoGridScreen(a: Actions, header: @Composable () -> Unit = {}) {
     var sort by rememberSaveable { mutableStateOf(SortOrder.NEWEST) }
     var byFolder by rememberSaveable { mutableStateOf(false) }
     var folder by rememberSaveable { mutableStateOf<String?>(null) }
@@ -110,6 +110,7 @@ fun PhotoGridScreen(a: Actions) {
                 SortMenu(sort) { sort = it }
             },
         )
+        header()
         if (byFolder && folder == null) {
             val folders by a.c.db.files().photoFolders().collectAsState(initial = emptyList())
             LazyColumn {

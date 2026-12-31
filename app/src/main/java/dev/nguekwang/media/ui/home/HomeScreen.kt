@@ -67,21 +67,22 @@ import dev.nguekwang.media.ui.common.Thumbnail
 
 private data class Category(val label: String, val icon: ImageVector, val route: String)
 
+// Videos, music, photos and folders are the rows of the horrea tab, so they are not repeated here.
 private val categories = listOf(
-    Category("Videos", Icons.Filled.Videocam, "videos"),
-    Category("Music", Icons.Filled.MusicNote, "music"),
-    Category("Photos", Icons.Filled.Image, "photos"),
-    Category("Folder", Icons.Filled.Folder, "browse?path="),
     Category("Favorites", Icons.Filled.Star, "list/favorites"),
     Category("Recently played", Icons.Filled.History, "list/recent"),
     Category("Recently added", Icons.Filled.Update, "list/added"),
     Category("Downloads", Icons.Filled.Download, "downloads"),
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * What the Home tab showed, now at the top of the settings tab (12/31: no Home tab):
+ * the B2 list's size and last refresh, favorites, recently played, recently added and downloads.
+ * Not lazy, since it sits inside the settings screen's scrolling column.
+ */
 @UnstableApi
 @Composable
-fun HomeScreen(a: Actions) {
+fun HomePanel(a: Actions) {
     val settings by a.c.settings.flow.collectAsState(initial = AppSettings())
     val count by a.c.db.files().count().collectAsState(initial = 0)
     val context = LocalContext.current
@@ -97,64 +98,39 @@ fun HomeScreen(a: Actions) {
         value = a.c.repository.list(FileQuery(kinds = setOf(MediaKind.VIDEO, MediaKind.AUDIO, MediaKind.IMAGE), sort = SortOrder.NEWEST, limit = 20))
     }
 
-    Column(Modifier.fillMaxSize()) {
-        TopAppBar(
-            title = {},
-            actions = {
-                IconButton(onClick = { a.syncNow() }) { Icon(Icons.Filled.Refresh, "Refresh B2 list") }
-                IconButton(onClick = { a.nav.navigate("search") }) { Icon(Icons.Filled.Search, "Search") }
-                IconButton(onClick = { a.nav.navigate("settings") }) { Icon(Icons.Filled.Settings, "Settings") }
-            },
-        )
-        if (settings.bucket.isBlank()) {
-            EmptyState(Icons.Filled.CloudOff, Icons.Filled.Settings to { a.nav.navigate("settings") })
-            return@Column
+    Column {
+        Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            when {
+                syncing -> CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                settings.lastSyncAt > 0 -> Text(
+                    "$count  ${Format.date(settings.lastSyncAt)}",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                else -> Icon(Icons.Filled.CloudOff, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+            }
+            Spacer(Modifier.weight(1f))
+            IconButton(onClick = { a.syncNow() }) { Icon(Icons.Filled.Refresh, "Refresh B2 list") }
         }
-        LazyColumn(contentPadding = PaddingValues(bottom = 16.dp)) {
-            item {
-                Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    when {
-                        syncing -> CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                        settings.lastSyncAt > 0 -> Text(
-                            "$count  ${Format.date(settings.lastSyncAt)}",
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        else -> Icon(Icons.Filled.CloudOff, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+        if (settings.lastSyncError.isNotEmpty()) ErrorBanner(settings.lastSyncError) { a.syncNow() }
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            categories.forEach { cat ->
+                Card(
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.weight(1f).clickable { a.go(cat.route) },
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(cat.icon, cat.label, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(28.dp))
                     }
                 }
             }
-            if (settings.lastSyncError.isNotEmpty()) item { ErrorBanner(settings.lastSyncError) { a.syncNow() } }
-            if (count == 0 && !syncing) item {
-                EmptyState(Icons.Filled.CloudSync, Icons.Filled.Refresh to { a.syncNow() })
-            }
-            item {
-                Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    categories.chunked(4).forEach { row ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            row.forEach { cat ->
-                                Card(
-                                    shape = RoundedCornerShape(14.dp),
-                                    modifier = Modifier.weight(1f).clickable { a.nav.navigate(cat.route) },
-                                ) {
-                                    Column(Modifier.fillMaxWidth().padding(vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Icon(cat.icon, cat.label, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(28.dp))
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            if (recentPlayed.isNotEmpty()) {
-                item { SectionHeader(Icons.Filled.History) }
-                item { ThumbRow(recentPlayed) { f, i -> a.open(f, FileQuery(source = Source.RECENT_PLAYED), i) } }
-            }
-            if (recentAdded.isNotEmpty()) {
-                item { SectionHeader(Icons.Filled.Update) }
-                item {
-                    ThumbRow(recentAdded) { f, _ -> a.open(f, FileQuery(kinds = setOf(f.mediaKind), sort = SortOrder.NEWEST), -1) }
-                }
-            }
+        }
+        if (recentPlayed.isNotEmpty()) {
+            SectionHeader(Icons.Filled.History)
+            ThumbRow(recentPlayed) { f, i -> a.open(f, FileQuery(source = Source.RECENT_PLAYED), i) }
+        }
+        if (recentAdded.isNotEmpty()) {
+            SectionHeader(Icons.Filled.Update)
+            ThumbRow(recentAdded) { f, _ -> a.open(f, FileQuery(kinds = setOf(f.mediaKind), sort = SortOrder.NEWEST), -1) }
         }
     }
 }

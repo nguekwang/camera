@@ -205,6 +205,15 @@ class MainActivity : AppCompatActivity() {
         recDot = findViewById(R.id.rec_dot)
         recTimer = findViewById(R.id.rec_timer)
         audioDiscard.setOnClickListener { confirmDiscard() }
+        findViewById<androidx.compose.ui.platform.ComposeView>(R.id.top_tabs).setContent {
+            dev.nguekwang.media.ui.theme.B2MediaTheme {
+                TopTabsBar(
+                    selected = TopTab.FONS,
+                    onSelect = { unlocked { TopTab.open(this, it) } },
+                    windowInsets = androidx.compose.foundation.layout.WindowInsets(0),
+                )
+            }
+        }
 
         eventButton.setOnClickListener {
             if (events.current == null) startEvent(null) else completeEvent()

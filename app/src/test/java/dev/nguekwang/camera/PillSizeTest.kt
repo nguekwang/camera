@@ -22,7 +22,7 @@ import java.io.File
 class PillSizeTest {
     @Test
     fun everyPillHasTheSameSize() {
-        val activity = Robolectric.buildActivity(Activity::class.java).create().get()
+        val activity = Robolectric.buildActivity(androidx.activity.ComponentActivity::class.java).setup().get()
         activity.setTheme(R.style.Theme_Camera)
         activity.setContentView(R.layout.activity_main)
         val strip = activity.findViewById<ModeStrip>(R.id.mode_strip)

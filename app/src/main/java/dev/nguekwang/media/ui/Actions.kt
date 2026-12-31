@@ -1,5 +1,7 @@
 package dev.nguekwang.media.ui
 
+import androidx.navigation.NavGraph.Companion.findStartDestination
+
 import dev.nguekwang.media.ui.common.Notices
 import android.content.Context
 import android.content.Intent
@@ -19,6 +21,9 @@ import kotlinx.coroutines.launch
 
 /** What tapping things does, shared by every screen. */
 @UnstableApi
+/** 0 videos, 1 music, 2 photos, 3 folders (HorreaScreen). */
+val horreaRow = androidx.compose.runtime.mutableIntStateOf(0)
+
 class Actions(
     val c: AppContainer,
     val player: PlayerConnection,
@@ -27,6 +32,29 @@ class Actions(
     private val scope: CoroutineScope,
     val snackbar: SnackbarHostState,
 ) {
+    /** Which row of the horrea tab is shown. Kept across Promus screens closing and opening. */
+    val horreaSub = horreaRow
+
+    /** Shows the horrea tab on row [sub], the way the bottom bar opens a tab. */
+    fun openHorrea(sub: Int) {
+        horreaSub.intValue = sub
+        openTab("horrea")
+    }
+
+    /** Opens a bottom tab by its route, keeping each tab's own back stack. */
+    fun openTab(route: String) {
+        nav.navigate(route) {
+            popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
+    /** Opens [route]; "horrea/{n}" switches the horrea tab's row instead of opening a screen. */
+    fun go(route: String) {
+        if (route.startsWith("horrea/")) openHorrea(route.removePrefix("horrea/").toInt()) else nav.navigate(route)
+    }
+
     fun message(text: String) {
         scope.launch { snackbar.showSnackbar(text) }
     }

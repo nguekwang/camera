@@ -20,7 +20,7 @@ import java.time.Duration
 @Config(sdk = [34], application = android.app.Application::class)
 class ShutterFlashTest {
     private fun activity(): Activity {
-        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val activity = Robolectric.buildActivity(androidx.activity.ComponentActivity::class.java).setup().get()
         activity.setTheme(R.style.Theme_Camera)
         activity.setContentView(R.layout.activity_main)
         return activity
