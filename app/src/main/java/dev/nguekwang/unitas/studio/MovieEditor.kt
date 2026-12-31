@@ -1,5 +1,6 @@
 package dev.nguekwang.unitas.studio
 
+import dev.nguekwang.unitas.ui.common.AppAlertDialog
 import dev.nguekwang.unitas.ui.common.PlayIcon
 import dev.nguekwang.unitas.ui.common.EditorBar
 import dev.nguekwang.unitas.ui.common.ShownIconButton
@@ -59,7 +60,6 @@ import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Title
 import androidx.compose.material.icons.filled.ContentCut
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -371,7 +371,7 @@ private fun MovieEditor(a: Actions, project: Project, store: ProjectStore, initi
 
     choosing?.let { kind ->
         val works = remember(kind) { ProjectStore(context, kind).list() }
-        AlertDialog(
+        AppAlertDialog(
             onDismissRequest = { choosing = null },
             title = { DialogTitle(kind.icon()) },
             text = {

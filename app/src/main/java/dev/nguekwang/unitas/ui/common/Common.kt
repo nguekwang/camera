@@ -5,6 +5,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.material.icons.automirrored.filled.*
 import androidx.compose.material.icons.filled.*
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -286,7 +287,8 @@ fun FillButton(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Com
 fun OkButton(onClick: () -> Unit, enabled: Boolean = true, danger: Boolean = false) {
     if (!enabled) { Spacer(Modifier.minimumInteractiveComponentSize()); return }
     androidx.compose.material3.TextButton(onClick = onClick) {
-        Icon(Icons.Filled.Check, "OK", tint = if (danger) MaterialTheme.colorScheme.error else androidx.compose.ui.graphics.Color.Unspecified)
+        // Always #F3F3F3: an Unspecified tint drew the symbol in its own black.
+        Icon(Icons.Filled.Check, "OK", tint = MaterialTheme.colorScheme.onSurface)
     }
 }
 
@@ -364,7 +366,7 @@ fun NameDialog(
     onOk: (String) -> Unit,
 ) {
     var text by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(initial) }
-    androidx.compose.material3.AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         title = { DialogTitle(icon) },
         text = { androidx.compose.material3.OutlinedTextField(value = text, onValueChange = { text = it }, singleLine = singleLine) },
@@ -383,7 +385,7 @@ fun ConfirmDialog(
     text: (@Composable () -> Unit)? = null,
     onOk: () -> Unit,
 ) {
-    androidx.compose.material3.AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         title = { DialogTitle(icon, name) },
         text = text,
@@ -405,5 +407,43 @@ fun HorreaActions(onSearch: () -> Unit, sort: (@Composable () -> Unit)? = null, 
         }
         Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { sort?.invoke() }
         Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { view?.invoke() }
+    }
+}
+
+/**
+ * The one dialog of the app. Nothing see-through (owner, 2026-12-31): Material and the platform
+ * darken the screen behind a dialog with a see-through shade, so the shade is turned off and the
+ * dialog is told apart by a #666666 outline on the ground instead.
+ */
+@Composable
+fun AppAlertDialog(
+    onDismissRequest: () -> Unit,
+    confirmButton: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    dismissButton: (@Composable () -> Unit)? = null,
+    icon: (@Composable () -> Unit)? = null,
+    title: (@Composable () -> Unit)? = null,
+    text: (@Composable () -> Unit)? = null,
+    properties: androidx.compose.ui.window.DialogProperties = androidx.compose.ui.window.DialogProperties(),
+) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismissRequest,
+        confirmButton = { NoDimBehind(); confirmButton() },
+        modifier = modifier.border(1.dp, dev.nguekwang.unitas.ui.theme.DarkGray, MaterialTheme.shapes.extraLarge),
+        dismissButton = dismissButton,
+        icon = icon,
+        title = title,
+        text = text,
+        properties = properties,
+    )
+}
+
+/** Call inside a dialog's content: turns off the see-through shade the window puts behind the dialog. */
+@Composable
+fun NoDimBehind() {
+    val window = (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
+    androidx.compose.runtime.SideEffect {
+        window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+        window?.setDimAmount(0f)
     }
 }

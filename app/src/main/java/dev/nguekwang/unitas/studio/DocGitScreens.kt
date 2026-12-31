@@ -1,5 +1,6 @@
 package dev.nguekwang.unitas.studio
 
+import dev.nguekwang.unitas.ui.common.AppAlertDialog
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,7 +23,6 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.Source
 import androidx.compose.material.icons.filled.Sync
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -118,7 +118,7 @@ fun NewDocDialog(a: Actions, store: DocStore, links: DocLinks, onDismiss: () -> 
         onDone(local)
     }
 
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         title = { DialogTitle(Icons.Filled.Source, if (step == 2 && repo != null) repo!!.fullName.substringAfter('/') + "/" + path else null) },
         text = {
@@ -230,7 +230,7 @@ class DocSender(private val a: Actions, private val git: DocGit, private val sto
     @Composable
     fun Dialogs() {
         changed?.let { (name, theirs) ->
-            AlertDialog(
+            AppAlertDialog(
                 onDismissRequest = { changed = null },
                 title = { DialogTitle(Icons.Filled.Sync, name) },
                 text = {
