@@ -15,7 +15,7 @@ Android app ──(B2 application key, HTTPS)──> B2 API          list, uploa
 ## Security
 
 - No fingerprint or face lock of its own (dropped by the owner on 2026-12-31): the phone's own lock guards it
-- The B2 key (keyID and applicationKey) is entered in Settings and stored encrypted with AES-256-GCM under a key that never leaves the Android Keystore. It is in the app's private storage, excluded from backups and device transfer (`data_extraction_rules.xml`), never shown again after saving (the field shows `********`), and can be deleted from the phone with the key-off button. Nothing secret is in the APK
+- The B2 key (keyID and applicationKey) is entered in temperatio and stored encrypted with AES-256-GCM under a key that never leaves the Android Keystore. It is in the app's private storage, excluded from backups and device transfer (`data_extraction_rules.xml`), never shown again after saving (the field shows `********`), and can be deleted from the phone with the key-off button. Nothing secret is in the APK
 - The Keystore key does not itself ask for a fingerprint, so automatic sync keeps working in the background (the owner's choice).
 - Only a key limited to one bucket is accepted. The account's master key, keys for all buckets, and keys that can manage keys or buckets (`writeKeys`, `deleteKeys`, `listKeys`, `writeBuckets`, `deleteBuckets`, `bypassGovernance`) are refused. When the key is limited to a folder (name prefix), the app stays inside it
 - Players, thumbnails and downloads never see the key: they use a download token from `b2_get_download_authorization`, limited to the folder and valid for 1 hour, sent only in the `Authorization` header (never in URLs, so not in cache keys or logs)
@@ -47,9 +47,9 @@ Android app ──(B2 application key, HTTPS)──> B2 API          list, uploa
 
 1. Install the APK and open it
 2. Open the temperatio tab (the rightmost bottom tab). Enter the keyID, the applicationKey and the bucket name. The folder is optional (empty = the whole bucket, or the key's folder)
-3. Tap Save and test connection. When the bucket name and permission (read only, or read and write) appear, tap manual sync at the top of Settings. After that, the list is also refreshed automatically every hour
+3. Tap Save and test connection. When the bucket name and permission (read only, or read and write) appear, tap manual sync at the top of temperatio. After that, the list is also refreshed automatically every hour
 4. On Android 13 and later, the app asks for notification permission. Allowing it lets you control music from the notification shade and the lock screen
-5. To remove the key from the phone, tap the key-off button in Settings. To stop the key everywhere, delete it in the Backblaze console
+5. To remove the key from the phone, tap the key-off button in temperatio. To stop the key everywhere, delete it in the Backblaze console
 
 ## 3. Build
 

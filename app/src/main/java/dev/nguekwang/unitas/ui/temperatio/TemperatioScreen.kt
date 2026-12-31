@@ -1,4 +1,4 @@
-package dev.nguekwang.unitas.ui.settings
+package dev.nguekwang.unitas.ui.temperatio
 
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -57,7 +57,7 @@ import java.io.File
 @OptIn(ExperimentalMaterial3Api::class)
 @UnstableApi
 @Composable
-fun SettingsScreen(a: Actions) {
+fun TemperatioScreen(a: Actions) {
     val s by a.c.settings.flow.collectAsState(initial = AppSettings())
     val scope = rememberCoroutineScope()
     val context = LocalContext.current

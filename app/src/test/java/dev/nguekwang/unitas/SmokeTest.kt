@@ -32,7 +32,7 @@ class SmokeTest {
         controller.pause().stop().destroy()
     }
 
-    /** Every bottom tab opens on the one screen and goes back to fons (0.35.0 closed on Settings). */
+    /** Every bottom tab opens on the one screen and goes back to fons (0.35.0 closed on temperatio). */
     @Test fun everyTabOpens() {
         val app = ApplicationProvider.getApplicationContext<android.app.Application>()
         shadowOf(app).setComponentNameAndServiceForBindService(

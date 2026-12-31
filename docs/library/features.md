@@ -10,7 +10,7 @@ What was built for each chapter of the specification, and where it lives. For ch
 | Paging | Backend up to 10,000 per page, app sync 5,000 per page, 500 at a time into the DB. Screens load 60 at a time with Paging 3 | `SyncEngine.kt`, `LibraryRepository.kt` |
 | Tens to hundreds of thousands of files | The whole list is never held in memory. Checked with 100,000 files (test) | `SyncEngineTest` |
 | Room cache | Shows the previous list right away. Sync deletes only files no longer found, and keeps titles and other data for unchanged files | `data/db/` |
-| Manual and periodic refresh | Refresh button on Home and Sync now in Settings; periodic WorkManager job (1 to 24 hours) | `data/work/Workers.kt` |
+| Manual and periodic refresh | Refresh button on Home and manual sync in temperatio; periodic WorkManager job (1 to 24 hours) | `data/work/Workers.kt` |
 | Download and Range streaming | Directly from B2 with a time-limited token. Seeking fetches only the needed part with Range. Parts already read come from the on-device cache | `DownloadAuth.kt`, `AppContainer.kt`, `RangeCacheTest` |
 | Search | File name, title, artist, album, folder name | `FileQuery.kt` |
 
@@ -18,7 +18,7 @@ What was built for each chapter of the specification, and where it lives. For ch
 
 - No server: the app talks to the B2 native API (v3) directly (`data/api/B2Direct.kt`)
 - Fingerprint or face lock every time the app comes to the front (`ui/lock/AppLock.kt`); the screen lock PIN or pattern only when no biometric is set up (Android 11+). The recent-apps preview is hidden (Android 13+)
-- The B2 key (keyID and applicationKey) is stored encrypted with AES-256-GCM under an Android Keystore key, excluded from backups and device transfer, never shown again after saving, and can be deleted from the phone in Settings. No key, token or URL is embedded in the APK
+- The B2 key (keyID and applicationKey) is stored encrypted with AES-256-GCM under an Android Keystore key, excluded from backups and device transfer, never shown again after saving, and can be deleted from the phone in temperatio. No key, token or URL is embedded in the APK
 - Only a key limited to one bucket is accepted; the master key, all-bucket keys and keys that can manage keys or buckets are refused. A key limited to a folder keeps the app inside that folder. Write actions need `writeFiles` and `deleteFiles`, otherwise the app is read only
 - Players, thumbnails and downloads use a time-limited (1 hour), folder-scoped download token, never the key
 - Tokens are never put in URLs; they are sent only in the Authorization header (so they do not end up in cache keys or logs)
@@ -37,7 +37,7 @@ What was built for each chapter of the specification, and where it lives. For ch
 
 ## 4. Video player (`ui/video/VideoPlayerActivity.kt`)
 
-List (thumbnail grid, sorting), full screen, play/pause, seek bar, 10 seconds back/forward, playback speed (player settings button; initial value in Settings), previous/next video (videos in the same folder), saving the playback position and resuming, keeps playing across rotation, full-screen button in landscape, subtitles (embedded in MKV and similar, and .srt/.vtt/.ass/.ssa/.ttml with the same name), display of network errors and unsupported codecs with retry.
+List (thumbnail grid, sorting), full screen, play/pause, seek bar, 10 seconds back/forward, playback speed (player settings button; initial value in temperatio), previous/next video (videos in the same folder), saving the playback position and resuming, keeps playing across rotation, full-screen button in landscape, subtitles (embedded in MKV and similar, and .srt/.vtt/.ass/.ssa/.ttml with the same name), display of network errors and unsupported codecs with retry.
 
 ## 5. Music player
 
@@ -96,7 +96,7 @@ Opened from the row with the phone symbol in the folders section of the Files ta
 
 List (Room), thumbnails and photos (Coil disk cache; video thumbnails are saved as small JPEGs), music and video (Media3 SimpleCache, keyed by file ID and name). The limits are fixed: 10 GB for playback and 1 GB for images, and anything over them is removed oldest first. There is a button to clear the cache.
 
-## 9. Settings
+## 9. temperatio (settings)
 
 No headings: groups are split by a short line (#434343, round ends). From the top: manual sync with the time of the last sync, and the reason of a failed sync in two lines (what went wrong, what to do); B2 keyID, applicationKey and bucket, then Connect (save and test: shows bucket, permission and download host) and Guide side by side; GitHub token, then Connect (save and check) and Guide side by side. In both sections the two buttons are the same width and color and together as wide as the fields (`KeyButtons` in `ui/settings/Guide.kt`). Each Guide opens a full-screen page (`ui/settings/Guide.kt`) with two parts, First time (register the key on that device's terminal: Termux or the Arch PC) and From the second time (only show it), in numbered steps, each command with its own copy button; install commands sit under one step as "On Arch" and "On Termux", and the web pages (Application Keys, Device activation) are links in the step text. The B2 key is made in the B2 web console (Application Keys, limited to the one bucket); the first-time rclone command asks for it with `read`, so no key is in a command or the shell history; clearing the cache (the limits are fixed at 10 GB and 1 GB); the camera's folders; app version.
 

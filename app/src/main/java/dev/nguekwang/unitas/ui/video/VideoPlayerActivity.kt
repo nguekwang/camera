@@ -82,7 +82,7 @@ class VideoPlayerActivity : ComponentActivity() {
 
         player = AppPlayer.build(this, DefaultMediaSourceFactory(c.mediaDataSourceFactory))
         player.addListener(object : Player.Listener {
-            // The speed set here is also the speed the next video starts at (owner, 2026-12-31: set in the player, not in Settings).
+            // The speed set here is also the speed the next video starts at (owner, 2026-12-31: set in the player, not in temperatio).
             override fun onPlaybackParametersChanged(playbackParameters: androidx.media3.common.PlaybackParameters) {
                 speed = playbackParameters.speed
                 lifecycleScope.launch { c.settings.setVideoSpeed(playbackParameters.speed) }

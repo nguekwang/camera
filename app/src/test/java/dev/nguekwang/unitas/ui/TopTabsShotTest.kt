@@ -19,7 +19,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
-/** Draws the whole app with the bottom bar: the media tab on each kind, and the settings tab. Images go to build/screens/. */
+/** Draws the whole app with the bottom bar: the media tab on each kind, and the temperatio tab. Images go to build/screens/. */
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
