@@ -7,6 +7,8 @@ import dev.nguekwang.media.ui.common.DialogTitle
 import dev.nguekwang.media.ui.common.InfoLine
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material.icons.automirrored.filled.*
@@ -153,6 +155,12 @@ fun SettingsScreen(a: Actions) {
                         if (testing) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                         else Icon(Icons.Filled.CloudSync, "Save and test connection")
                     }
+                }
+                // Commands to paste into the PC's terminal; they show the keys the PC already has.
+                Row(Modifier.padding(top = 8.dp)) {
+                    CopyCommandButton("B2 key cmd", CredentialCommands.B2)
+                    Spacer(Modifier.width(8.dp))
+                    CopyCommandButton("gh key cmd", CredentialCommands.GH)
                 }
                 when (val r = testResult) {
                     is TestResult.Ok -> Column(Modifier.padding(top = 8.dp)) {
