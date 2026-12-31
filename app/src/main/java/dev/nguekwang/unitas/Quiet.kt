@@ -32,11 +32,23 @@ fun AlertDialog.Builder.showQuietly(): AlertDialog =
  * alone sits in the middle.
  */
 fun AlertDialog.centered() {
+    window?.setGravity(Gravity.CENTER)
     findViewById<LinearLayout>(androidx.appcompat.R.id.title_template)?.gravity = Gravity.CENTER
     findViewById<TextView>(androidx.appcompat.R.id.alertTitle)?.let { t ->
         t.layoutParams = t.layoutParams.apply { width = ViewGroup.LayoutParams.WRAP_CONTENT }
         t.gravity = Gravity.CENTER
-        if (t.text.isNullOrBlank()) t.visibility = View.GONE
+        if (t.text.isNullOrBlank()) {
+            t.visibility = View.GONE
+            // The symbol keeps a gap on its right for the title; with no title it would sit
+            // left of the middle.
+            findViewById<View>(android.R.id.icon)?.let { icon ->
+                (icon.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
+                    lp.marginStart = 0; lp.marginEnd = 0; lp.leftMargin = 0; lp.rightMargin = 0
+                    icon.layoutParams = lp
+                }
+                icon.setPadding(0, icon.paddingTop, 0, icon.paddingBottom)
+            }
+        }
     }
     // A sentence (ends with a full stop) is the one exception and starts at the left (owner, 2026-12-31).
     findViewById<TextView>(android.R.id.message)?.let { m ->
