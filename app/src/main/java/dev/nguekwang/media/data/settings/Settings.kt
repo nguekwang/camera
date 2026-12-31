@@ -28,6 +28,7 @@ data class AppSettings(
     val lastSyncError: String = "",
 )
 
+/** The cache limits are fixed (owner, 2026-12-31: 10 GB and 1 GB, no setting). */
 const val DEFAULT_MEDIA_CACHE_MB = 10240
 const val DEFAULT_IMAGE_CACHE_MB = 1024
 
@@ -41,8 +42,6 @@ class SettingsRepository(private val context: Context) {
         val API = stringPreferencesKey("api_base_url")
         val BUCKET = stringPreferencesKey("b2_bucket")
         val PREFIX = stringPreferencesKey("b2_prefix")
-        val MEDIA_CACHE = intPreferencesKey("media_cache_mb")
-        val IMAGE_CACHE = intPreferencesKey("image_cache_mb")
         val VIDEO_SPEED = floatPreferencesKey("video_speed")
         val SHUFFLE = booleanPreferencesKey("shuffle")
         val REPEAT = intPreferencesKey("repeat_mode")
@@ -54,8 +53,8 @@ class SettingsRepository(private val context: Context) {
         AppSettings(
             bucket = p[K.BUCKET] ?: "",
             prefix = "",
-            mediaCacheMb = p[K.MEDIA_CACHE] ?: DEFAULT_MEDIA_CACHE_MB,
-            imageCacheMb = p[K.IMAGE_CACHE] ?: DEFAULT_IMAGE_CACHE_MB,
+            mediaCacheMb = DEFAULT_MEDIA_CACHE_MB,
+            imageCacheMb = DEFAULT_IMAGE_CACHE_MB,
             videoSpeed = p[K.VIDEO_SPEED] ?: 1.0f,
             shuffle = p[K.SHUFFLE] ?: false,
             repeatMode = p[K.REPEAT] ?: 0,
@@ -81,8 +80,6 @@ class SettingsRepository(private val context: Context) {
         }
         return had
     }
-    suspend fun setMediaCacheMb(v: Int) = context.dataStore.edit { it[K.MEDIA_CACHE] = v }
-    suspend fun setImageCacheMb(v: Int) = context.dataStore.edit { it[K.IMAGE_CACHE] = v }
     suspend fun setVideoSpeed(v: Float) = context.dataStore.edit { it[K.VIDEO_SPEED] = v }
     suspend fun setShuffle(v: Boolean) = context.dataStore.edit { it[K.SHUFFLE] = v }
     suspend fun setRepeatMode(v: Int) = context.dataStore.edit { it[K.REPEAT] = v }
