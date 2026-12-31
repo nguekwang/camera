@@ -29,6 +29,7 @@
     <string name="record">Rec</string>
     <string name="save_failed">\u26A0 %1$s</string>
     <string name="screenshots">Shots</string>
+    <string name="save_folder">Save folder</string>
     <string name="search">Search</string>
     <string name="shutter">Shoot</string>
     <string name="snap_counter">%1$d / %2$d</string>

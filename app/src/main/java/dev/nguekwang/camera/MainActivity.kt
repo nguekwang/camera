@@ -209,9 +209,8 @@ class MainActivity : AppCompatActivity() {
         eventButton.setOnClickListener {
             if (events.current == null) startEvent(null) else completeEvent()
         }
-        // The folder button is gone from the screen: the save folder is chosen when the first event
-        // starts. Until a settings screen takes it over, a long press on the event button changes it.
-        eventButton.setOnLongClickListener { unlocked { openRootPicker(null) }; true }
+        // The save folder is chosen when the first event starts, and changed on the settings
+        // screen (Promus > settings, the camera's rows).
         screenshotsButton = findViewById(R.id.screenshots_button)
         screenshotsButton.setOnClickListener {
             unlocked { askScreenshotFolder() }

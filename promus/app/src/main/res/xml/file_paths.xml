@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <external-files-path name="downloads" path="downloads/" />
+    <files-path name="downloads_internal" path="downloads/" />
+    <!-- Device files screen: open with / share. The built-in storage, then memory cards. -->
+    <external-path name="device" path="." />
+    <root-path name="volumes" path="storage/" />
+</paths>
