@@ -62,6 +62,10 @@ class DialogCenterTest {
         assertEquals(View.GONE, dialog.findViewById<View>(androidx.appcompat.R.id.alertTitle)!!.visibility)
         assertEquals(Gravity.CENTER, dialog.findViewById<LinearLayout>(androidx.appcompat.R.id.title_template)!!.gravity)
         assertEquals(Gravity.CENTER, input.gravity)
+        // The symbol alone is in the middle across: no gap kept on its right for a title.
+        val icon = dialog.findViewById<View>(android.R.id.icon)!!
+        val row = dialog.findViewById<View>(androidx.appcompat.R.id.title_template)!!
+        assertEquals(row.width / 2f, icon.left + icon.width / 2f, 1f)
         assertEquals(View.GONE, dialog.findViewById<View>(androidx.appcompat.R.id.spacer)!!.visibility)
         assertEquals(Gravity.CENTER, (dialog.getButton(AlertDialog.BUTTON_POSITIVE).parent as LinearLayout).gravity)
         save(dialog.window!!.decorView, "dialog-camera-event.png")
