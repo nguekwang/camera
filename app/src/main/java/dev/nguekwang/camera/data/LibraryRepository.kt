@@ -65,6 +65,23 @@ class LibraryRepository(private val context: Context, private val c: AppContaine
         return c.downloadAuth.urlFor(c.mediaBaseUrl(), file.path)
     }
 
+    /**
+     * A metadata reader opened on [file]: the downloaded copy when there is one, else the B2 URL
+     * with the download token. The caller releases it.
+     */
+    suspend fun openRetriever(file: MediaFile): android.media.MediaMetadataRetriever {
+        val r = android.media.MediaMetadataRetriever()
+        try {
+            val uri = playableUri(file)
+            if (uri.startsWith("file:")) r.setDataSource(File(java.net.URI(uri)).absolutePath)
+            else r.setDataSource(uri, mapOf("Authorization" to c.downloadAuth.current().token))
+        } catch (e: Exception) {
+            runCatching { r.release() }
+            throw e
+        }
+        return r
+    }
+
     /** Same-name subtitle files next to a video: movie.mkv -> movie.srt, movie.ja.vtt, ... */
     suspend fun subtitlesFor(video: MediaFile): List<MediaFile> {
         val base = video.name.substringBeforeLast('.')

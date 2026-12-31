@@ -1,7 +1,5 @@
 package dev.nguekwang.camera.core
 
-import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
 
 object Format {
@@ -27,5 +25,6 @@ object Format {
     }
 
     /** Every date and time in the app: YYYY/MM/DD HH:MM:SS, 24-hour. */
-    fun date(ms: Long): String = SimpleDateFormat("yyyy/MM/dd HH:mm:ss", Locale.US).format(Date(ms))
+    fun date(ms: Long): String =
+        dev.nguekwang.camera.Fixed.dateTime(java.time.LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(ms), java.time.ZoneId.systemDefault()))
 }

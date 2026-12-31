@@ -202,10 +202,7 @@ class GitHub(
         /** Git's id of a file's content (the blob sha), to tell whether two copies are the same. */
         fun blobSha(text: String): String {
             val bytes = text.toByteArray(Charsets.UTF_8)
-            val md = java.security.MessageDigest.getInstance("SHA-1")
-            md.update("blob ${bytes.size}\u0000".toByteArray(Charsets.US_ASCII))
-            md.update(bytes)
-            return md.digest().joinToString("") { "%02x".format(it) }
+            return dev.nguekwang.camera.core.Hash.sha1Hex("blob ${bytes.size}\u0000".toByteArray(Charsets.US_ASCII), bytes)
         }
     }
 }

@@ -14,7 +14,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
@@ -424,35 +423,16 @@ class B2Direct(
      * uploads (401 expired, 408, 429, 503, broken connection) it gets a new
      * URL and tries again, as B2 asks.
      */
-    private suspend fun uploadRaw(fullName: String, body: RequestBody): JsonObject {
-        var lastError: Exception? = null
-        var backoff = 1000L
-        repeat(UPLOAD_TRIES) {
-            val up = call("b2_get_upload_url") { a -> buildJsonObject { put("bucketId", a.bucketId) } }
-            val url = up.str("uploadUrl").orEmpty()
-            if (requireHttps && !url.startsWith("https://")) throw ApiException(502, "b2_error", "B2 answered with a non-https address")
-            val req = Request.Builder()
-                .url(url)
-                .header("Authorization", up.str("authorizationToken").orEmpty())
+    private suspend fun uploadRaw(fullName: String, body: RequestBody): JsonObject =
+        withFreshUploadUrl({ a -> buildJsonObject { put("bucketId", a.bucketId) } }, "b2_get_upload_url") { up ->
+            Request.Builder()
+                .url(up.url)
+                .header("Authorization", up.token)
                 .header("X-Bz-File-Name", encodeB2Name(fullName))
                 .header("X-Bz-Content-Sha1", "hex_digits_at_end")
                 .post(Sha1AtEndBody(body))
                 .build()
-            try {
-                return ApiJson.parseToJsonElement(execute(req)).jsonObject
-            } catch (e: B2Error) {
-                if (e.status != 401 && e.status != 408 && e.status != 429 && e.status != 503) throw mapError(e)
-                lastError = mapError(e)
-            } catch (e: ApiException) {
-                throw e
-            } catch (e: IOException) {
-                lastError = e
-            }
-            pause(backoff)
-            backoff *= 2
         }
-        throw lastError ?: ApiException(503, "b2_busy", "B2 is busy. Retry later")
-    }
 
     /**
      * Uploads a file over 5 GB as a B2 large file: each part (UPLOAD_PART bytes) is written to a
@@ -491,22 +471,38 @@ class B2Direct(
 
     /** Sends one part, with a fresh part URL on the failures B2 documents (as for [uploadRaw]). */
     private suspend fun uploadPart(largeId: String, number: Int, file: java.io.File, sha1: String) {
-        var lastError: Exception? = null
-        var backoff = 1000L
-        repeat(UPLOAD_TRIES) {
-            val up = call("b2_get_upload_part_url") { buildJsonObject { put("fileId", largeId) } }
-            val url = up.str("uploadUrl").orEmpty()
-            if (requireHttps && !url.startsWith("https://")) throw ApiException(502, "b2_error", "B2 answered with a non-https address")
-            val req = Request.Builder()
-                .url(url)
-                .header("Authorization", up.str("authorizationToken").orEmpty())
+        withFreshUploadUrl({ buildJsonObject { put("fileId", largeId) } }, "b2_get_upload_part_url") { up ->
+            Request.Builder()
+                .url(up.url)
+                .header("Authorization", up.token)
                 .header("X-Bz-Part-Number", number.toString())
                 .header("X-Bz-Content-Sha1", sha1)
                 .post(file.asRequestBody(OCTET))
                 .build()
+        }
+    }
+
+    private class UploadUrl(val url: String, val token: String)
+
+    /**
+     * The one retry loop for uploads and parts: gets a fresh upload URL from [urlCall], sends
+     * [request], and on the failures B2 documents for uploads (401 expired, 408, 429, 503, broken
+     * connection) gets a new URL and tries again with a growing pause, as B2 asks.
+     */
+    private suspend fun withFreshUploadUrl(
+        urlBody: (Auth) -> JsonObject,
+        urlCall: String,
+        request: (UploadUrl) -> Request,
+    ): JsonObject {
+        var lastError: Exception? = null
+        var backoff = 1000L
+        repeat(UPLOAD_TRIES) {
+            val up = call(urlCall, urlBody)
+            val url = up.str("uploadUrl").orEmpty()
+            if (requireHttps && !url.startsWith("https://")) throw ApiException(502, "b2_error", "B2 answered with a non-https address")
             try {
-                execute(req)
-                return
+                val text = execute(request(UploadUrl(url, up.str("authorizationToken").orEmpty())))
+                return if (text.isBlank()) JsonObject(emptyMap()) else ApiJson.parseToJsonElement(text).jsonObject
             } catch (e: B2Error) {
                 if (e.status != 401 && e.status != 408 && e.status != 429 && e.status != 503) throw mapError(e)
                 lastError = mapError(e)

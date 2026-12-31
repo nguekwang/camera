@@ -50,7 +50,6 @@ import okio.BufferedSink
 import okio.source
 import java.io.File
 import java.io.FileOutputStream
-import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 
 @UnstableApi
@@ -175,15 +174,9 @@ class MetadataWorker(context: Context, params: WorkerParameters) : CoroutineWork
 
     private suspend fun readOne(f: MediaFile) {
         val c = applicationContext.container()
-        val r = MediaMetadataRetriever()
+        var opened: MediaMetadataRetriever? = null
         try {
-            val uri = c.repository.playableUri(f)
-            if (uri.startsWith("file:")) {
-                r.setDataSource(File(Uri.parse(uri).path!!).absolutePath)
-            } else {
-                val token = c.downloadAuth.current().token
-                r.setDataSource(uri, mapOf("Authorization" to token))
-            }
+            val r = c.repository.openRetriever(f).also { opened = it }
             val title = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE)?.trim()
             val artist = (r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST)
                 ?: r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUMARTIST))?.trim()
@@ -198,13 +191,13 @@ class MetadataWorker(context: Context, params: WorkerParameters) : CoroutineWork
         } catch (e: Exception) {
             c.db.files().setMetadata(f.path, null, null, null, f.albumKey, "", null, null, null, 2)
         } finally {
-            runCatching { r.release() }
+            runCatching { opened?.release() }
         }
     }
 
     private fun saveArt(bytes: ByteArray, key: String): String? {
         val dir = applicationContext.container().artDir
-        val name = MessageDigest.getInstance("SHA-1").digest(key.toByteArray()).joinToString("") { "%02x".format(it) } + ".jpg"
+        val name = dev.nguekwang.camera.core.Hash.sha1Hex(key) + ".jpg"
         val out = File(dir, name)
         if (out.exists()) return out.absolutePath
         val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }

@@ -1,11 +1,10 @@
 package dev.nguekwang.camera.ui.files
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import dev.nguekwang.camera.ui.common.HorreaHeader
 import dev.nguekwang.camera.ui.common.ToolRow
 import dev.nguekwang.camera.ui.common.icon
-import dev.nguekwang.camera.ui.common.CancelButton
-import dev.nguekwang.camera.ui.common.OkButton
-import dev.nguekwang.camera.ui.common.DialogTitle
 import androidx.compose.material.icons.automirrored.filled.*
 import androidx.compose.material.icons.filled.*
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -29,7 +28,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.CleaningServices
 import androidx.compose.material.icons.filled.ContentCopy
@@ -43,7 +41,6 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SdStorage
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material.icons.filled.Videocam
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
@@ -52,21 +49,17 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
@@ -79,7 +72,6 @@ import dev.nguekwang.camera.core.MediaKind
 import dev.nguekwang.camera.data.db.DownloadStatus
 import dev.nguekwang.camera.data.db.FileQuery
 import dev.nguekwang.camera.data.db.SortOrder
-import dev.nguekwang.camera.data.db.Source
 import dev.nguekwang.camera.data.work.WorkScheduler
 import dev.nguekwang.camera.ui.Actions
 import dev.nguekwang.camera.ui.MarksViewModel
@@ -91,7 +83,7 @@ import dev.nguekwang.camera.ui.common.SectionDivider
 import dev.nguekwang.camera.data.db.MediaFile
 import dev.nguekwang.camera.ui.common.SectionHeader
 import dev.nguekwang.camera.ui.common.SortMenu
-import dev.nguekwang.camera.ui.music.NameDialog
+import dev.nguekwang.camera.ui.common.NameDialog
 import java.io.File
 import dev.nguekwang.camera.ui.theme.Ground
 import dev.nguekwang.camera.ui.theme.DarkGray
@@ -356,24 +348,15 @@ fun CleanupScreen(a: Actions, mode: String) {
             }
         }
     }
-    if (confirm) AlertDialog(
-        onDismissRequest = { confirm = false },
-        title = { DialogTitle(Icons.Filled.CloudOff, "${selected.size}") },
-        // Kept as text: deleting from B2 cannot be undone.
-        text = { Text("This cannot be undone") },
-        confirmButton = {
-            OkButton(danger = true, onClick = {
-                confirm = false
-                val paths = selected.toList()
-                a.run {
-                    a.c.db.files().getMany(paths).forEach { a.c.repository.delete(it) }
-                    selected = emptySet()
-                    reload++
-                }
-            })
-        },
-        dismissButton = { CancelButton { confirm = false } },
-    )
+    if (confirm) B2DeleteDialog(selected.size, onDismiss = { confirm = false }) {
+        confirm = false
+        val paths = selected.toList()
+        a.run {
+            a.c.db.files().getMany(paths).forEach { a.c.repository.delete(it) }
+            selected = emptySet()
+            reload++
+        }
+    }
 }
 
 /** Files downloaded for offline use, with progress and removal. */

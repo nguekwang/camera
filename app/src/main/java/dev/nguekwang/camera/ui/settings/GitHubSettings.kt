@@ -1,11 +1,12 @@
 package dev.nguekwang.camera.ui.settings
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import dev.nguekwang.camera.ui.common.KeyField
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Code
@@ -15,19 +16,13 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import dev.nguekwang.camera.core.ErrorText
 import dev.nguekwang.camera.ui.Actions
@@ -54,13 +49,7 @@ fun GitHubSettings(a: Actions) {
     }
 
     Column(Modifier.padding(horizontal = 16.dp)) {
-        OutlinedTextField(
-            value = token, onValueChange = { token = it.trim() }, singleLine = true,
-            leadingIcon = { Icon(Icons.Filled.Code, "GitHub token") }, placeholder = { Text("github_pat_") },
-            visualTransformation = PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-        )
+        KeyField(token, { token = it }, Icons.Filled.Code, "GitHub token", "github_pat_", secret = true)
         Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Button(enabled = !testing && token.isNotBlank(), onClick = {
                 testing = true
