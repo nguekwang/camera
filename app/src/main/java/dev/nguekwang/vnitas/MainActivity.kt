@@ -668,7 +668,7 @@ class MainActivity : AppCompatActivity() {
     private fun snap() {
         val capture = imageCapture ?: return
         if (capturing) return
-        val file = File(Snaps.dir(this), FileNaming.snapName())
+        val file = Snaps.dir(this).let { d -> File(d, FileNaming.unique(FileNaming.snapName()) { File(d, it).exists() }) }
         capturing = true
         shutterFlash.fire()
         capture.takePicture(
@@ -865,7 +865,7 @@ class MainActivity : AppCompatActivity() {
     /** Records a video into the app's snaps, without an event. */
     @SuppressLint("MissingPermission")
     private fun recordSnapVideo(capture: VideoCapture<Recorder>) {
-        val file = File(Snaps.dir(this), FileNaming.snapVideoName())
+        val file = Snaps.dir(this).let { d -> File(d, FileNaming.unique(FileNaming.snapVideoName()) { File(d, it).exists() }) }
         var pending = capture.output.prepareRecording(this, FileOutputOptions.Builder(file).build())
         if (granted(Manifest.permission.RECORD_AUDIO)) pending = pending.withAudioEnabled()
         recording = pending.start(ContextCompat.getMainExecutor(this)) { event ->
@@ -891,7 +891,7 @@ class MainActivity : AppCompatActivity() {
             return askAudio.launch(Manifest.permission.RECORD_AUDIO)
         }
         if (snapping) {
-            val file = File(Snaps.dir(this), FileNaming.snapAudioName())
+            val file = Snaps.dir(this).let { d -> File(d, FileNaming.unique(FileNaming.snapAudioName()) { File(d, it).exists() }) }
             audio = try {
                 AudioRecording.start(this, ParcelFileDescriptor.open(file, SNAP_FILE_MODE))
             } catch (e: Exception) {

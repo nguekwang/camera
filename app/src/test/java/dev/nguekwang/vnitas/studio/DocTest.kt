@@ -46,7 +46,7 @@ class DocTest {
         assertFalse(DocStore.valid("../x.md"))
         assertFalse(DocStore.valid(".git"))
         assertFalse(DocStore.valid("a/b.md"))
-        assertTrue(DocStore.defaultName("md").matches(Regex("\\d{8}_\\d{6}\\.md")))
+        assertTrue(DocStore.defaultName("md").matches(Regex("\\d{8}-\\d{6}\\.md")))
     }
 
     @Test fun store() {

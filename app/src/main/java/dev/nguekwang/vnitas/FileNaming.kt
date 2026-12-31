@@ -7,9 +7,10 @@ import java.time.format.DateTimeFormatter
 /**
  * The single place that decides what folders and files are called.
  * The naming convention is not settled yet: change only this file.
- * Dates are YYYY-MM-DD (AGENTS.md). File names cannot hold ":", so the time is
- * HH-MM-SS after an underscore: 2026-12-31_Event, 2026-12-31_17-24-57_123.jpg. File names
- * carry no prefix such as IMG_ (owner, 2026-12-31).
+ * Event folders are YYYY-MM-DD_{name}: 2026-12-31_Event. File names are YYYYMMDD-HHMMSS.{ext}:
+ * 20261231-172457.jpg (owner, 2027-01-01), with no prefix such as IMG_ and no milliseconds.
+ * Two files in the same second get " (1)", " (2)" before the extension, as the system file
+ * picker does ([unique]).
  */
 object FileNaming {
     const val PHOTO_MIME = "image/jpeg"
@@ -19,7 +20,7 @@ object FileNaming {
     const val TEXT_MIME = "text/plain"
 
     private val day = DateTimeFormatter.ofPattern("uuuu-MM-dd")
-    private val stamp = DateTimeFormatter.ofPattern("uuuu-MM-dd_HH-mm-ss_SSS")
+    private val stamp = DateTimeFormatter.ofPattern("uuuuMMdd-HHmmss")
     private val unsafe = Regex("[\\\\/:*?\"<>|\\x00-\\x1F]")
     private val spaces = Regex("\\s+")
 
@@ -65,4 +66,15 @@ object FileNaming {
 
     fun snapAudioName(now: LocalDateTime = LocalDateTime.now()): String =
         "${stamp.format(now)}.m4a"
+
+    /** [name], or "{base} (n).{ext}" with the smallest n that [taken] does not hold. */
+    fun unique(name: String, taken: (String) -> Boolean): String {
+        if (!taken(name)) return name
+        val dot = name.lastIndexOf('.')
+        val base = if (dot > 0) name.substring(0, dot) else name
+        val ext = if (dot > 0) name.substring(dot) else ""
+        var n = 1
+        while (taken("$base ($n)$ext")) n++
+        return "$base ($n)$ext"
+    }
 }
