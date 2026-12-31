@@ -36,7 +36,7 @@ import dev.nguekwang.camera.ui.music.TrackListScreen
 import dev.nguekwang.camera.ui.photo.PhotoViewerScreen
 import dev.nguekwang.camera.ui.search.SearchScreen
 import dev.nguekwang.camera.ui.settings.SettingsScreen
-import dev.nguekwang.camera.ui.theme.FonsTheme
+import dev.nguekwang.camera.ui.theme.UnitasTheme
 import dev.nguekwang.camera.ui.horrea.HorreaScreen
 import dev.nguekwang.camera.TopTab
 import dev.nguekwang.camera.TopTabsBar
@@ -54,7 +54,7 @@ fun AppRoot(
     start: String = "horrea",
 ) {
     val settings by container.settings.flow.collectAsState(initial = AppSettings())
-    FonsTheme {
+    UnitasTheme {
         val nav = rememberNavController()
         val snackbar = remember { SnackbarHostState() }
         val scope = rememberCoroutineScope()

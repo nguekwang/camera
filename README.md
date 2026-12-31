@@ -1,14 +1,14 @@
-# fons
+# unitas-mobile
 
-An Android app (Kotlin) for taking things in (camera, recorder, screen capture), making things (officina) and keeping them (horrea: a Backblaze B2 bucket for media, GitHub for documents). Requires Android 8.0 or later.
+unitas-mobile is an Android app (Kotlin) for taking things in (camera, recorder, screen capture), making things (officina) and keeping them (horrea: a Backblaze B2 bucket for media, GitHub for documents). Requires Android 8.0 or later.
 
 ## One app
 
 - One screen (`MainActivity`) with four bottom tabs that switch in place: fons (the camera), officina (the studio), horrea (the B2 library) and Settings. The camera button and the lock screen camera open it on fons
-- One package, `dev.nguekwang.camera`: the camera at its top, the rest in `core/`, `data/`, `image/`, `playback/`, `studio/` and `ui/`. One `App`, one theme (`Theme.Fons`, `FonsTheme` in Compose), one `Fixed` (English, dark, YYYY/MM/DD HH:MM:SS)
+- One package, `dev.nguekwang.camera`: the camera at its top, the rest in `core/`, `data/`, `image/`, `playback/`, `studio/` and `ui/`. One `App`, one theme (`Theme.Unitas`, `UnitasTheme` in Compose), one `Fixed` (English, dark, YYYY/MM/DD HH:MM:SS)
 - One Gradle module, `app`: code, resources and one manifest in `app/src/main/`, tests in `app/src/test/`, the Room schemas in `app/schemas/`. More on the library in `docs/library/README.md`
 - No fingerprint or face lock (dropped by the owner on 2026-12-31). The camera opened from the phone's lock screen asks for the phone's unlock before leaving fons
-- The library came from the nguekwang/promus repository (as Promus, with its full history); its parts no longer stand apart. Two names stay for data already on phones: the Keystore alias of the B2 key, and old queued work under `dev.nguekwang.media` names, which `MovedWorkers` starts with the new classes
+- The library came from the nguekwang/promus repository (as Promus, with its full history); its parts no longer stand apart. Old names stay where a new one would break the app already on phones: the application ID `dev.nguekwang.camera` (a new one would not update in place) and the code package of the same name, the Keystore aliases of the B2 key (`promus_b2_key`) and the GitHub token (`fons_github_token`), and old queued work under `dev.nguekwang.media` names, which `MovedWorkers` starts with the new classes
 - The camera's folders (save folder and screenshot folder) are changed on the Settings tab
 
 ## Features
@@ -58,7 +58,7 @@ Signing keys are not kept in the repository.
 
 ## Release
 
-When `main` has a `versionName` in `app/build.gradle.kts` that has no release yet, GitHub Actions (`.github/workflows/release.yml`) publishes a signed APK `camera-{versionName}.apk` as release `v{versionName}` and makes the tag. Merging a pull request that raises `versionName` is enough; the workflow can also be run by hand from the Actions tab. Pull requests only build.
+When `main` has a `versionName` in `app/build.gradle.kts` that has no release yet, GitHub Actions (`.github/workflows/release.yml`) publishes a signed APK `unitas-mobile-{versionName}.apk` as release `v{versionName}` and makes the tag. Merging a pull request that raises `versionName` is enough; the workflow can also be run by hand from the Actions tab. Pull requests only build.
 
 The keystore lives in the repository's Actions secret `RELEASE_KEYSTORE_BASE64` (the keystore in base64). `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS` and `RELEASE_KEY_PASSWORD` are optional and fall back to the values of the key shared by the owner's apps. It is the same key as earlier APKs, so an installed app updates in place.
 

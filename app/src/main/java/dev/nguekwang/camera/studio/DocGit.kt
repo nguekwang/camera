@@ -102,7 +102,7 @@ class DocGit(private val gh: GitHub, private val links: DocLinks) {
     /** The open pull request from [EDITS] into the default branch, opened when there is none. */
     private suspend fun pull(link: DocLink) =
         gh.openPull(link.repo, EDITS, link.base)
-            ?: gh.createPull(link.repo, EDITS, link.base, "Edits from fons", "Documents written in fons. Each save is a commit on the edits branch.")
+            ?: gh.createPull(link.repo, EDITS, link.base, "Edits from unitas-mobile", "Documents written in unitas-mobile. Each save is a commit on the edits branch.")
 
     private fun remember(name: String, link: DocLink, vararg shas: String?) {
         links.set(name, link.copy(known = (link.known + shas.filterNotNull()).distinct().takeLast(KEEP)))

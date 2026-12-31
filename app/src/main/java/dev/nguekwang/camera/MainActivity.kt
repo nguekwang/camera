@@ -59,7 +59,7 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.media3.common.util.UnstableApi
 import dev.nguekwang.camera.ui.AppRoot
 import dev.nguekwang.camera.ui.PlayerConnection
-import dev.nguekwang.camera.ui.theme.FonsTheme
+import dev.nguekwang.camera.ui.theme.UnitasTheme
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -122,7 +122,7 @@ class MainActivity : AppCompatActivity() {
     private var libraryShown = false
     /** Set when the notification or lock screen asked to open the player. */
     private val openPlayerRequest = MutableStateFlow(false)
-    /** Voice search ("play ... on fons"): songs matching this text are played. */
+    /** Voice search ("play ... on unitas-mobile"): songs matching this text are played. */
     private val playFromSearch = MutableStateFlow<String?>(null)
     /** The tab for the Compose screens to show (TopTab name), taken once. */
     private val openTab = MutableStateFlow<String?>(null)
@@ -259,7 +259,7 @@ class MainActivity : AppCompatActivity() {
         recTimer = findViewById(R.id.rec_timer)
         audioDiscard.setOnClickListener { confirmDiscard() }
         findViewById<androidx.compose.ui.platform.ComposeView>(R.id.top_tabs).setContent {
-            FonsTheme {
+            UnitasTheme {
                 TopTabsBar(
                     selected = TopTab.FONS,
                     onSelect = { unlocked { showTab(it) } },

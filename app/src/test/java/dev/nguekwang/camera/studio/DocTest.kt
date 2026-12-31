@@ -19,7 +19,7 @@ import androidx.test.core.app.ApplicationProvider
 import dev.nguekwang.camera.App
 import dev.nguekwang.camera.ui.Actions
 import dev.nguekwang.camera.ui.PlayerConnection
-import dev.nguekwang.camera.ui.theme.FonsTheme
+import dev.nguekwang.camera.ui.theme.UnitasTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -94,7 +94,7 @@ class DocTest {
         val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
         val activity = controller.get()
         activity.setContent {
-            FonsTheme {
+            UnitasTheme {
                 androidx.compose.material3.Surface(color = dev.nguekwang.camera.ui.theme.Ground) {
                     val ctx = LocalContext.current
                     val nav = rememberNavController()

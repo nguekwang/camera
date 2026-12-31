@@ -14,5 +14,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "fons"
+rootProject.name = "unitas-mobile"
 include(":app")

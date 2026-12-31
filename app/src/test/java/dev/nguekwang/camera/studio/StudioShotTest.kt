@@ -20,7 +20,7 @@ import androidx.test.core.app.ApplicationProvider
 import dev.nguekwang.camera.App
 import dev.nguekwang.camera.ui.Actions
 import dev.nguekwang.camera.ui.PlayerConnection
-import dev.nguekwang.camera.ui.theme.FonsTheme
+import dev.nguekwang.camera.ui.theme.UnitasTheme
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -44,7 +44,7 @@ class StudioShotTest {
         val activity = controller.get()
         activity.actionBar?.hide()
         activity.setContent {
-            FonsTheme {
+            UnitasTheme {
               androidx.compose.material3.Surface(color = dev.nguekwang.camera.ui.theme.Ground) {
                 val ctx = LocalContext.current
                 val nav = rememberNavController()

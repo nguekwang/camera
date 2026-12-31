@@ -21,7 +21,7 @@ object CrashLog {
         Thread.setDefaultUncaughtExceptionHandler { thread, e ->
             runCatching {
                 file(app).writeText(
-                    "fons ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) Android ${android.os.Build.VERSION.SDK_INT} " +
+                    "unitas-mobile ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) Android ${android.os.Build.VERSION.SDK_INT} " +
                         "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}\n${Fixed.dateTime()} thread ${thread.name}\n" +
                         e.stackTraceToString().take(20_000)
                 )
@@ -37,7 +37,7 @@ object CrashLog {
         val text = runCatching { f.readText() }.getOrDefault("")
         f.delete()
         if (text.isBlank()) return
-        activity.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("fons crash", text))
+        activity.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("unitas-mobile crash", text))
         val view = TextView(activity).apply {
             this.text = text
             setTextIsSelectable(true)
