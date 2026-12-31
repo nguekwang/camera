@@ -111,6 +111,7 @@ import dev.nguekwang.media.ui.common.CancelButton
 import dev.nguekwang.media.ui.common.DialogTitle
 import dev.nguekwang.media.ui.common.OkButton
 import dev.nguekwang.media.ui.theme.DarkGray
+import dev.nguekwang.media.ui.theme.Ground
 import dev.nguekwang.media.ui.theme.LightGray
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -368,7 +369,7 @@ private fun ImageEditor(a: Actions, s: ImageEditorState, project: Project, store
         }
     }
 
-    Column(Modifier.fillMaxSize().background(Color.Black)) {
+    Column(Modifier.fillMaxSize().background(Ground)) {
         // Top: leave, undo, redo, layers, adjust, turn, mirror, export.
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { leave() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
@@ -409,7 +410,7 @@ private fun ImageEditor(a: Actions, s: ImageEditorState, project: Project, store
 
         // The canvas.
         Box(
-            Modifier.weight(1f).fillMaxWidth().background(Color.Black).onSizeChanged { view = it }
+            Modifier.weight(1f).fillMaxWidth().background(Ground).onSizeChanged { view = it }
                 .pointerInput(tool, ink, brushSize, filled) {
                     awaitEachGesture {
                         val down = awaitFirstDown()
@@ -627,7 +628,7 @@ private fun ImageEditor(a: Actions, s: ImageEditorState, project: Project, store
 
 @Composable
 private fun LayersPanel(s: ImageEditorState, onAddPhoto: () -> Unit) {
-    Surface(color = Color.Black) {
+    Surface(color = Ground) {
         Column(Modifier.fillMaxWidth()) {
             Row {
                 IconButton(onClick = {
@@ -677,7 +678,7 @@ private fun LayersPanel(s: ImageEditorState, onAddPhoto: () -> Unit) {
                     var opacity by remember(l, s.tick) { mutableFloatStateOf(l.opacity) }
                     Row(
                         Modifier.fillMaxWidth().clickable { s.active = i }
-                            .background(if (i == s.active) DarkGray else Color.Black)
+                            .background(if (i == s.active) DarkGray else Ground)
                             .padding(horizontal = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {

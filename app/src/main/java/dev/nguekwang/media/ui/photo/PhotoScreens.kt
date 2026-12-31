@@ -89,6 +89,7 @@ import dev.nguekwang.media.ui.common.SortMenu
 import dev.nguekwang.media.ui.common.Thumbnail
 import dev.nguekwang.media.ui.files.FileActionsSheet
 import kotlinx.coroutines.delay
+import dev.nguekwang.media.ui.theme.Ground
 import dev.nguekwang.media.ui.theme.LightGray
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
@@ -187,13 +188,13 @@ fun PhotoViewerScreen(a: Actions, queryId: Int, index: Int, path: String) {
     }
     val r = resolved
     if (r == null) {
-        Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        Box(Modifier.fillMaxSize().background(Ground), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         return
     }
     val vm: ViewerViewModel = viewModel(key = "viewer:${r.first}:${r.second}") { ViewerViewModel(a.c, r.first, r.second) }
     val items = vm.items.collectAsLazyPagingItems()
     if (items.itemCount == 0) {
-        Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        Box(Modifier.fillMaxSize().background(Ground), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         return
     }
     val pager = rememberPagerState(initialPage = r.second.coerceIn(0, items.itemCount - 1)) { items.itemCount }
@@ -210,7 +211,7 @@ fun PhotoViewerScreen(a: Actions, queryId: Int, index: Int, path: String) {
         if (pager.currentPage < items.itemCount - 1) pager.animateScrollToPage(pager.currentPage + 1) else slideshow = false
     }
 
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    Box(Modifier.fillMaxSize().background(Ground)) {
         HorizontalPager(state = pager, userScrollEnabled = !zoomed, beyondViewportPageCount = 1, key = { it }) { page ->
             val f = items[page]
             if (f == null) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }

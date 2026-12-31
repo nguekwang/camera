@@ -94,6 +94,7 @@ import dev.nguekwang.media.ui.common.CancelButton
 import dev.nguekwang.media.ui.common.DialogTitle
 import dev.nguekwang.media.ui.common.OkButton
 import dev.nguekwang.media.ui.theme.DarkGray
+import dev.nguekwang.media.ui.theme.Ground
 import dev.nguekwang.media.ui.theme.LightGray
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -205,7 +206,7 @@ private fun MovieEditor(a: Actions, project: Project, store: ProjectStore, initi
         }
     }
 
-    Column(Modifier.fillMaxSize().background(Color.Black)) {
+    Column(Modifier.fillMaxSize().background(Ground)) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { save { a.nav.popBackStack() } }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
             IconButton(enabled = undos.isNotEmpty(), onClick = {
@@ -258,7 +259,7 @@ private fun MovieEditor(a: Actions, project: Project, store: ProjectStore, initi
                 if (!playing) {
                     val c = movie.clips.getOrNull(selected.coerceAtLeast(0))
                     val f = c?.let { frames[it.source + it.startMs] }
-                    if (f != null) Image(f.asImageBitmap(), null, Modifier.fillMaxSize().background(Color.Black), contentScale = ContentScale.Fit)
+                    if (f != null) Image(f.asImageBitmap(), null, Modifier.fillMaxSize().background(Ground), contentScale = ContentScale.Fit)
                 }
             }
         }
@@ -290,7 +291,7 @@ private fun MovieEditor(a: Actions, project: Project, store: ProjectStore, initi
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(start = if (i == 0) 8.dp else 0.dp)) {
                     Box(
                         Modifier.size(72.dp).background(DarkGray)
-                            .border(2.dp, if (i == selected) LightGray else Color.Black)
+                            .border(2.dp, if (i == selected) LightGray else Ground)
                             .clickable { selected = if (selected == i) -1 else i },
                         contentAlignment = Alignment.Center,
                     ) {

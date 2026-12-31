@@ -1,7 +1,7 @@
 <resources>
-    <!-- The only three colors of the app (Google Sheets palette: black,
+    <!-- The only three colors of the app (Google Sheets palette: ground,
          dark gray 3 = 3rd from the left, light gray 3 = 2nd from the right). -->
-    <color name="black">#FF000000</color>
+    <color name="ground">#FF333333</color>
     <color name="gray_dark">#FF666666</color>
     <color name="gray_light">#FFF3F3F3</color>
 </resources>

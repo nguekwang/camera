@@ -1,17 +1,17 @@
 <resources>
     <!-- Dark only: there is no light theme and no setting to switch. -->
     <style name="Theme.Camera" parent="Theme.AppCompat.NoActionBar">
-        <item name="android:windowBackground">@color/black</item>
-        <item name="android:statusBarColor">@color/black</item>
-        <item name="android:navigationBarColor">@color/black</item>
-        <item name="android:colorBackground">@color/black</item>
+        <item name="android:windowBackground">@color/ground</item>
+        <item name="android:statusBarColor">@color/ground</item>
+        <item name="android:navigationBarColor">@color/ground</item>
+        <item name="android:colorBackground">@color/ground</item>
         <item name="android:fontFamily">@font/noto_sans</item>
         <item name="fontFamily">@font/noto_sans</item>
         <item name="android:textColorPrimary">@color/gray_light</item>
         <item name="android:textColorSecondary">@color/gray_dark</item>
         <item name="android:textColorHint">@color/gray_dark</item>
-        <item name="colorPrimary">@color/black</item>
-        <item name="colorPrimaryDark">@color/black</item>
+        <item name="colorPrimary">@color/ground</item>
+        <item name="colorPrimaryDark">@color/ground</item>
         <item name="colorAccent">@color/gray_light</item>
         <item name="colorControlNormal">@color/gray_dark</item>
         <item name="colorControlActivated">@color/gray_dark</item>
@@ -70,11 +70,11 @@
         <item name="colorBackgroundFloating">@color/gray_dark</item>
         <item name="android:textColorPrimary">@color/gray_light</item>
         <item name="android:textColorSecondary">@color/gray_light</item>
-        <item name="android:textColorHint">@color/black</item>
+        <item name="android:textColorHint">@color/ground</item>
         <item name="android:textColorAlertDialogListItem">@color/gray_light</item>
         <item name="colorAccent">@color/gray_light</item>
-        <item name="colorControlNormal">@color/black</item>
-        <item name="colorControlActivated">@color/black</item>
+        <item name="colorControlNormal">@color/ground</item>
+        <item name="colorControlActivated">@color/ground</item>
         <item name="colorControlHighlight">@android:color/transparent</item>
         <item name="android:colorControlHighlight">@android:color/transparent</item>
     </style>

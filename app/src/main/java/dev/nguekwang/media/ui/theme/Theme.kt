@@ -6,9 +6,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
 // The only three colors of the app, the same as the camera (Google Sheets palette):
-// black, dark gray 3 (#666666) for fills and dim text, light gray 3 (#F3F3F3) for
+// ground #333333 (a dark gray: pure black is not used), dark gray 3 (#666666) for fills and dim text, light gray 3 (#F3F3F3) for
 // text and symbols only. Light gray is never used as a fill.
-val Black = Color(0xFF000000)
+val Ground = Color(0xFF333333)
 val DarkGray = Color(0xFF666666)
 val LightGray = Color(0xFFF3F3F3)
 
@@ -26,27 +26,27 @@ private val Dark = darkColorScheme(
     onTertiary = LightGray,
     tertiaryContainer = DarkGray,
     onTertiaryContainer = LightGray,
-    background = Black,
+    background = Ground,
     onBackground = LightGray,
-    surface = Black,
+    surface = Ground,
     onSurface = LightGray,
     surfaceVariant = DarkGray,
     onSurfaceVariant = LightGray,
-    surfaceTint = Black,
+    surfaceTint = Ground,
     inverseSurface = DarkGray,
     inverseOnSurface = LightGray,
-    surfaceBright = Black,
-    surfaceDim = Black,
-    surfaceContainerLowest = Black,
-    surfaceContainerLow = Black,
-    surfaceContainer = Black,
-    surfaceContainerHigh = Black,
-    surfaceContainerHighest = Black,
+    surfaceBright = Ground,
+    surfaceDim = Ground,
+    surfaceContainerLowest = Ground,
+    surfaceContainerLow = Ground,
+    surfaceContainer = Ground,
+    surfaceContainerHigh = Ground,
+    surfaceContainerHighest = Ground,
     outline = DarkGray,
     outlineVariant = DarkGray,
-    scrim = Black,
+    scrim = Ground,
     error = LightGray,
-    onError = Black,
+    onError = Ground,
     errorContainer = DarkGray,
     onErrorContainer = LightGray,
 )
