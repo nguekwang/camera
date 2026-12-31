@@ -24,8 +24,14 @@ android {
         applicationId = "dev.nguekwang.camera"
         minSdk = 26
         targetSdk = 37
-        versionCode = 47
-        versionName = "0.40.0"
+        versionCode = 49
+        versionName = "0.42.0"
+
+        // Built for the owner's phone only (arm64). Older 32-bit and x86 phones cannot run it.
+        // Without this the OCR library (ML Kit) packs its native code four times (about 11 MB each).
+        ndk {
+            abiFilters += "arm64-v8a"
+        }
     }
 
     // Release builds are signed in GitHub Actions (.github/workflows/release.yml).
@@ -53,8 +59,8 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    // Native libraries are packed compressed. The OCR library (ML Kit) is about 11 MB for each
-    // of the four CPU types; stored uncompressed it would more than double the APK's size.
+    // Native libraries are packed compressed. The OCR library (ML Kit) is about 11 MB; stored
+    // uncompressed it would more than double its share of the APK.
     packaging {
         jniLibs.useLegacyPackaging = true
     }

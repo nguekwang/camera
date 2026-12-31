@@ -44,6 +44,14 @@ unitas-mobile is an Android app (Kotlin) for taking things in (camera, recorder,
   - Opening a document whose phone copy is unchanged takes GitHub's newer text from the default branch first (not while this phone's pull request for it is open). Renaming or deleting a document changes only the phone's copy
 - File naming is decided in one place, app/src/main/java/dev/nguekwang/camera/FileNaming.kt
 
+## Size
+
+The APK is kept small by these rules. Keep them when adding anything.
+
+- arm64 only: `ndk.abiFilters` in `app/build.gradle.kts` packs native code for `arm64-v8a` alone. The app runs on the owner's phone only; 32-bit and x86 phones cannot install it
+- Fonts: only the Noto Sans weights the screens use are in `app/src/main/res/font/` (regular 400 and bold 700). A screen that needs another weight adds its file and its line in `noto_sans.xml` together
+- Images: no image in `app/src/main/res/` that nothing uses. Delete an image in the same change that stops using it
+
 ## Build
 
 ```
