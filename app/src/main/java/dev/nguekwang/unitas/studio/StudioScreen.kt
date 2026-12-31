@@ -39,10 +39,10 @@ import androidx.compose.material.icons.filled.DriveFileRenameOutline
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Piano
 import androidx.compose.material.icons.filled.Photo
-import androidx.compose.material3.DropdownMenu
+import dev.nguekwang.unitas.ui.common.AppDropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
+import dev.nguekwang.unitas.ui.common.AppFab
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -162,7 +162,7 @@ fun StudioScreen(a: Actions) {
                                     )
                                 }
                             }
-                            DropdownMenu(expanded = menuFor == p, onDismissRequest = { menuFor = null }) {
+                            AppDropdownMenu(expanded = menuFor == p, onDismissRequest = { menuFor = null }) {
                                 DropdownMenuItem(
                                     text = {}, leadingIcon = { Icon(Icons.Filled.DriveFileRenameOutline, "Rename") },
                                     onClick = { renaming = p; menuFor = null },
@@ -185,7 +185,7 @@ fun StudioScreen(a: Actions) {
                 }
             }
         }
-        if (!docs) FloatingActionButton(
+        if (!docs) AppFab(
             onClick = {
                 if (kind == StudioKind.MUSIC) {
                     val p = store.create(ProjectStore.defaultName())

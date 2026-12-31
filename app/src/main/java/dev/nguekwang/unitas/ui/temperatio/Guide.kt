@@ -86,7 +86,7 @@ object Guides {
         firstTime = listOf(
             GuideStep(
                 "Open Application Keys and add a new key, allowed to the one bucket only " +
-                    "(fons does not take a key for all buckets). Keep the keyID and applicationKey: " +
+                    "(unitas-mobile does not take a key for all buckets). Keep the keyID and applicationKey: " +
                     "the applicationKey is shown only once.",
                 link = "Application Keys" to B2_KEYS_URL,
             ),

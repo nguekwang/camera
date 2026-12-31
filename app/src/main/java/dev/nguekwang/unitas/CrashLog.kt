@@ -48,6 +48,6 @@ object CrashLog {
             .setTitle("\u26A0 \u2398")
             .setView(android.widget.ScrollView(activity).apply { addView(view) })
             .setPositiveButton(R.string.ok, null)
-            .show()
+            .showQuietly()
     }
 }
