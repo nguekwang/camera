@@ -29,6 +29,19 @@ object DocumentReader {
             .addOnFailureListener { done(null) }
     }
 
+    /**
+     * The text with the contents of the QR codes and barcodes after it, one per line, after an
+     * empty line. This is what the .txt holds and what the copy button copies.
+     */
+    fun withCodes(text: String, codes: List<PageItem>): String {
+        val lines = codes.map { it.text }
+        return when {
+            lines.isEmpty() -> text
+            text.isEmpty() -> lines.joinToString("\n")
+            else -> text + "\n\n" + lines.joinToString("\n")
+        }
+    }
+
     /** Trims each line and drops empty lines at the start and the end. */
     fun tidy(text: String): String =
         text.lines().joinToString("\n") { it.trim() }.trim('\n')
