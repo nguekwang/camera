@@ -36,7 +36,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -112,9 +111,6 @@ fun SettingsScreen(a: Actions) {
     LaunchedEffect(Unit) { refreshCacheInfo() }
 
     Column(Modifier.fillMaxSize()) {
-        TopAppBar(
-            title = { Icon(Icons.Filled.Settings, null) },
-        )
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
             dev.nguekwang.media.ui.home.HomePanel(a)
             SectionHeader(Icons.Filled.Cloud)
