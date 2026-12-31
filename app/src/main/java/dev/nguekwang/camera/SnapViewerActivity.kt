@@ -50,7 +50,7 @@ import dev.nguekwang.camera.ui.photo.ZoomableImage
 import dev.nguekwang.camera.ui.theme.UnitasTheme
 import dev.nguekwang.camera.ui.theme.Ground
 import dev.nguekwang.camera.ui.theme.LightGray
-import dev.nguekwang.camera.ui.video.FonsPlayer
+import dev.nguekwang.camera.ui.video.AppPlayer
 import dev.nguekwang.camera.ui.video.SpeedButton
 import java.io.File
 import kotlin.math.abs
@@ -83,7 +83,7 @@ class SnapViewerActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.decorView.quiet()
-        player = FonsPlayer.build(this)
+        player = AppPlayer.build(this)
         player.addListener(object : Player.Listener {
             override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
                 speed = playbackParameters.speed
@@ -117,7 +117,7 @@ class SnapViewerActivity : ComponentActivity() {
                         AndroidView(
                             modifier = Modifier.fillMaxSize(),
                             factory = { ctx ->
-                                FonsPlayer.view(ctx, player, onControls = { chrome = it }).apply {
+                                AppPlayer.view(ctx, player, onControls = { chrome = it }).apply {
                                     // An audio snap shows the microphone mark where the picture would be.
                                     artworkDisplayMode = PlayerView.ARTWORK_DISPLAY_MODE_FIT
                                     defaultArtwork = ContextCompat.getDrawable(ctx, R.drawable.ic_snap_audio)

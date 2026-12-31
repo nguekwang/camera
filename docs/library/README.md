@@ -60,17 +60,7 @@ echo "sdk.dir=/path/to/android-sdk" > local.properties
 ./gradlew assembleRelease                   # app/build/outputs/apk/release/app-release.apk
 ```
 
-The release signing key is not kept in the repository. Pass it with `keystore.properties` (not tracked by git) or environment variables. If neither is present, the build produces an unsigned `app-release-unsigned.apk`.
-
-```
-# keystore.properties
-storeFile=/path/to/key.keystore
-storePassword=...
-keyAlias=...
-keyPassword=...
-```
-
-The environment variables are `B2MEDIA_STORE_FILE`, `B2MEDIA_STORE_PASSWORD`, `B2MEDIA_KEY_ALIAS` and `B2MEDIA_KEY_PASSWORD`. When a key is present, the debug build is signed with the same key. The debug build has the application ID `dev.nguekwang.media.debug`, so it can be installed next to the release build.
+The release signing key is not kept in the repository: see Release in the README at the top of the repository (environment variables `RELEASE_KEYSTORE`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`). Without them the build produces an unsigned `app-release-unsigned.apk`.
 
 Where Maven Central returns 429, pointing Gradle at `https://maven-central.storage-download.googleapis.com/maven2/` with an init script works. For the Robolectric tests, set the same location with `ROBOLECTRIC_REPO_URL`.
 
