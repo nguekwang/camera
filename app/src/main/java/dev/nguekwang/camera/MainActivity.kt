@@ -453,7 +453,8 @@ class MainActivity : AppCompatActivity() {
                     camera = null
                 }
                 Mode.DOCUMENT -> {
-                    // The whole frame at full quality, so small print can be read. No code scanner.
+                    // The whole frame at full quality, so small print can be read. No live code scanner:
+                    // the codes are read from the picture taken, with its text (PageCodes).
                     val capture = ImageCapture.Builder()
                         .setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
                         .build()
@@ -617,13 +618,24 @@ class MainActivity : AppCompatActivity() {
                     stream?.close()
                     if (event == null) showSnapCount()
                     DocumentReader.read(this@MainActivity, picture) { text ->
-                        capturing = false
-                        when {
-                            text == null -> toast(getString(R.string.save_failed, base))
-                            text.isEmpty() -> toast(getString(R.string.no_text))
-                            else -> {
-                                if (event != null) saveText(event, "$base.txt", text)
-                                showReadText(text)
+                        // QR codes and barcodes on the page are read from the same picture, off the main thread.
+                        lifecycleScope.launch {
+                            val codes = withContext(Dispatchers.Default) {
+                                PageCodes.codes(this@MainActivity, picture)
+                            }
+                            capturing = false
+                            val links = PageCodes.links(text.orEmpty())
+                                .filter { link -> codes.none { it.text == link } }
+                                .map { PageItem(PageItem.Kind.LINK, it) }
+                            val items = codes + links
+                            when {
+                                text == null && codes.isEmpty() -> toast(getString(R.string.save_failed, base))
+                                text.isNullOrEmpty() && items.isEmpty() -> toast(getString(R.string.no_text))
+                                else -> {
+                                    val body = text.orEmpty()
+                                    if (event != null) saveText(event, "$base.txt", DocumentReader.withCodes(body, codes))
+                                    showReadText(body, items)
+                                }
                             }
                         }
                     }
@@ -650,24 +662,38 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** The text that was read, selectable, with a copy button. */
-    private fun showReadText(text: String) {
-        val pad = (20 * resources.displayMetrics.density).toInt()
-        val body = TextView(this).apply {
-            this.text = text
-            setTextIsSelectable(true)
-            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.gray_light))
-            textSize = 15f
+    /**
+     * What was read: first the codes and web addresses found (a symbol for each kind; a touch opens
+     * a web address in the browser and copies anything else), then the text, selectable, with a copy
+     * button for all of it.
+     */
+    private fun showReadText(text: String, items: List<PageItem> = emptyList()) {
+        val density = resources.displayMetrics.density
+        val pad = (20 * density).toInt()
+        val light = ContextCompat.getColor(this, R.color.gray_light)
+        val column = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
             setPadding(pad, pad / 2, pad, 0)
         }
-        val scroll = android.widget.ScrollView(this).apply { addView(body) }
+        for (item in items) column.addView(itemRow(item, light, density))
+        if (text.isNotEmpty()) {
+            column.addView(TextView(this).apply {
+                this.text = text
+                setTextIsSelectable(true)
+                setTextColor(light)
+                textSize = 15f
+                if (items.isNotEmpty()) setPadding(0, pad / 2, 0, 0)
+            })
+        }
+        val scroll = android.widget.ScrollView(this).apply { addView(column) }
+        val all = DocumentReader.withCodes(text, items.filter { it.kind != PageItem.Kind.LINK })
         dialogOpen = true
         AlertDialog.Builder(this)
             .setIcon(R.drawable.ic_mode_document)
             .setView(scroll)
             .setNeutralButton(" ") { _, _ ->
                 val clip = getSystemService(ClipboardManager::class.java)
-                clip.setPrimaryClip(ClipData.newPlainText(getString(R.string.read_text), text))
+                clip.setPrimaryClip(ClipData.newPlainText(getString(R.string.read_text), all))
             }
             .setNegativeButton(R.string.close, null)
             .setOnDismissListener { dialogOpen = false }
@@ -675,6 +701,44 @@ class MainActivity : AppCompatActivity() {
             .apply {
                 getButton(AlertDialog.BUTTON_NEUTRAL).symbol(R.drawable.ic_copy, R.string.copy)
             }
+    }
+
+    /** One code or web address: its symbol, then its text. No ripple or sound on a touch. */
+    private fun itemRow(item: PageItem, color: Int, density: Float): View {
+        val icon = when (item.kind) {
+            PageItem.Kind.QR -> R.drawable.ic_qr
+            PageItem.Kind.BARCODE -> R.drawable.ic_barcode
+            PageItem.Kind.LINK -> R.drawable.ic_link
+        }
+        val label = when (item.kind) {
+            PageItem.Kind.QR -> R.string.code_qr
+            PageItem.Kind.BARCODE -> R.string.code_barcode
+            PageItem.Kind.LINK -> R.string.code_link
+        }
+        val gap = (12 * density).toInt()
+        return TextView(this).apply {
+            text = item.text
+            setTextColor(color)
+            textSize = 15f
+            maxLines = 4
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            compoundDrawablePadding = gap
+            setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0)
+            contentDescription = getString(label) + " " + item.text
+            setPadding(0, gap / 2, 0, gap / 2)
+            isSoundEffectsEnabled = false
+            isHapticFeedbackEnabled = false
+            setOnClickListener {
+                val open = item.open
+                if (open != null) {
+                    openInBrowser(open)
+                } else {
+                    val clip = getSystemService(ClipboardManager::class.java)
+                    clip.setPrimaryClip(ClipData.newPlainText("code", item.text))
+                }
+            }
+        }
     }
 
     // Video
