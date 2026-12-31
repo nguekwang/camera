@@ -124,6 +124,9 @@ fun SettingsScreen(a: Actions) {
                         else Icon(Icons.Filled.CloudSync, "Save and test connection")
                     }
                 }
+                Row(Modifier.padding(top = 8.dp)) {
+                    GuideButton(Guides.B2)
+                }
                 when (val r = testResult) {
                     is TestResult.Ok -> Column(Modifier.padding(top = 8.dp)) {
                         InfoLine(Icons.Filled.CheckCircle, r.info.bucket, "Connected. Bucket")
