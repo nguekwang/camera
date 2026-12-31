@@ -57,4 +57,8 @@
     <string name="ratio_3_4">Shape 3:4</string>
     <string name="ratio_9_16">Shape 9:16</string>
     <string name="ratio_1_1">Shape 1:1</string>
+    <string name="capture_screen_tile">Screen record</string>
+    <string name="capture_audio_tile">Audio capture</string>
+    <string name="capture_channel">Recording</string>
+    <string name="capture_audio_unsupported">\u26A0 Android 10</string>
 </resources>

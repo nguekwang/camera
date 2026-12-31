@@ -4,6 +4,7 @@ import dev.nguekwang.media.ui.common.NoticeSnackbar
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Image
@@ -63,6 +64,7 @@ private val tabs = listOf(
     Tab("music", "Music", Icons.Filled.MusicNote),
     Tab("photos", "Photos", Icons.Filled.Image),
     Tab("files", "Files", Icons.Filled.Folder),
+    Tab("studio", "Studio", Icons.Filled.Brush),
 )
 
 @UnstableApi
@@ -106,7 +108,7 @@ fun AppRoot(
             }
         }
 
-        val showBars = route != null && !route.startsWith("photo/") && route != "nowplaying"
+        val showBars = route != null && !route.startsWith("photo/") && route != "nowplaying" && !route.startsWith("studio/")
         Scaffold(
             snackbarHost = { SnackbarHost(snackbar) { NoticeSnackbar(it) } },
             bottomBar = {
@@ -136,6 +138,10 @@ fun AppRoot(
                 composable("music") { MusicScreen(actions) }
                 composable("photos") { PhotoGridScreen(actions) }
                 composable("files") { FilesScreen(actions) }
+                composable("studio") { dev.nguekwang.media.studio.StudioScreen(actions) }
+                composable("studio/image/{id}") { e -> dev.nguekwang.media.studio.ImageEditorScreen(actions, e.arguments?.getString("id") ?: "") }
+                composable("studio/music/{id}") { e -> dev.nguekwang.media.studio.MusicEditorScreen(actions, e.arguments?.getString("id") ?: "") }
+                composable("studio/video/{id}") { e -> dev.nguekwang.media.studio.MovieEditorScreen(actions, e.arguments?.getString("id") ?: "") }
                 composable("search") { SearchScreen(actions) }
                 composable("settings") { SettingsScreen(actions) }
                 composable("nowplaying") { NowPlayingScreen(actions) }
