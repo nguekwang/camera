@@ -32,10 +32,13 @@ open class App : Application(), SingletonImageLoader.Factory {
             if (e == Lifecycle.Event.ON_STOP) container.lock.lock()
         })
         container.appScope.launch {
-            container.settings.flow
-                .map { it.autoSync to it.syncIntervalHours }
-                .distinctUntilChanged()
-                .collect { (auto, hours) -> WorkScheduler.schedulePeriodic(this@App, auto, hours) }
+            WorkScheduler.schedulePeriodic(this@App)
+            // The library is always the whole bucket now: a cache made for a folder would answer for the wrong files.
+            if (container.settings.dropOldFolder()) {
+                container.mediaCache.keys.toList().forEach { k -> runCatching { container.mediaCache.removeResource(k) } }
+                container.resetConnection()
+                WorkScheduler.syncNow(this@App)
+            }
         }
         container.appScope.launch {
             container.settings.flow.map { it.mediaCacheMb }.distinctUntilChanged().collect {

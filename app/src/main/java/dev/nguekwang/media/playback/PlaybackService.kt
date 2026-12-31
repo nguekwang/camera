@@ -2,7 +2,6 @@ package dev.nguekwang.media.playback
 
 import android.app.PendingIntent
 import android.content.Intent
-import android.widget.Toast
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -46,17 +45,13 @@ import kotlinx.coroutines.launch
 class PlaybackService : MediaLibraryService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private lateinit var exo: ExoPlayer
-    private lateinit var gate: BluetoothGatePlayer
     private lateinit var monitor: AudioOutputMonitor
     private var session: MediaLibrarySession? = null
-    @Volatile private var bluetoothRequired = true
     private val c get() = (application as App).container
-    private var lastBlockedToast = 0L
 
     override fun onCreate() {
         super.onCreate()
         running = true
-        bluetoothRequired = kotlinx.coroutines.runBlocking { c.settings.current().bluetoothRequired }
         monitor = AudioOutputMonitor(this)
         monitor.start()
 
@@ -69,12 +64,6 @@ class PlaybackService : MediaLibraryService() {
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
-
-        gate = BluetoothGatePlayer(
-            exo,
-            allowStart = { PlaybackRules.canStart(monitor.refresh().route, bluetoothRequired) },
-            onBlocked = { blocked() },
-        )
 
         exo.addListener(object : Player.Listener {
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
@@ -114,10 +103,13 @@ class PlaybackService : MediaLibraryService() {
             }
         }
 
-        // Output changes: pause at once when media audio leaves Bluetooth.
+        // Output changes: pause at once when media audio leaves Bluetooth. Play again plays on.
         scope.launch {
+            var previous: OutputRoute? = null
             monitor.state.map { it.route }.distinctUntilChanged().collect { route ->
-                if (PlaybackRules.mustPause(route, bluetoothRequired, exo.playWhenReady)) {
+                val from = previous
+                previous = route
+                if (PlaybackRules.mustPause(from, route, exo.playWhenReady)) {
                     exo.pause()
                     savePosition()
                     c.notices.post(PlaybackRules.PAUSED_MESSAGE)
@@ -136,9 +128,6 @@ class PlaybackService : MediaLibraryService() {
                 }
             }
         }
-        scope.launch {
-            c.settings.flow.map { it.bluetoothRequired }.distinctUntilChanged().collect { bluetoothRequired = it }
-        }
 
         val notificationProvider = DefaultMediaNotificationProvider.Builder(this).build()
         notificationProvider.setSmallIcon(R.drawable.ic_stat_music)
@@ -150,20 +139,11 @@ class PlaybackService : MediaLibraryService() {
                 .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        session = MediaLibrarySession.Builder(this, gate, LibraryCallback())
+        session = MediaLibrarySession.Builder(this, exo, LibraryCallback())
             .setSessionActivity(open)
             .build()
 
         restoreQueue()
-    }
-
-    private fun blocked() {
-        c.notices.post(PlaybackRules.BLOCKED_MESSAGE)
-        val now = System.currentTimeMillis()
-        if (now - lastBlockedToast > 3000) {
-            lastBlockedToast = now
-            Toast.makeText(this, PlaybackRules.BLOCKED_MESSAGE, Toast.LENGTH_SHORT).show()
-        }
     }
 
     /** Puts the last queue back, paused. Nothing starts playing by itself. */
@@ -249,13 +229,11 @@ class PlaybackService : MediaLibraryService() {
             val children: List<MediaItem> = when (parentId) {
                 ROOT -> listOf(
                     MediaItems.folderItem(NODE_RECENT, "\u25F7"),
-                    MediaItems.folderItem(NODE_FAVORITES, "\u2605"),
                     MediaItems.folderItem(NODE_ALL, "\u266A"),
                 )
-                NODE_RECENT, NODE_FAVORITES, NODE_ALL -> {
+                NODE_RECENT, NODE_ALL -> {
                     val source = when (parentId) {
                         NODE_RECENT -> Source.RECENT_PLAYED
-                        NODE_FAVORITES -> Source.FAVORITES
                         else -> Source.ALL
                     }
                     val size = pageSize.coerceIn(1, 500)
@@ -278,7 +256,7 @@ class PlaybackService : MediaLibraryService() {
 
         /**
          * Bluetooth "play" with no active session, or the system's resumption
-         * card: give back the last queue. Playing still goes through the gate.
+         * card: give back the last queue. 
          */
         override fun onPlaybackResumption(
             mediaSession: MediaSession, controller: MediaSession.ControllerInfo, isForPlayback: Boolean,
@@ -291,7 +269,6 @@ class PlaybackService : MediaLibraryService() {
     companion object {
         const val ROOT = "node:root"
         const val NODE_RECENT = "node:recent"
-        const val NODE_FAVORITES = "node:favorites"
         const val NODE_ALL = "node:all"
 
         /** True while the service exists; app updates wait until it is gone. */

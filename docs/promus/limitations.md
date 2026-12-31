@@ -11,7 +11,6 @@
 - Some earphones and cars send a "play" command automatically on reconnect. It arrives as the same standard command as a person pressing the button, so the app cannot tell them apart. In that case the output is Bluetooth, so it plays. The app never starts playback on its own
 - Tap counts and long-press assignments on earphones are decided by the device. The app only handles the standard commands that arrive
 - The BLUETOOTH_CONNECT permission is not requested. The AudioManager APIs used to judge the output do not need it, and the app does not pair or read device names (in line with "only the permissions needed" in the specification)
-- The Bluetooth-only rule applies to music only (specification 5-4 is in the music player chapter). Video also plays on wired and speaker, and only pauses when the earphones are unplugged
 
 ## Playback and display
 

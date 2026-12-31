@@ -70,6 +70,8 @@ class VideoPlayerActivity : ComponentActivity() {
     private var error by mutableStateOf<String?>(null)
     private var title by mutableStateOf("")
     private var controlsVisible by mutableStateOf(true)
+    private var speed by mutableStateOf(1.0f)
+    private var speedMenu by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -86,6 +88,12 @@ class VideoPlayerActivity : ComponentActivity() {
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
         player.addListener(object : Player.Listener {
+            // The speed set here is also the speed the next video starts at (owner, 2026-12-31: set in Promus, not in settings).
+            override fun onPlaybackParametersChanged(playbackParameters: androidx.media3.common.PlaybackParameters) {
+                speed = playbackParameters.speed
+                lifecycleScope.launch { c.settings.setVideoSpeed(playbackParameters.speed) }
+            }
+
             override fun onPlayerError(e: PlaybackException) {
                 savePosition()
                 error = ErrorText.of(e)
@@ -119,7 +127,8 @@ class VideoPlayerActivity : ComponentActivity() {
                 val index = window.indexOfFirst { it.path == path }.coerceAtLeast(0)
                 val pos = c.repository.position(path)
                 player.setMediaItems(items, index, pos)
-                player.setPlaybackSpeed(c.settings.current().videoSpeed)
+                speed = c.settings.current().videoSpeed
+                player.setPlaybackSpeed(speed)
                 player.prepare()
                 player.play()
             } catch (e: Exception) {
@@ -159,7 +168,22 @@ class VideoPlayerActivity : ComponentActivity() {
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             IconButton(onClick = { finish() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = LightGray) }
-                            Text(title, color = LightGray, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
+                            Text(title, color = LightGray, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                            Box {
+                                androidx.compose.material3.TextButton(onClick = { speedMenu = true }) {
+                                    Icon(Icons.Filled.Speed, "Playback speed", tint = LightGray)
+                                    Text(" ${speed}x", color = LightGray)
+                                }
+                                androidx.compose.material3.DropdownMenu(expanded = speedMenu, onDismissRequest = { speedMenu = false }) {
+                                    SPEEDS.forEach { v ->
+                                        androidx.compose.material3.DropdownMenuItem(
+                                            text = { Text("${v}x") },
+                                            onClick = { speedMenu = false; player.setPlaybackSpeed(v) },
+                                            trailingIcon = { if (v == speed) Icon(Icons.Filled.Check, null) },
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                     error?.let { msg ->
@@ -219,5 +243,6 @@ class VideoPlayerActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_PATH = "path"
+        private val SPEEDS = listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f)
     }
 }

@@ -127,7 +127,7 @@ fun AppRoot(
                 composable("cleanup/{mode}") { e -> CleanupScreen(actions, e.arguments?.getString("mode") ?: "dup") }
                 composable("downloads") { DownloadsScreen(actions) }
                 composable("local") { LocalScreen(actions) }
-                composable("list/{source}") { e -> ListScreen(actions, e.arguments?.getString("source") ?: "favorites") }
+                composable("list/{source}") { e -> ListScreen(actions, e.arguments?.getString("source") ?: "other") }
                 composable(
                     "browse?path={path}",
                     arguments = listOf(navArgument("path") { type = NavType.StringType; defaultValue = "" }),

@@ -20,11 +20,12 @@ class QueryViewModel(c: AppContainer, val query: FileQuery) : ViewModel() {
     val items: Flow<PagingData<MediaFile>> = c.repository.paged(query).cachedIn(viewModelScope)
 }
 
-/** Favorites and finished downloads as sets, to mark rows. */
+/** Finished downloads as a set, and how far each video or song was played (0 to 1), to mark rows. */
 @UnstableApi
 class MarksViewModel(c: AppContainer) : ViewModel() {
-    val favorites: StateFlow<Set<String>> = c.db.userData().favoritePaths().map { it.toSet() }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
+    val progress: StateFlow<Map<String, Float>> = c.db.userData().positions()
+        .map { l -> l.filter { it.durationMs > 0 }.associate { it.path to (it.positionMs.toFloat() / it.durationMs).coerceIn(0f, 1f) } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
     val downloaded: StateFlow<Set<String>> = c.db.downloads().all().map { l -> l.filter { it.status == 2 }.map { it.path }.toSet() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
 }
