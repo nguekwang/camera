@@ -1,5 +1,6 @@
 package dev.nguekwang.unitas.studio
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import android.graphics.Bitmap
 import android.graphics.Paint
 import android.graphics.PorterDuff
@@ -47,6 +48,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Colorize
 import androidx.compose.material.icons.filled.Contrast
+import androidx.compose.material.icons.filled.Exposure
 import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material.icons.filled.CropSquare
 import androidx.compose.material.icons.filled.Delete
@@ -62,7 +64,6 @@ import androidx.compose.material.icons.filled.RotateRight
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Square
 import androidx.compose.material.icons.filled.Title
-import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Opacity
@@ -379,7 +380,7 @@ private fun ImageEditor(a: Actions, s: ImageEditorState, project: Project, store
             IconToggleButton(checked = showAdjust, onCheckedChange = {
                 showAdjust = it; showLayers = false
                 brightness = 0f; contrast = 1f; saturation = 1f
-            }) { Icon(Icons.Filled.Tune, "Adjust") }
+            }) { Icon(Icons.Filled.Exposure, "Adjust") }
             IconButton(onClick = {
                 s.whole {
                     val w = width
@@ -685,7 +686,7 @@ private fun LayersPanel(s: ImageEditorState, onAddPhoto: () -> Unit) {
                         s.tick
                         androidx.compose.foundation.Image(
                             l.bitmap.asImageBitmap(), null,
-                            Modifier.size(40.dp).background(DarkGray),
+                            Modifier.size(40.dp).clip(RoundedCornerShape(8.dp)).background(DarkGray),
                         )
                         IconButton(onClick = { s.whole { l.visible = !l.visible } }) {
                             Icon(if (l.visible) Icons.Filled.Visibility else Icons.Filled.VisibilityOff, "Show")
@@ -722,7 +723,7 @@ fun ColorDialog(initial: Int, onDismiss: () -> Unit, onPick: (Int) -> Unit) {
     var alpha by remember { mutableFloatStateOf(android.graphics.Color.alpha(initial) / 255f) }
     val current = android.graphics.Color.HSVToColor((alpha * 255).toInt(), floatArrayOf(h, sat, v))
     val ready = listOf(
-        0xFF000000, 0xFF666666, 0xFFCCCCCC, 0xFFFFFFFF, 0xFFE53935, 0xFFFB8C00, 0xFFFDD835, 0xFF43A047,
+        0xFF333333, 0xFF666666, 0xFFCCCCCC, 0xFFF3F3F3, 0xFFE53935, 0xFFFB8C00, 0xFFFDD835, 0xFF43A047,
         0xFF00ACC1, 0xFF1E88E5, 0xFF3949AB, 0xFF8E24AA, 0xFFD81B60, 0xFF6D4C41, 0xFFFFCCBC, 0xFFB2DFDB,
     ).map { it.toInt() }
     AlertDialog(

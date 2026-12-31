@@ -1,0 +1,11 @@
+<resources>
+    <!-- Media3's player draws its text and round buttons in pure white and its shades in pure
+         black. Neither is used in the app (owner, 2026-12-31: no pure white; 12/31: no pure
+         black), so white becomes light gray 3 (#F3F3F3) and black the ground (#333333), each
+         with Media3's own see-through. -->
+    <color name="exo_white">#FFF3F3F3</color>
+    <color name="exo_white_opacity_70">#B3F3F3F3</color>
+    <color name="exo_black_opacity_60">#98333333</color>
+    <color name="exo_black_opacity_70">#B3333333</color>
+    <color name="exo_bottom_bar_background">#B0333333</color>
+</resources>

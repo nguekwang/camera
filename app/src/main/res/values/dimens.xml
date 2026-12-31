@@ -12,4 +12,7 @@
          selected pill, above and below, and corners that make a half circle. -->
     <dimen name="mode_strip_padding">4dp</dimen>
     <dimen name="mode_strip_radius">28dp</dimen>
+    <!-- Every box that opens over a screen (dialogs, menus, the player's track list) has round
+         corners, none square (owner, 2026-12-31). The same 28dp as the app's Compose dialogs. -->
+    <dimen name="panel_radius">28dp</dimen>
 </resources>
