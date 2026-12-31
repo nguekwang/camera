@@ -120,6 +120,7 @@ fun AppRoot(
                 composable("studio/image/{id}") { e -> dev.nguekwang.media.studio.ImageEditorScreen(actions, e.arguments?.getString("id") ?: "") }
                 composable("studio/music/{id}") { e -> dev.nguekwang.media.studio.MusicEditorScreen(actions, e.arguments?.getString("id") ?: "") }
                 composable("studio/video/{id}") { e -> dev.nguekwang.media.studio.MovieEditorScreen(actions, e.arguments?.getString("id") ?: "") }
+                composable("studio/doc/{name}") { e -> dev.nguekwang.media.studio.DocEditorScreen(actions, e.arguments?.getString("name") ?: "") }
                 composable("search") { SearchScreen(actions) }
                 composable("settings") { SettingsScreen(actions) }
                 composable("nowplaying") { NowPlayingScreen(actions) }
