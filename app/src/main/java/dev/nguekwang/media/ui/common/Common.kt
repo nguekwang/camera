@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -138,14 +139,22 @@ fun SectionHeader(icon: ImageVector, modifier: Modifier = Modifier, text: String
     }
 }
 
-/** Divides the settings tab's groups in place of headings: a thin line, a little lighter than the ground. */
+/**
+ * Divides the settings tab's groups in place of headings: a thin line, a little lighter than the
+ * ground, stopping short of both edges, with round ends (a half circle at each end).
+ */
 @Composable
 fun SectionDivider() {
-    androidx.compose.material3.HorizontalDivider(
-        Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-        thickness = 1.dp,
-        color = dev.nguekwang.media.ui.theme.Rule,
-    )
+    androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).height(1.dp)) {
+        val r = size.height / 2
+        drawLine(
+            color = dev.nguekwang.media.ui.theme.Rule,
+            start = androidx.compose.ui.geometry.Offset(r, r),
+            end = androidx.compose.ui.geometry.Offset(size.width - r, r),
+            strokeWidth = size.height,
+            cap = androidx.compose.ui.graphics.StrokeCap.Round,
+        )
+    }
 }
 
 @Composable
