@@ -2,6 +2,11 @@ package dev.nguekwang.unitas.ui.theme
 
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import dev.nguekwang.unitas.R
 import androidx.compose.material3.Shapes
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.foundation.text.selection.TextSelectionColors
@@ -75,12 +80,29 @@ private val Round = Shapes(
     extraLarge = RoundedCornerShape(28.dp),
 )
 
+/** The one font of the app, the same as the camera's views (res/font/noto_sans.xml): heavy Noto Sans. */
+val Noto = FontFamily(
+    Font(R.font.noto_sans_regular, FontWeight.Normal),
+    Font(R.font.noto_sans_bold, FontWeight.Bold),
+)
+
+/** Material's sizes, every style in [Noto]: no screen falls back to the phone's own font. */
+private val Type = Typography().let { t ->
+    Typography(
+        t.displayLarge.copy(fontFamily = Noto), t.displayMedium.copy(fontFamily = Noto), t.displaySmall.copy(fontFamily = Noto),
+        t.headlineLarge.copy(fontFamily = Noto), t.headlineMedium.copy(fontFamily = Noto), t.headlineSmall.copy(fontFamily = Noto),
+        t.titleLarge.copy(fontFamily = Noto), t.titleMedium.copy(fontFamily = Noto), t.titleSmall.copy(fontFamily = Noto),
+        t.bodyLarge.copy(fontFamily = Noto), t.bodyMedium.copy(fontFamily = Noto), t.bodySmall.copy(fontFamily = Noto),
+        t.labelLarge.copy(fontFamily = Noto), t.labelMedium.copy(fontFamily = Noto), t.labelSmall.copy(fontFamily = Noto),
+    )
+}
+
 private val Selection = TextSelectionColors(handleColor = LightGray, backgroundColor = DarkGray)
 
 /** Dark only: there is no light scheme and no setting to switch. */
 @Composable
 fun UnitasTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = Dark, shapes = Round) {
+    MaterialTheme(colorScheme = Dark, shapes = Round, typography = Type) {
         // Selected text sits on #666666, not on Material's see-through primary.
         CompositionLocalProvider(LocalTextSelectionColors provides Selection, content = content)
     }

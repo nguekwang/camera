@@ -49,7 +49,7 @@ unitas-mobile is an Android app (Kotlin) for taking things in (camera, recorder,
 The APK is kept small by these rules. Keep them when adding anything.
 
 - arm64 only: `ndk.abiFilters` in `app/build.gradle.kts` packs native code for `arm64-v8a` alone. The app runs on the owner's phone only; 32-bit and x86 phones cannot install it
-- Fonts: only the Noto Sans weights the screens use are in `app/src/main/res/font/` (regular 400 and bold 700). A screen that needs another weight adds its file and its line in `noto_sans.xml` together
+- Fonts: one font, heavy Noto Sans, for both the camera views and Compose (`Noto` in `ui/theme/Theme.kt`). Only the weights the screens use are in `app/src/main/res/font/`: the regular slot (400) holds the 700 instance and the bold slot (700) the 900 instance. A screen that needs another weight adds its file and its line in `noto_sans.xml` together
 - Images: no image in `app/src/main/res/` that nothing uses. Delete an image in the same change that stops using it
 - R8: the release build runs R8 (`isMinifyEnabled`, `isShrinkResources`), which removes the code and resources nothing uses, most of them inside libraries. Code found by name at run time needs a rule in `app/proguard-rules.pro`, with its reason; no blanket `-keep`. The `r8-check` workflow installs the R8 build on an emulator and opens every tab (`app/src/androidTest`) on every pull request
 
