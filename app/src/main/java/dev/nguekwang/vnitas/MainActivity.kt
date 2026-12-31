@@ -106,7 +106,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var previewFrame: View
     private lateinit var ratioFrame: RatioFrame
     private lateinit var ratioButton: ImageButton
-    private lateinit var cameraAllow: ImageButton
+    private lateinit var cameraAllow: View
     private lateinit var audioPanel: View
     private lateinit var audioTitleRow: View
     private lateinit var audioTitle: TextView

@@ -36,15 +36,33 @@
 
         <!-- Shown only while the camera permission is missing: opens the app's page in Android's
              settings. -->
-        <ImageButton
+        <LinearLayout
             android:id="@+id/camera_allow"
+            android:orientation="vertical"
+            android:gravity="center"
             android:background="@drawable/zoom_label"
-            android:layout_width="72dp"
-            android:layout_height="72dp"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
             android:layout_gravity="center"
+            android:paddingHorizontal="20dp"
+            android:paddingVertical="14dp"
+            android:clickable="true"
+            android:focusable="true"
             android:contentDescription="@string/camera_allow"
-            android:src="@drawable/ic_mode_photo"
-            android:visibility="gone" />
+            android:visibility="gone">
+            <ImageView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_mode_photo" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:importantForAccessibility="no"
+                android:text="@string/camera_allow"
+                android:textColor="@color/gray_light" />
+        </LinearLayout>
 
         <ImageButton
             android:id="@+id/ratio_button"
