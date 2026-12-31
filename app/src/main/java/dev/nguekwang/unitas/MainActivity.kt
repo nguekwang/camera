@@ -177,11 +177,6 @@ class MainActivity : AppCompatActivity() {
     private val askCamera = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
-        // Android stops showing the question after it was declined twice; from then on the
-        // permission can only be given on the app's page in Android's settings.
-        getPreferences(MODE_PRIVATE).edit()
-            .putBoolean(PREF_CAMERA_BLOCKED, !granted && !shouldShowRequestPermissionRationale(Manifest.permission.CAMERA))
-            .apply()
         showCameraAllow()
         if (granted) {
             if (tab.value == TopTab.FONS) startCamera()
@@ -515,11 +510,8 @@ class MainActivity : AppCompatActivity() {
         cameraAllow.visibility = if (granted(Manifest.permission.CAMERA)) View.GONE else View.VISIBLE
     }
 
-    /** Asks for the camera again, or opens the app's page in Android's settings when Android no longer asks. */
+    /** Opens the app's page in Android's settings, where the camera can be allowed. */
     private fun allowCamera() {
-        if (!getPreferences(MODE_PRIVATE).getBoolean(PREF_CAMERA_BLOCKED, false)) {
-            return askCamera.launch(Manifest.permission.CAMERA)
-        }
         val settings = Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
             .setData(Uri.fromParts("package", packageName, null))
         runCatching { startActivity(settings) }
@@ -1199,7 +1191,6 @@ class MainActivity : AppCompatActivity() {
         )
         const val PREF_SNAP = "snap"
         const val PREF_RATIO = "ratio"
-        const val PREF_CAMERA_BLOCKED = "camera_blocked"
         const val SNAP_FILE_MODE = ParcelFileDescriptor.MODE_READ_WRITE or
             ParcelFileDescriptor.MODE_CREATE or ParcelFileDescriptor.MODE_TRUNCATE
         const val REPEAT_MS = 3000L

@@ -34,8 +34,8 @@
                 android:layout_height="match_parent" />
         </dev.nguekwang.unitas.RatioFrame>
 
-        <!-- Shown only while the camera permission is missing: asks again, or opens the app's
-             page in Android's settings once Android no longer shows the question. -->
+        <!-- Shown only while the camera permission is missing: opens the app's page in Android's
+             settings. -->
         <ImageButton
             android:id="@+id/camera_allow"
             android:background="@drawable/zoom_label"
