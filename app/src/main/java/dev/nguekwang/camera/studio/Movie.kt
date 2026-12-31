@@ -2,7 +2,6 @@ package dev.nguekwang.camera.studio
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.Color
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.text.SpannableString
@@ -178,12 +177,12 @@ object MovieIo {
         return Composition.Builder(sequences).build()
     }
 
-    /** A caption near the bottom: white letters on a dark band, sized to the frame. */
+    /** A caption near the bottom: light gray (#F3F3F3, never pure white) letters on a dark band, sized to the frame. */
     private fun caption(text: String, width: Int): TextOverlay {
         val s = SpannableString(text)
         val all = Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-        s.setSpan(ForegroundColorSpan(Color.WHITE), 0, text.length, all)
-        s.setSpan(BackgroundColorSpan(0x99000000.toInt()), 0, text.length, all)
+        s.setSpan(ForegroundColorSpan(0xFFF3F3F3.toInt()), 0, text.length, all)
+        s.setSpan(BackgroundColorSpan(0x99333333.toInt()), 0, text.length, all)
         s.setSpan(AbsoluteSizeSpan((width / 18).coerceAtLeast(24)), 0, text.length, all)
         return TextOverlay.createStaticTextOverlay(
             s,

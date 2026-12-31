@@ -1,5 +1,7 @@
 package dev.nguekwang.camera.studio
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import dev.nguekwang.camera.ui.common.NameDialog
@@ -288,8 +290,8 @@ private fun MovieEditor(a: Actions, project: Project, store: ProjectStore, initi
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(start = if (i == 0) 8.dp else 0.dp)) {
                     Box(
-                        Modifier.size(72.dp).background(DarkGray)
-                            .border(2.dp, if (i == selected) LightGray else Ground)
+                        Modifier.size(72.dp).clip(RoundedCornerShape(8.dp)).background(DarkGray)
+                            .border(2.dp, if (i == selected) LightGray else Ground, RoundedCornerShape(8.dp))
                             .clickable { selected = if (selected == i) -1 else i },
                         contentAlignment = Alignment.Center,
                     ) {

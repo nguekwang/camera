@@ -127,7 +127,7 @@ class SnapViewerActivity : ComponentActivity() {
                     }
                     if (chrome || file == null) {
                         Row(
-                            Modifier.fillMaxWidth().background(Color(0x88000000)).statusBarsPadding().padding(4.dp),
+                            Modifier.fillMaxWidth().background(Color(0x88333333)).statusBarsPadding().padding(4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             IconButton(onClick = { finish() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = LightGray) }

@@ -1,6 +1,10 @@
 package dev.nguekwang.camera.ui.video
 
 import android.content.Context
+import android.content.res.ColorStateList
+import android.view.View
+import android.view.ViewGroup
+import android.widget.ImageView
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -22,6 +26,7 @@ import androidx.media3.common.util.RepeatModeUtil
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.MediaSource
+import androidx.media3.ui.DefaultTimeBar
 import androidx.media3.ui.PlayerView
 import dev.nguekwang.camera.ui.theme.LightGray
 
@@ -53,6 +58,8 @@ object AppPlayer {
     fun view(context: Context, player: Player, onControls: (Boolean) -> Unit, onFullscreen: ((Boolean) -> Unit)? = null): PlayerView =
         PlayerView(context).apply {
             this.player = player
+            // Behind the picture: the ground (#333333), not Media3's pure black.
+            setShutterBackgroundColor(0xFF333333.toInt())
             setShowPreviousButton(true)
             setShowNextButton(true)
             setShowRewindButton(true)
@@ -62,7 +69,33 @@ object AppPlayer {
             setShowSubtitleButton(true)
             if (onFullscreen != null) setFullscreenButtonClickListener { onFullscreen(it) }
             setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { onControls(it == android.view.View.VISIBLE) })
+            // Only the controls: the picture, artwork and photos inside the player keep their colors.
+            findViewById<View>(androidx.media3.ui.R.id.exo_controller)?.let { noPureWhite(it) }
         }
+
+    /**
+     * Media3's symbols and time bar are pure white in its own files. Pure white is not used in
+     * the app (owner, 2026-12-31), so every symbol is tinted light gray 3 (#F3F3F3), keeping each
+     * symbol's own see-through (shuffle and repeat when off), and the time bar is light gray on
+     * dark gray (#666666). The text comes from res/values/media3_colors.xml.
+     */
+    private fun noPureWhite(view: View) {
+        when (view) {
+            is DefaultTimeBar -> view.apply {
+                setPlayedColor(LIGHT)
+                setScrubberColor(LIGHT)
+                setBufferedColor(DARK)
+                setUnplayedColor(DARK)
+                setAdMarkerColor(DARK)
+                setPlayedAdMarkerColor(DARK)
+            }
+            is ImageView -> view.imageTintList = ColorStateList.valueOf(LIGHT)
+            is ViewGroup -> for (i in 0 until view.childCount) noPureWhite(view.getChildAt(i))
+        }
+    }
+
+    private val LIGHT = 0xFFF3F3F3.toInt()
+    private val DARK = 0xFF666666.toInt()
 }
 
 /** The speed mark with the current speed; a tap opens the list of [AppPlayer.SPEEDS]. */
