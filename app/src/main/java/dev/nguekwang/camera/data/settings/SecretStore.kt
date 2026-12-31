@@ -24,8 +24,8 @@ data class B2Secret(val keyId: String, val appKey: String)
  * stored text is useless anywhere else. Nothing secret is shipped in the APK.
  *
  * The Keystore key itself does not ask for a fingerprint, so that automatic
- * sync can run in the background (the owner's choice, 2026-12-30). The
- * screens are locked by the biometric check in [dev.nguekwang.camera.ui.lock].
+ * sync can run in the background (the owner's choice, 2026-12-30). The app has
+ * no screen lock of its own (dropped by the owner, 2026-12-31).
  */
 class SecretStore(context: Context) {
     private val prefs = context.getSharedPreferences("secrets", Context.MODE_PRIVATE)

@@ -37,8 +37,6 @@ class AppContainer(private val context: Context) {
     val ghToken = dev.nguekwang.camera.data.settings.GitHubTokenStore(context)
     val db: AppDatabase = AppDatabase.create(context)
     val notices = PlaybackNotices()
-    /** Screen lock: fingerprint or face every time the app comes to the front. */
-    val lock = dev.nguekwang.camera.ui.lock.AppLock()
     private val runtimePrefs = context.getSharedPreferences("runtime", Context.MODE_PRIVATE)
 
     /** Base client for everything; no auth here. */

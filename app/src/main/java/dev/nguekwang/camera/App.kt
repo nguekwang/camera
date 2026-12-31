@@ -2,9 +2,6 @@ package dev.nguekwang.camera
 
 import android.app.Application
 import android.content.Context
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.media3.common.util.UnstableApi
 import androidx.work.Configuration
 import coil3.ImageLoader
@@ -35,12 +32,6 @@ class App : Application(), SingletonImageLoader.Factory, Configuration.Provider 
         Snaps.purge(this)
         Screenshots.schedule(this)
         WorkScheduler.ensureChannel(this)
-        // When no screen of the app is visible, the lock starts counting; coming back asks for
-        // the fingerprint or face again (AppLock.GRACE_MS).
-        ProcessLifecycleOwner.get().lifecycle.addObserver(LifecycleEventObserver { _, e ->
-            if (e == Lifecycle.Event.ON_STOP) container.lock.left()
-            if (e == Lifecycle.Event.ON_START) container.lock.returned()
-        })
         container.appScope.launch {
             WorkScheduler.schedulePeriodic(this@App)
             // The library is always the whole bucket now: a cache made for a folder would answer for the wrong files.

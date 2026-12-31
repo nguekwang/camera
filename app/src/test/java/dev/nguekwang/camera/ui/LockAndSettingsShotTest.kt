@@ -17,8 +17,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import dev.nguekwang.camera.App
-import dev.nguekwang.camera.ui.lock.AppLock
-import dev.nguekwang.camera.ui.lock.LockScreen
 import dev.nguekwang.camera.ui.settings.SettingsScreen
 import dev.nguekwang.camera.ui.theme.FonsTheme
 import org.junit.Test
@@ -30,7 +28,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
-/** Draws the lock screen and the B2 settings without a device. Images go to build/screens/. */
+/** Draws the B2 settings without a device. Images go to build/screens/. */
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -50,7 +48,6 @@ class LockAndSettingsShotTest {
         controller.pause().stop().destroy()
     }
 
-    @Test fun lockScreen() = shoot("lock") { LockScreen(it, AppLock()) }
 
     @Test fun settings() = shoot("settings-b2") { activity ->
         val context = LocalContext.current
