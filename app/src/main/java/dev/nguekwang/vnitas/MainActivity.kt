@@ -106,6 +106,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var previewFrame: View
     private lateinit var ratioFrame: RatioFrame
     private lateinit var ratioButton: ImageButton
+    private lateinit var cameraAllow: View
     private lateinit var audioPanel: View
     private lateinit var audioTitleRow: View
     private lateinit var audioTitle: TextView
@@ -179,6 +180,7 @@ class MainActivity : AppCompatActivity() {
     private val askCamera = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
+        showCameraAllow()
         if (granted) {
             if (tab.value == TopTab.FONS) startCamera()
         } else toast(getString(R.string.camera_denied))
@@ -245,6 +247,8 @@ class MainActivity : AppCompatActivity() {
         previewFrame = findViewById(R.id.preview_frame)
         ratioFrame = findViewById(R.id.ratio_frame)
         ratioButton = findViewById(R.id.ratio_button)
+        cameraAllow = findViewById(R.id.camera_allow)
+        cameraAllow.setOnClickListener { allowCamera() }
         audioPanel = findViewById(R.id.audio_panel)
         audioTitleRow = findViewById(R.id.audio_title_row)
         audioTitle = findViewById(R.id.audio_title)
@@ -353,6 +357,11 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         showLabels()
+        // Coming back from Android's settings with the camera now allowed: start it at once.
+        if (cameraAllow.visibility == View.VISIBLE && granted(Manifest.permission.CAMERA) && tab.value == TopTab.FONS) {
+            startCamera()
+        }
+        showCameraAllow()
         val event = events.current ?: return
         lifecycleScope.launch(Dispatchers.IO) { Screenshots.sweepInto(this@MainActivity, event) }
     }
@@ -407,6 +416,7 @@ class MainActivity : AppCompatActivity() {
             library.visibility = View.GONE
             cameraScreen.visibility = View.VISIBLE
             showLabels()
+            showCameraAllow()
             if (granted(Manifest.permission.CAMERA)) startCamera()
             return
         }
@@ -501,6 +511,18 @@ class MainActivity : AppCompatActivity() {
         ratioButton.setImageResource(ratio.icon)
         ratioButton.contentDescription = getString(ratio.label)
         ratioFrame.ratio = if (photo) ratio else null
+    }
+
+    /** The symbol in the middle of the preview, shown only while the camera permission is missing. */
+    private fun showCameraAllow() {
+        cameraAllow.visibility = if (granted(Manifest.permission.CAMERA)) View.GONE else View.VISIBLE
+    }
+
+    /** Opens the app's page in Android's settings, where the camera can be allowed. */
+    private fun allowCamera() {
+        val settings = Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+            .setData(Uri.fromParts("package", packageName, null))
+        runCatching { startActivity(settings) }
     }
 
     private fun startCamera() {
