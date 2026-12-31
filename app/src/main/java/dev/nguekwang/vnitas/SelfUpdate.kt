@@ -40,7 +40,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * The same signing key is enforced by Android, so only APKs from this key can replace the app.
  */
 object SelfUpdate : DefaultLifecycleObserver {
-    private const val REPO = "nguekwang/fons"
+    private const val REPO = "nguekwang/vnitas-mobile"
     private const val PREFS = "self_update"
     private const val KEY_CHECKED_AT = "checked_at"
     private const val KEY_ASK_USER = "ask_user"

@@ -9,7 +9,7 @@ import java.io.File
  * Allowed: the fons tab's label, and names kept for data already on phones or the repository.
  */
 class OldNamesTest {
-    private val allowed = setOf("fons", "fons_github_token", "promus_b2_key", "nguekwang/fons", "dev.nguekwang.unitas.")
+    private val allowed = setOf("fons", "fons_github_token", "promus_b2_key", "dev.nguekwang.unitas.")
     private val literal = Regex("\"([^\"\\\\]|\\\\.)*\"")
     private val oldName = Regex("\\b(fons|promus|unitas)\\b", RegexOption.IGNORE_CASE)
 
