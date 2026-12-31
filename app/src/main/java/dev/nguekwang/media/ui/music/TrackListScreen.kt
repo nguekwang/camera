@@ -15,7 +15,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -58,13 +57,12 @@ fun TrackListScreen(a: Actions, type: String, key: String) {
     var menuFor by remember { mutableStateOf<String?>(null) }
     val now by a.player.state.collectAsState()
     Column(Modifier.fillMaxSize()) {
-        TopAppBar(
-            title = { Text(title) },
-            navigationIcon = { IconButton(onClick = { a.nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
-        )
         val list = tracks ?: return@Column
         if (list.isEmpty()) return@Column EmptyState(Icons.Filled.MusicOff)
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+        // The album, artist or playlist name shares the row with Play all and Shuffle (no top bar).
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Text(title, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                style = androidx.compose.material3.MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).padding(end = 8.dp))
             Button(onClick = { a.playTracks(list, 0) }) { Icon(Icons.Filled.PlayArrow, "Play all") }
             OutlinedButton(onClick = { a.playTracks(list, 0, shuffle = true) }, modifier = Modifier.padding(start = 8.dp)) { Icon(Icons.Filled.Shuffle, "Shuffle") }
         }

@@ -1,5 +1,7 @@
 package dev.nguekwang.media.ui.music
 
+import dev.nguekwang.media.ui.common.HorreaHeader
+import dev.nguekwang.media.ui.common.ToolRow
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material.icons.automirrored.filled.*
 import androidx.compose.material.icons.filled.*
@@ -38,7 +40,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -87,7 +88,7 @@ class MusicGroupsViewModel(c: AppContainer) : ViewModel() {
 @OptIn(ExperimentalMaterial3Api::class)
 @UnstableApi
 @Composable
-fun MusicScreen(a: Actions, header: @Composable () -> Unit = {}) {
+fun MusicScreen(a: Actions, header: HorreaHeader = { ToolRow(actions = it) }) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var viewMenu by remember { mutableStateOf(false) }
     val views = listOf(
@@ -96,24 +97,20 @@ fun MusicScreen(a: Actions, header: @Composable () -> Unit = {}) {
     )
     val pending by a.c.db.files().pendingMetadataCount().collectAsState(initial = 0)
     Column(Modifier.fillMaxSize()) {
-        TopAppBar(
-            title = {},
-            actions = {
-                IconButton(onClick = { a.nav.navigate("search") }) { Icon(Icons.Filled.Search, "Search") }
-                Box {
-                    IconButton(onClick = { viewMenu = true }) { Icon(views[tab].first, views[tab].second) }
-                    DropdownMenu(expanded = viewMenu, onDismissRequest = { viewMenu = false }) {
-                        views.forEachIndexed { i, (icon, label) ->
-                            DropdownMenuItem(
-                                text = { Icon(icon, label) },
-                                onClick = { tab = i; viewMenu = false },
-                            )
-                        }
+        header {
+            IconButton(onClick = { a.nav.navigate("search") }) { Icon(Icons.Filled.Search, "Search") }
+            Box {
+                IconButton(onClick = { viewMenu = true }) { Icon(views[tab].first, views[tab].second) }
+                DropdownMenu(expanded = viewMenu, onDismissRequest = { viewMenu = false }) {
+                    views.forEachIndexed { i, (icon, label) ->
+                        DropdownMenuItem(
+                            text = { Icon(icon, label) },
+                            onClick = { tab = i; viewMenu = false },
+                        )
                     }
                 }
-            },
-        )
-        header()
+            }
+        }
         if (pending > 0) {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
