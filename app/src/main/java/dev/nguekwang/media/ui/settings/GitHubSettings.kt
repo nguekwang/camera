@@ -10,14 +10,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.CloudSync
-import androidx.compose.material.icons.filled.KeyOff
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,10 +31,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import dev.nguekwang.media.core.ErrorText
 import dev.nguekwang.media.ui.Actions
-import dev.nguekwang.media.ui.common.CancelButton
-import dev.nguekwang.media.ui.common.DialogTitle
 import dev.nguekwang.media.ui.common.InfoLine
-import dev.nguekwang.media.ui.common.OkButton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -47,6 +41,7 @@ import kotlinx.coroutines.withContext
  * fine-grained token with Contents and Pull requests set to read and write, for the repositories
  * that documents go to. Saved encrypted like the B2 key and never shown again; the check button
  * saves it and shows whose token it is.
+ * A new token pasted over it replaces it (there is no delete button, like the B2 key).
  */
 @Composable
 fun GitHubSettings(a: Actions) {
@@ -54,7 +49,6 @@ fun GitHubSettings(a: Actions) {
     var token by remember { mutableStateOf("") }
     var testing by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
-    var confirmForget by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         if (withContext(Dispatchers.IO) { a.c.ghToken.hasStored() }) token = TOKEN_MASK
     }
@@ -84,9 +78,10 @@ fun GitHubSettings(a: Actions) {
                 if (testing) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                 else Icon(Icons.Filled.CloudSync, "Save and check the GitHub token")
             }
-            OutlinedButton(onClick = { confirmForget = true }, modifier = Modifier.padding(start = 8.dp)) {
-                Icon(Icons.Filled.KeyOff, "Delete the GitHub token from this phone")
-            }
+        }
+        // The command to paste into the PC's terminal; it shows the gh token the PC already has.
+        Row(Modifier.padding(top = 8.dp)) {
+            CopyCommandButton("gh key cmd", CredentialCommands.GH)
         }
         when (val r = result) {
             null -> {}
@@ -95,20 +90,4 @@ fun GitHubSettings(a: Actions) {
             else InfoLine(Icons.Filled.Warning, r.second, "Could not connect", MaterialTheme.colorScheme.error)
         }
     }
-
-    if (confirmForget) AlertDialog(
-        onDismissRequest = { confirmForget = false },
-        title = { DialogTitle(Icons.Filled.KeyOff) },
-        confirmButton = {
-            OkButton({
-                confirmForget = false
-                scope.launch {
-                    withContext(Dispatchers.IO) { a.c.ghToken.forget() }
-                    token = ""
-                    result = null
-                }
-            })
-        },
-        dismissButton = { CancelButton { confirmForget = false } },
-    )
 }

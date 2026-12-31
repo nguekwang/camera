@@ -81,8 +81,8 @@ fun FileRow(
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
     selected: Boolean = false,
-    favorite: Boolean = false,
     downloaded: Boolean = false,
+    progress: Float? = null,
     subtitle: String? = null,
     trailing: @Composable (() -> Unit)? = null,
 ) {
@@ -96,6 +96,7 @@ fun FileRow(
     ) {
         Box {
             Thumbnail(file)
+            if (progress != null) ProgressLine(progress, Modifier.align(Alignment.BottomCenter).padding(bottom = 3.dp).width(42.dp))
             if (selected) Icon(Icons.Filled.CheckCircle, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.align(Alignment.TopEnd).size(18.dp))
         }
         Spacer(Modifier.width(14.dp))
@@ -107,8 +108,7 @@ fun FileRow(
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        if (favorite) Icon(Icons.Filled.Star, "Favorites", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp))
-        if (downloaded) Icon(Icons.Filled.DownloadDone, "Downloaded", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(start = 4.dp).size(18.dp))
+        if (downloaded) Icon(Icons.Filled.DownloadDone, "Downloaded", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp))
         trailing?.invoke()
     }
 }
@@ -155,6 +155,18 @@ fun SectionDivider() {
             strokeWidth = size.height,
             cap = androidx.compose.ui.graphics.StrokeCap.Round,
         )
+    }
+}
+
+/** How far a video or song was played, like a resume bar: #F3F3F3 over #666666, round ends. */
+@Composable
+fun ProgressLine(fraction: Float, modifier: Modifier = Modifier) {
+    androidx.compose.foundation.Canvas(modifier.fillMaxWidth().height(3.dp)) {
+        val r = size.height / 2
+        val y = r
+        drawLine(dev.nguekwang.media.ui.theme.DarkGray, androidx.compose.ui.geometry.Offset(r, y), androidx.compose.ui.geometry.Offset(size.width - r, y), size.height, androidx.compose.ui.graphics.StrokeCap.Round)
+        val end = r + (size.width - 2 * r) * fraction.coerceIn(0f, 1f)
+        drawLine(dev.nguekwang.media.ui.theme.LightGray, androidx.compose.ui.geometry.Offset(r, y), androidx.compose.ui.geometry.Offset(end, y), size.height, androidx.compose.ui.graphics.StrokeCap.Round)
     }
 }
 

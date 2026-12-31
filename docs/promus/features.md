@@ -28,8 +28,8 @@ What was built for each chapter of the specification, and where it lives. For ch
 
 ## 3. Home screen
 
-- Eight categories (videos, music, photos, folders, favorites, recently played, recently added, downloads)
-- Bottom tabs, the same on the camera screen and in Promus (`camera/TopTabs.kt`): fons (the camera screen), officina (the studio), horrea (storage) and Settings. horrea has a row of symbols at the top for videos, music, photos and files (`ui/horrea/HorreaScreen.kt`). What the Home tab showed (B2 list size and last refresh, refresh, favorites, recently played, recently added, downloads) is at the top of Settings (`ui/home/HomeScreen.kt` HomePanel)
+- Eight categories (videos, music, photos, folders)
+- Bottom tabs, the same on the camera screen and in Promus (`camera/TopTabs.kt`): fons (the camera screen), officina (the studio), horrea (storage) and Settings. horrea has a row of symbols at the top for videos, music, photos and files (`ui/horrea/HorreaScreen.kt`). Manual sync and the last sync time are at the top of Settings (`ui/home/HomeScreen.kt` HomePanel)
 - Thumbnail rows for recently played and recently added. Sync status and failures are shown
 - Dark theme only. There is no light theme and no setting to switch
 - The UI language is English only, whatever the device language
@@ -44,20 +44,19 @@ List (thumbnail grid, sorting), full screen, play/pause, seek bar, 10 seconds ba
 | Feature | Location |
 | --- | --- |
 | Songs, albums, artists and playlists, switched with the symbol at the top right (no row of tabs); album art; title and artist (file name when missing) | `ui/music/MusicScreen.kt`; song information is read from B2 by `MetadataWorker` |
-| Play/pause, previous/next, seek, shuffle, repeat, favorites, play history, saving the playback position | `ui/music/Player.kt`, `PlaybackService.kt` |
+| Play/pause, previous/next, seek, shuffle, repeat, play history, saving the playback position | `ui/music/Player.kt`, `PlaybackService.kt` |
 | Background, screen off, lock screen, notification shade | Media3 `MediaLibraryService` (foreground service, type mediaPlayback) and the default media notification (art, title, artist, play/pause, previous, next) |
 | Bluetooth earphone controls | No vendor-specific SDKs. Earphone buttons arrive through AVRCP at the MediaSession as standard Android media commands (play, pause, play/pause, previous, next), and Media3 turns them into Player actions |
-| Android Auto and similar | MediaLibraryService browse tree (recent, favorites, all songs), voice search (MEDIA_PLAY_FROM_SEARCH) |
+| Android Auto and similar | MediaLibraryService browse tree (recent, all songs), voice search (MEDIA_PLAY_FROM_SEARCH) |
 | Mini player | Above the bottom navigation. Play/pause, previous, next |
 
 ### 5-4. Play only while connected to Bluetooth (`playback/AudioOutput.kt`, `playback/BluetoothGate.kt`)
 
-- Every play request (screen, notification, lock screen, earphones, Auto) goes through the gated player passed to the MediaSession. If the output is not Bluetooth, playback is refused and the reason is shown. Pause always goes through
+- When the output leaves Bluetooth, playback pauses. Pressing play again plays through whatever output is there (speaker, wired). There is no Bluetooth-only mode and no setting for this (owner, 2026-12-31)
 - The output is judged by where the sound actually goes. On Android 13 and later, `AudioManager.getAudioDevicesForAttributes` (the actual output for USAGE_MEDIA). Android 8 to 12 has no public API for the output, so the list of connected outputs, `isBluetoothA2dpOn` and forced speaker are combined, and when it cannot be told (for example Bluetooth and wired at the same time), it is not treated as Bluetooth
 - Types treated as Bluetooth: A2DP, SCO, LE Audio (headset, speaker, broadcast), hearing aids. Whether a device is paired is not checked
 - Output changes are watched with `AudioDeviceCallback`, `ACTION_AUDIO_BECOMING_NOISY` and a check every second during playback; when the output leaves Bluetooth, playback pauses at once and the position is saved
 - Reconnecting, regaining audio focus or restarting the app does not start playback (pausing lowers playWhenReady, so ExoPlayer does not resume either. At startup the previous queue is only restored, paused)
-- The Bluetooth-only mode setting is on by default. It can be turned off only when the user chooses so in a confirmation dialog
 
 ### 5-5. Audio focus
 
@@ -65,7 +64,7 @@ Uses ExoPlayer's focus handling (pauses for other apps' playback and incoming ca
 
 ## 6. Photo viewer (`ui/photo/`)
 
-Grid (lazy loading), all or by folder, full view, pinch zoom (1x to 5x), dragging while zoomed, double tap, left/right swipe, slideshow (4 seconds), date taken (EXIF; only the first 256 KB is read with Range), file name, size and location, favorites. Once fetched, images are shown from the on-device disk cache and not fetched from B2 again.
+Grid (lazy loading), all or by folder, full view, pinch zoom (1x to 5x), dragging while zoomed, double tap, left/right swipe, slideshow (4 seconds), date taken (EXIF; only the first 256 KB is read with Range), file name, size and location. Once fetched, images are shown from the on-device disk cache and not fetched from B2 again.
 
 ## 7. Search and file management (in the style of Google Files)
 
@@ -73,7 +72,7 @@ Grid (lazy loading), all or by folder, full view, pinch zoom (1x to 5x), draggin
 - Files tab: B2 usage with a breakdown by type, on-device download and cache sizes, cleanup (duplicate files, large files, downloaded files, cache), categories, folders
 - Duplicate files: files with the same SHA-1 recorded by B2 and the same size are grouped; "Keep the oldest one and select the rest" deletes them in bulk
 - Folder view: the B2 hierarchy as is. Long press for multiple selection
-- File actions: open, favorite, download (for offline playback, resumable, checks free space), delete from device, share (downloaded files), add to playlist, rename, move, details (SHA-1 and more), delete from B2 (with confirmation)
+- File actions: open, download (for offline playback, resumable, checks free space), delete from device, share (downloaded files), add to playlist, rename, move, details (SHA-1 and more), delete from B2 (with confirmation)
 - Upload: pick files on the device (several allowed) from the bottom right of the folder view. Sent in the background
 - New folder
 
@@ -99,9 +98,9 @@ List (Room), thumbnails and photos (Coil disk cache; video thumbnails are saved 
 
 ## 9. Settings
 
-B2 keyID, applicationKey, bucket and optional folder, connection test (shows bucket, permission and download host), Sync now, auto-sync, sync interval, re-reading song information, playback and image cache limits, clearing the cache, Bluetooth-only mode (also shows the current output), saving the playback position, default video playback speed, shuffle, repeat, app version.
+No headings: groups are split by a short line (#434343, round ends). From the top: manual sync with the time of the last sync, and the reason of a failed sync in two lines (what went wrong, what to do); B2 keyID, applicationKey and bucket, save and test (shows bucket, permission and download host); two buttons that copy a command for the PC's terminal, `rclone config show b2` (prints the keyID as `account` and the applicationKey as `key`) and `gh auth token` (prints the GitHub token): they copy the command text only, never a key (`ui/settings/CredentialCommands.kt`); playback cache limit (10 GB by default), image cache limit (1 GB by default), clearing the cache; saving the playback position; the camera's folders; app version.
 
-The applicationKey is shown as `********` after saving. The key-off button deletes the key from the phone.
+The list is always synced automatically every hour, and always from the whole bucket. Shuffle and repeat are changed in the music player, the video speed in the video player (it is kept for the next video). The applicationKey is shown as `********` after saving. There are no favorites (owner, 2026-12-31).
 
 ## 10. Permissions
 

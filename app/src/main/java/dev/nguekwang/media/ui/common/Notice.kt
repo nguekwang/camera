@@ -30,7 +30,6 @@ object Notices {
     private val icons: Map<String, ImageVector> = mapOf(
         NO_PREVIEW to Icons.Filled.VisibilityOff,
         CONNECTING to Icons.Filled.HourglassEmpty,
-        PlaybackRules.BLOCKED_MESSAGE to Icons.Filled.BluetoothDisabled,
         PlaybackRules.PAUSED_MESSAGE to Icons.Filled.BluetoothDisabled,
     )
 

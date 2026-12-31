@@ -92,7 +92,7 @@ fun SearchScreen(a: Actions) {
     val vm: QueryViewModel = viewModel(key = "search:$query") { QueryViewModel(a.c, query) }
     val items = vm.items.collectAsLazyPagingItems()
     val marks: MarksViewModel = viewModel { MarksViewModel(a.c) }
-    val favs by marks.favorites.collectAsState()
+    val progress by marks.progress.collectAsState()
     var menu by remember { mutableStateOf<String?>(null) }
 
     Column(Modifier.fillMaxSize()) {
@@ -132,7 +132,7 @@ fun SearchScreen(a: Actions) {
                 val f = items[i] ?: return@items
                 FileRow(
                     f, onClick = { a.open(f, query.copy(kinds = setOf(f.mediaKind)), -1) }, onLongClick = { menu = f.path },
-                    favorite = f.path in favs,
+                    progress = progress[f.path],
                     subtitle = listOfNotNull(f.artist, "/" + f.parent, dev.nguekwang.media.core.Format.size(f.size)).joinToString("  "),
                 )
             }

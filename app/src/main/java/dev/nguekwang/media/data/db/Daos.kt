@@ -145,6 +145,13 @@ interface UserDataDao {
     @Query("SELECT * FROM positions WHERE path = :path")
     suspend fun position(path: String): PlaybackPosition?
 
+    @Query("SELECT * FROM positions")
+    fun positions(): Flow<List<PlaybackPosition>>
+
+    /** The file of [parent] played last, with where it stopped: "continue from here" for a whole folder. */
+    @Query("SELECT p.* FROM positions p JOIN files f ON f.path = p.path WHERE f.parent = :parent ORDER BY p.updatedAt DESC LIMIT 1")
+    fun lastInFolder(parent: String): Flow<PlaybackPosition?>
+
     @Query("DELETE FROM positions WHERE path = :path")
     suspend fun clearPosition(path: String)
 

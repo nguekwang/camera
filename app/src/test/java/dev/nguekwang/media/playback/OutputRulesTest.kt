@@ -46,22 +46,17 @@ class OutputRulesTest {
         assertEquals(OutputRoute.SPEAKER, OutputClassifier.fromConnected(speaker + TYPE_BLUETOOTH_SCO, a2dpOn = false, speakerphoneOn = false))
     }
 
-    @Test fun startRules() {
-        assertTrue(PlaybackRules.canStart(OutputRoute.BLUETOOTH, bluetoothRequired = true))
-        OutputRoute.entries.filter { it != OutputRoute.BLUETOOTH }.forEach {
-            assertFalse("$it must not start", PlaybackRules.canStart(it, bluetoothRequired = true))
-            assertTrue(PlaybackRules.canStart(it, bluetoothRequired = false))
-        }
-    }
-
     @Test fun pauseRules() {
         // Bluetooth removed / disconnected / switched to speaker / switched to wired: pause.
         listOf(OutputRoute.SPEAKER, OutputRoute.WIRED, OutputRoute.OTHER, OutputRoute.UNKNOWN).forEach {
-            assertTrue(PlaybackRules.mustPause(it, bluetoothRequired = true, playWhenReady = true))
+            assertTrue(PlaybackRules.mustPause(OutputRoute.BLUETOOTH, it, playWhenReady = true))
         }
         // Still on Bluetooth (screen off, background): keep playing.
-        assertFalse(PlaybackRules.mustPause(OutputRoute.BLUETOOTH, bluetoothRequired = true, playWhenReady = true))
-        // Already paused: nothing to do (and reconnecting never sets playWhenReady).
-        assertFalse(PlaybackRules.mustPause(OutputRoute.SPEAKER, bluetoothRequired = true, playWhenReady = false))
+        assertFalse(PlaybackRules.mustPause(OutputRoute.BLUETOOTH, OutputRoute.BLUETOOTH, playWhenReady = true))
+        // Played again on the speaker after Bluetooth went away: keep playing.
+        assertFalse(PlaybackRules.mustPause(OutputRoute.SPEAKER, OutputRoute.SPEAKER, playWhenReady = true))
+        assertFalse(PlaybackRules.mustPause(null, OutputRoute.SPEAKER, playWhenReady = true))
+        // Already paused: nothing to do.
+        assertFalse(PlaybackRules.mustPause(OutputRoute.BLUETOOTH, OutputRoute.SPEAKER, playWhenReady = false))
     }
 }

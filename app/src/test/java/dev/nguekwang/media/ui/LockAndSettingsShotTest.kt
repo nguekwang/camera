@@ -78,6 +78,42 @@ class LockAndSettingsShotTest {
         }
     }
 
+    /** The banner for a failed sync: what went wrong, then what to do, and no retry button. */
+    @Test fun syncFailureBanner() = shoot("settings-sync-failure") {
+        androidx.compose.material3.Surface {
+            androidx.compose.foundation.layout.Column {
+                dev.nguekwang.media.ui.common.ErrorBanner(dev.nguekwang.media.core.ErrorText.sync(java.net.UnknownHostException()))
+                dev.nguekwang.media.ui.common.ErrorBanner(dev.nguekwang.media.core.ErrorText.sync(dev.nguekwang.media.core.ApiException(401, "unauthorized", "")))
+            }
+        }
+    }
+
+    /** A folder played part way: the continue row on top (file and where it stopped), and a bar on each played file. */
+    @Config(qualifiers = "w400dp-h900dp-xhdpi")
+    @Test fun folderContinue() {
+        val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<App>()
+        kotlinx.coroutines.runBlocking {
+            val files = (1..4).map { n ->
+                dev.nguekwang.media.data.db.MediaFile(
+                    path = "Live/part$n.mp4", fileId = "id$n", name = "part$n.mp4", parent = "Live", ext = "mp4", kind = 1,
+                    size = 700_000_000L, contentType = "video/mp4", modified = 1798684800000, sha1 = null, syncGen = 1,
+                )
+            }
+            app.container.db.files().upsert(files)
+            app.container.db.userData().savePosition(dev.nguekwang.media.data.db.PlaybackPosition("Live/part1.mp4", 3_000_000, 3_600_000, 1798684800000))
+            app.container.db.userData().savePosition(dev.nguekwang.media.data.db.PlaybackPosition("Live/part2.mp4", 1_234_000, 3_600_000, 1798684900000))
+        }
+        shoot("folder-continue") { activity ->
+            val context = LocalContext.current
+            val nav = rememberNavController()
+            val scope = rememberCoroutineScope()
+            val actions = remember {
+                Actions(app.container, PlayerConnection(context), nav, context, scope, SnackbarHostState())
+            }
+            NavHost(nav, startDestination = "s") { composable("s") { dev.nguekwang.media.ui.files.BrowseScreen(actions, "Live") } }
+        }
+    }
+
     private fun settingsShot(name: String) = shoot(name) { activity ->
         val context = LocalContext.current
         val nav = rememberNavController()
