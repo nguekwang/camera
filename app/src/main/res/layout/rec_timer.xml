@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The recording time, shared by video and audio mode: same place, same look. -->
+<!-- The recording time, shared by video and audio mode: same place, same look. Shown only
+     while recording, in the place of the snap/save toggle and the mode strip. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/rec_timer_row"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
-    android:layout_gravity="center_horizontal"
-    android:layout_marginTop="16dp"
+    android:layout_gravity="center"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:visibility="invisible">
+    android:visibility="gone">
 
     <View
         android:id="@+id/rec_dot"
-        android:layout_width="16dp"
-        android:layout_height="16dp"
-        android:layout_marginEnd="12dp"
+        android:layout_width="10dp"
+        android:layout_height="10dp"
+        android:layout_marginEnd="8dp"
         android:background="@drawable/rec_dot" />
 
     <TextView
@@ -24,5 +24,5 @@
         android:fontFeatureSettings="tnum"
         android:text="@string/rec_timer_zero"
         android:textColor="@color/gray_light"
-        android:textSize="48sp" />
+        android:textSize="24sp" />
 </LinearLayout>
