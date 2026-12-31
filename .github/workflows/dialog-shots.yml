@@ -8,7 +8,6 @@ on:
 
 permissions:
   contents: read
-  pull-requests: write
 
 jobs:
   shots:
@@ -36,13 +35,3 @@ jobs:
             app/build/screens/
             app/build/reports/tests/
 
-      # Temporary: hands the pictures to the session that cannot download artifacts.
-      - name: Post the pictures as text
-        if: github.event_name == 'pull_request'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          for f in app/build/screens/dialog-*.png; do
-            { echo "shot $(basename "$f")"; echo '```'; base64 -w0 "$f"; echo; echo '```'; } > body.md
-            gh api "repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments" -F body=@body.md > /dev/null
-          done
