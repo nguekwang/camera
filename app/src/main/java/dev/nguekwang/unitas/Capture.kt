@@ -70,18 +70,7 @@ open class CaptureTile(private val kind: CaptureKind) : TileService() {
             CaptureService.stop(this)
             return
         }
-        val intent = Intent(this, CaptureActivity::class.java)
-            .putExtra(CaptureActivity.KIND, kind.name)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            val pending = PendingIntent.getActivity(
-                this, kind.ordinal, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-            )
-            startActivityAndCollapse(pending)
-        } else {
-            @Suppress("DEPRECATION", "StartActivityAndCollapseDeprecated")
-            startActivityAndCollapse(intent)
-        }
+        Projection.openFromTile(this, Intent(this, CaptureActivity::class.java).putExtra(CaptureActivity.KIND, kind.name), kind.ordinal)
     }
 
     companion object {
@@ -129,11 +118,7 @@ class CaptureActivity : Activity() {
         askProjection()
     }
 
-    private fun askProjection() {
-        val manager = getSystemService(MediaProjectionManager::class.java)
-        @Suppress("DEPRECATION")
-        startActivityForResult(manager.createScreenCaptureIntent(), REQUEST_PROJECTION)
-    }
+    private fun askProjection() = Projection.ask(this, REQUEST_PROJECTION)
 
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
@@ -145,11 +130,7 @@ class CaptureActivity : Activity() {
         close()
     }
 
-    private fun close() {
-        finish()
-        @Suppress("DEPRECATION")
-        overridePendingTransition(0, 0)
-    }
+    private fun close() = Projection.close(this)
 
     companion object {
         const val KIND = "kind"
@@ -175,15 +156,11 @@ class CaptureService : Service() {
         }
         val kind = runCatching { CaptureKind.valueOf(intent?.getStringExtra(EXTRA_KIND) ?: "") }.getOrNull()
         goForeground(kind ?: CaptureKind.SCREEN)
-        val code = intent?.getIntExtra(EXTRA_CODE, 0) ?: 0
-        @Suppress("DEPRECATION")
-        val data = intent?.getParcelableExtra<Intent>(EXTRA_DATA)
-        if (kind == null || data == null || recorder != null) {
+        if (kind == null || recorder != null) {
             if (recorder == null) quit()
             return START_NOT_STICKY
         }
-        val manager = getSystemService(MediaProjectionManager::class.java)
-        val proj = manager.getMediaProjection(code, data)
+        val proj = Projection.open(this, intent)
         if (proj == null) {
             quit()
             return START_NOT_STICKY
@@ -210,10 +187,7 @@ class CaptureService : Service() {
     private fun begin(kind: CaptureKind, proj: MediaProjection): String? {
         val name = if (kind == CaptureKind.SCREEN) FileNaming.screenRecordName() else FileNaming.audioCaptureName()
         val mime = if (kind == CaptureKind.SCREEN) FileNaming.VIDEO_MIME else FileNaming.AUDIO_MIME
-        val parent = EventStore(this).current?.folder
-            ?: SaveFolder(this, SaveFolder.SCREENSHOTS).uri?.let(SaveFolder::rootDocument)
-            ?: SaveFolder(this, SaveFolder.ROOT).uri?.let(SaveFolder::rootDocument)
-            ?: return getString(R.string.shot_no_folder)
+        val parent = Projection.folder(this) ?: return getString(R.string.shot_no_folder)
         val doc = runCatching { Docs.create(this, parent, mime, name) }.getOrNull()
             ?: return getString(R.string.save_failed, name)
         output = doc
@@ -221,9 +195,7 @@ class CaptureService : Service() {
             ?: return getString(R.string.save_failed, name)
         val withAudio = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
             checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-        val metrics = DisplayMetrics()
-        @Suppress("DEPRECATION")
-        getSystemService(WindowManager::class.java).defaultDisplay.getRealMetrics(metrics)
+        val metrics = Projection.metrics(this)
         val rec = CaptureRecorder(
             projection = proj,
             file = pfd,
@@ -279,28 +251,19 @@ class CaptureService : Service() {
     }
 
     private fun goForeground(kind: CaptureKind) {
-        val manager = getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(
-            NotificationChannel(CHANNEL, getString(R.string.capture_channel), NotificationManager.IMPORTANCE_LOW)
-        )
         val stop = PendingIntent.getService(
             this, 0, Intent(this, CaptureService::class.java).setAction(ACTION_STOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val icon = if (kind == CaptureKind.SCREEN) R.drawable.ic_tile_screen_record else R.drawable.ic_tile_audio_capture
-        val notification = Notification.Builder(this, CHANNEL)
-            .setSmallIcon(icon)
-            .setContentTitle(getString(if (kind == CaptureKind.SCREEN) R.string.capture_screen_tile else R.string.capture_audio_tile))
-            .setUsesChronometer(true)
-            .setWhen(System.currentTimeMillis())
-            .setOngoing(true)
-            .setContentIntent(stop)
-            .addAction(Notification.Action.Builder(Icon.createWithResource(this, R.drawable.ic_stop), getString(R.string.stop), stop).build())
-            .build()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
-        } else {
-            startForeground(NOTIFICATION_ID, notification)
+        Projection.foreground(this, NOTIFICATION_ID, CHANNEL, getString(R.string.capture_channel)) {
+            setSmallIcon(icon)
+            setContentTitle(getString(if (kind == CaptureKind.SCREEN) R.string.capture_screen_tile else R.string.capture_audio_tile))
+            setUsesChronometer(true)
+            setWhen(System.currentTimeMillis())
+            setOngoing(true)
+            setContentIntent(stop)
+            addAction(Notification.Action.Builder(Icon.createWithResource(this@CaptureService, R.drawable.ic_stop), getString(R.string.stop), stop).build())
         }
     }
 
@@ -310,8 +273,6 @@ class CaptureService : Service() {
             private set
 
         private const val EXTRA_KIND = "kind"
-        private const val EXTRA_CODE = "code"
-        private const val EXTRA_DATA = "data"
         private const val ACTION_STOP = "stop"
         private const val CHANNEL = "capture"
         private const val NOTIFICATION_ID = 2
@@ -319,9 +280,7 @@ class CaptureService : Service() {
         fun start(context: Context, kind: CaptureKind, code: Int, data: Intent) {
             val intent = Intent(context, CaptureService::class.java)
                 .putExtra(EXTRA_KIND, kind.name)
-                .putExtra(EXTRA_CODE, code)
-                .putExtra(EXTRA_DATA, data)
-            context.startForegroundService(intent)
+            context.startForegroundService(Projection.put(intent, code, data))
         }
 
         fun stop(context: Context) {

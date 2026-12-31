@@ -34,14 +34,14 @@ data class GhPull(val number: Int, val url: String, val open: Boolean)
 
 /**
  * The GitHub REST API, for documents (pictures, movies and sound go to B2). The token comes from
- * [token] on every call, so a new token in Settings takes effect at once. [base] is replaced in tests.
+ * [token] on every call, so a new token in temperatio takes effect at once. [base] is replaced in tests.
  */
 class GitHub(
     private val http: OkHttpClient,
     private val token: () -> String?,
     private val base: String = "https://api.github.com",
 ) {
-    class NoTokenException : UserError("Enter a GitHub token in Settings")
+    class NoTokenException : UserError("Enter a GitHub token in temperatio")
 
     /** The login of the token's owner: a cheap check that the token works. */
     suspend fun login(): String = obj(get(url("user")))!!["login"]!!.jsonPrimitive.content
@@ -210,7 +210,7 @@ class GitHub(
 /** A refused GitHub call. The text is GitHub's own, with what to do for the usual cases. */
 class GitHubException(val status: Int, detail: String) : UserError(
     when (status) {
-        401 -> "The GitHub token is not valid. Check it in Settings"
+        401 -> "The GitHub token is not valid. Check it in temperatio"
         403 -> "The GitHub token may not do this ($detail)"
         409 -> "The file changed on GitHub ($detail)"
         422 -> "GitHub refused the change ($detail)"

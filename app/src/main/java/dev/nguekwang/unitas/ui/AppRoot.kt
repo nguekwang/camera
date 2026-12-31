@@ -26,7 +26,6 @@ import androidx.navigation.navArgument
 import dev.nguekwang.unitas.AppContainer
 import dev.nguekwang.unitas.data.settings.AppSettings
 import dev.nguekwang.unitas.ui.files.BrowseScreen
-import dev.nguekwang.unitas.ui.files.CleanupScreen
 import dev.nguekwang.unitas.ui.files.DownloadsScreen
 import dev.nguekwang.unitas.ui.local.LocalScreen
 import dev.nguekwang.unitas.ui.files.ListScreen
@@ -35,7 +34,7 @@ import dev.nguekwang.unitas.ui.music.NowPlayingScreen
 import dev.nguekwang.unitas.ui.music.TrackListScreen
 import dev.nguekwang.unitas.ui.photo.PhotoViewerScreen
 import dev.nguekwang.unitas.ui.search.SearchScreen
-import dev.nguekwang.unitas.ui.settings.SettingsScreen
+import dev.nguekwang.unitas.ui.temperatio.TemperatioScreen
 import dev.nguekwang.unitas.ui.theme.UnitasTheme
 import dev.nguekwang.unitas.ui.horrea.HorreaScreen
 import dev.nguekwang.unitas.TopTab
@@ -80,7 +79,7 @@ fun AppRoot(
 
         val wantTab by openTab.collectAsState()
         // Waits for the NavHost below to have its graph (route is null until then): navigating
-        // before that throws (0.35.0 to 0.36.1 closed when Settings was the first tab opened).
+        // before that throws (0.35.0 to 0.36.1 closed when temperatio was the first tab opened).
         LaunchedEffect(wantTab, route != null) {
             if (route == null) return@LaunchedEffect
             val tab = wantTab?.let { name -> TopTab.entries.firstOrNull { it.name == name } } ?: return@LaunchedEffect
@@ -107,7 +106,7 @@ fun AppRoot(
                     TopTabsBar(
                         selected = when {
                             r.startsWith("studio") -> TopTab.OFFICINA
-                            r == "settings" -> TopTab.SETTINGS
+                            r == "temperatio" -> TopTab.TEMPERATIO
                             else -> TopTab.HORREA
                         },
                         onSelect = { t ->
@@ -126,9 +125,8 @@ fun AppRoot(
                 composable("studio/video/{id}") { e -> dev.nguekwang.unitas.studio.MovieEditorScreen(actions, e.arguments?.getString("id") ?: "") }
                 composable("studio/doc/{name}") { e -> dev.nguekwang.unitas.studio.DocEditorScreen(actions, e.arguments?.getString("name") ?: "") }
                 composable("search") { SearchScreen(actions) }
-                composable("settings") { SettingsScreen(actions) }
+                composable("temperatio") { TemperatioScreen(actions) }
                 composable("nowplaying") { NowPlayingScreen(actions) }
-                composable("cleanup/{mode}") { e -> CleanupScreen(actions, e.arguments?.getString("mode") ?: "dup") }
                 composable("downloads") { DownloadsScreen(actions) }
                 composable("local") { LocalScreen(actions) }
                 composable("list/{source}") { e -> ListScreen(actions, e.arguments?.getString("source") ?: "other") }

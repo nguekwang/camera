@@ -8,7 +8,7 @@ import java.util.TreeSet
 
 /**
  * Least-recently-used evictor whose size limit can change while the app
- * runs (the media cache size in Settings).
+ * runs (the media cache size in temperatio).
  */
 @UnstableApi
 class AdjustableLruEvictor(@Volatile private var maxBytes: Long) : CacheEvictor {

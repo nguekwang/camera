@@ -1,4 +1,4 @@
-package dev.nguekwang.unitas.ui.settings
+package dev.nguekwang.unitas.ui.temperatio
 
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue

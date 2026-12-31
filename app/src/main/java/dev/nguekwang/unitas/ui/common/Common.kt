@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.Icon
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -197,15 +198,15 @@ fun SectionHeader(icon: ImageVector, modifier: Modifier = Modifier, text: String
 }
 
 /**
- * Divides the settings tab's groups in place of headings: a thin line, a little lighter than the
- * ground, stopping short of both edges, with round ends (a half circle at each end).
+ * Divides the temperatio tab's groups in place of headings: a thin #666666 line (the color of every
+ * line, owner 2026-12-31), stopping short of both edges, with round ends (a half circle at each end).
  */
 @Composable
 fun SectionDivider() {
     androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).height(1.dp)) {
         val r = size.height / 2
         drawLine(
-            color = dev.nguekwang.unitas.ui.theme.Rule,
+            color = dev.nguekwang.unitas.ui.theme.DarkGray,
             start = androidx.compose.ui.geometry.Offset(r, r),
             end = androidx.compose.ui.geometry.Offset(size.width - r, r),
             strokeWidth = size.height,
@@ -241,10 +242,50 @@ fun ErrorBanner(message: String, onRetry: (() -> Unit)? = null) {
     }
 }
 
-/** Dialog buttons drawn as a check mark and a cross. */
+/**
+ * A symbol button that is there only while it can be pressed. Material dims an unavailable button
+ * by making it see-through, which the app does not use; its place stays so the row does not move.
+ */
+@Composable
+fun ShownIconButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable () -> Unit) {
+    if (enabled) androidx.compose.material3.IconButton(onClick = onClick, modifier = modifier, content = content)
+    else Spacer(modifier.minimumInteractiveComponentSize())
+}
+
+/**
+ * A symbol that is on or off, such as the chosen tool: the chosen one sits on a #666666 pill (the
+ * same round shape as the other toggles), the others are bare. Both stay #F3F3F3.
+ */
+@Composable
+fun ToggleSymbol(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    androidx.compose.material3.IconToggleButton(
+        checked = checked, onCheckedChange = onCheckedChange,
+        modifier = modifier.clip(RoundedCornerShape(percent = 50))
+            .then(if (checked) Modifier.background(dev.nguekwang.unitas.ui.theme.DarkGray) else Modifier),
+        colors = androidx.compose.material3.IconButtonDefaults.iconToggleButtonColors(
+            contentColor = MaterialTheme.colorScheme.onSurface, checkedContentColor = MaterialTheme.colorScheme.onSurface,
+        ),
+        content = content,
+    )
+}
+
+/** A filled button: #666666 with #F3F3F3 on it (the app's one kind of fill). */
+@Composable
+fun FillButton(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
+    androidx.compose.material3.Button(
+        onClick = onClick, modifier = modifier,
+        colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+            containerColor = dev.nguekwang.unitas.ui.theme.DarkGray, contentColor = dev.nguekwang.unitas.ui.theme.LightGray,
+        ),
+        content = content,
+    )
+}
+
+/** Dialog buttons drawn as a check mark and a cross. The check mark is there only once it can be pressed. */
 @Composable
 fun OkButton(onClick: () -> Unit, enabled: Boolean = true, danger: Boolean = false) {
-    androidx.compose.material3.TextButton(onClick = onClick, enabled = enabled) {
+    if (!enabled) { Spacer(Modifier.minimumInteractiveComponentSize()); return }
+    androidx.compose.material3.TextButton(onClick = onClick) {
         Icon(Icons.Filled.Check, "OK", tint = if (danger) MaterialTheme.colorScheme.error else androidx.compose.ui.graphics.Color.Unspecified)
     }
 }
