@@ -5,8 +5,6 @@ import androidx.compose.runtime.getValue
 import dev.nguekwang.unitas.ui.common.KeyField
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -70,10 +68,8 @@ fun GitHubSettings(a: Actions) {
                 else Icon(Icons.Filled.CloudSync, "Save and check the GitHub token")
             }
         }
-        // The command to paste into the PC's terminal; it shows the gh token the PC already has.
+        // How to get the token on a device's terminal, the same as the B2 key's guide.
         Row(Modifier.padding(top = 8.dp)) {
-            CopyCommandButton("gh key cmd", CredentialCommands.GH)
-            Spacer(Modifier.width(8.dp))
             GuideButton(Guides.GH)
         }
         when (val r = result) {
