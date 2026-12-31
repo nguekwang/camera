@@ -28,6 +28,7 @@ class App : Application(), SingletonImageLoader.Factory, Configuration.Provider 
 
     override fun onCreate() {
         super.onCreate()
+        CrashLog.install(this)
         container = AppContainer(this)
         Snaps.purge(this)
         Screenshots.schedule(this)
