@@ -96,6 +96,8 @@ import dev.nguekwang.unitas.ui.common.SortMenu
 import dev.nguekwang.unitas.ui.common.icon
 import dev.nguekwang.unitas.ui.common.ListRow
 import dev.nguekwang.unitas.ui.common.ThumbBox
+import dev.nguekwang.unitas.ui.common.PathTitle
+import dev.nguekwang.unitas.ui.roots.Roots
 import dev.nguekwang.unitas.ui.files.MoveDialog
 import dev.nguekwang.unitas.ui.common.NameDialog
 import kotlinx.coroutines.Dispatchers
@@ -242,14 +244,16 @@ private fun Browser(a: Actions, context: Context, initialPath: String?, initialS
                             IconButton(onClick = { ask = Ask.Delete(picked) }) { Icon(Icons.Filled.Delete, "Delete", tint = MaterialTheme.colorScheme.error) }
                         }
                     }
-                } else if (dir != null) {
+                } else if (dir == null) {
+                    // The list of volumes (built-in storage, memory card) is /local itself.
+                    ToolRow(title = { PathTitle(Roots.path(Roots.LOCAL)) }) {}
+                } else {
                     ToolRow(title = {
                         if (volume != null) Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(if (volume.removable) Icons.Filled.SdCard else Icons.Filled.PhoneAndroid, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
                             // Folder names are the user's own data, so they stay as text.
-                            Text("/" + dir.absolutePath.removePrefix(volume.root.absolutePath).trimStart('/'),
-                                maxLines = 1, overflow = TextOverflow.StartEllipsis, style = MaterialTheme.typography.bodyMedium)
+                            PathTitle(Roots.path(Roots.LOCAL, dir.absolutePath.removePrefix(volume.root.absolutePath)))
                         }
                     }) {
                         IconButton(onClick = { ask = Ask.NewFolder }) { Icon(Icons.Filled.CreateNewFolder, "New folder") }
