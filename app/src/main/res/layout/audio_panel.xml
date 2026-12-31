@@ -49,7 +49,7 @@
         android:background="@drawable/audio_card">
 
 
-        <dev.nguekwang.camera.WaveformView
+        <dev.nguekwang.unitas.WaveformView
             android:paddingHorizontal="12dp"
             android:id="@+id/audio_wave"
             android:layout_width="match_parent"
