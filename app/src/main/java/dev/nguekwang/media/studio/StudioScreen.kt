@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.Crop169
 import androidx.compose.material.icons.filled.CropPortrait
 import androidx.compose.material.icons.filled.CropSquare
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.DriveFileRenameOutline
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Piano
@@ -84,7 +85,7 @@ enum class Shape(val width: Int, val height: Int, val icon: ImageVector, val lab
 }
 
 /**
- * The studio: works made from scratch. One tab each for images, songs and movies; each lists its
+ * The studio: works made from scratch. One tab each for images, songs, movies and documents; each lists its
  * works (newest first). Tap opens one, long press renames, copies or deletes it, + makes a new one.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
@@ -93,7 +94,9 @@ enum class Shape(val width: Int, val height: Int, val icon: ImageVector, val lab
 fun StudioScreen(a: Actions) {
     val context = LocalContext.current
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    val kind = StudioKind.entries[tab]
+    // The last tab is documents (DocsPane), which are plain files rather than works.
+    val docs = tab == StudioKind.entries.size
+    val kind = StudioKind.entries[if (docs) 0 else tab]
     val store = remember(kind) { ProjectStore(context, kind) }
     var version by remember { mutableIntStateOf(0) }
     val projects = remember(kind, version) { store.list() }
@@ -123,8 +126,11 @@ fun StudioScreen(a: Actions) {
                 StudioKind.entries.forEachIndexed { i, k ->
                     Tab(selected = tab == i, onClick = { tab = i }, icon = { Icon(k.icon(), k.dir) })
                 }
+                Tab(selected = docs, onClick = { tab = StudioKind.entries.size }, icon = { Icon(Icons.Filled.Description, "doc") })
             }
-            if (projects.isEmpty()) {
+            if (docs) {
+                DocsPane(a)
+            } else if (projects.isEmpty()) {
                 EmptyState(kind.icon())
             } else {
                 LazyColumn(Modifier.fillMaxSize()) {
@@ -184,7 +190,7 @@ fun StudioScreen(a: Actions) {
                 }
             }
         }
-        FloatingActionButton(
+        if (!docs) FloatingActionButton(
             onClick = {
                 if (kind == StudioKind.MUSIC) {
                     val p = store.create(ProjectStore.defaultName())
