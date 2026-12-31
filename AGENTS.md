@@ -14,7 +14,6 @@ These rules apply to every screen of the app. When a rule cannot be met, tell th
 
 ## Text and symbols
 
-- Use the Noto Sans font.
 - Build screens from symbols (icons), not text. Where text is unavoidable, tell the user.
 - Do not put a text label on a symbol. Where a symbol alone does not make its meaning clear, propose options and let the user choose.
 - Put values that rarely change in the settings tab, and nowhere else. Values the user changes while using a screen stay on that screen.
