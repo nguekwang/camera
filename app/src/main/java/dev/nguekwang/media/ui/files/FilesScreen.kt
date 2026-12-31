@@ -89,7 +89,7 @@ import dev.nguekwang.media.ui.common.SectionHeader
 import dev.nguekwang.media.ui.common.SortMenu
 import dev.nguekwang.media.ui.music.NameDialog
 import java.io.File
-import dev.nguekwang.media.ui.theme.Black
+import dev.nguekwang.media.ui.theme.Ground
 import dev.nguekwang.media.ui.theme.DarkGray
 
 /** The file manager overview: storage by type, clean-up suggestions, categories, folders. */
@@ -121,7 +121,7 @@ fun FilesScreen(a: Actions) {
                         }
                         Spacer(Modifier.height(10.dp))
                         // One dark gray block per type, in the order of the list below, split by black gaps.
-                        Row(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)).background(Black)) {
+                        Row(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)).background(Ground)) {
                             usage.sortedBy { it.kind }.forEach { u ->
                                 if (total > 0 && u.bytes > 0) Box(
                                     Modifier.fillMaxHeight().weight(u.bytes.toFloat() / total)

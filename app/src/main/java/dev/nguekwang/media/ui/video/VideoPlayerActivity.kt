@@ -53,6 +53,7 @@ import dev.nguekwang.media.ui.theme.B2MediaTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import dev.nguekwang.media.ui.theme.Ground
 import dev.nguekwang.media.ui.theme.LightGray
 
 /**
@@ -134,7 +135,7 @@ class VideoPlayerActivity : ComponentActivity() {
 
         setContent {
             B2MediaTheme {
-                Box(Modifier.fillMaxSize().background(Color.Black)) {
+                Box(Modifier.fillMaxSize().background(Ground)) {
                     AndroidView(
                         modifier = Modifier.fillMaxSize(),
                         factory = { ctx ->

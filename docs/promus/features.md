@@ -115,4 +115,4 @@ Failure to connect to B2, authentication failure, missing permission, deleted fi
 
 ## 13. Colors (0.5.0, `ui/theme/Theme.kt`)
 
-Only the same three colors as the camera: black #000000, dark gray #666666, light gray #F3F3F3. Light gray is used only for text and symbols; fills such as buttons, the selected row and bars are only black and #666666. Errors are not red either; they are shown with symbols. The storage bar is divided per type with #666666 separators, in the same order as the list below it.
+Only the same three colors as the camera: ground #333333 (pure black #000000 is not used), dark gray #666666, light gray #F3F3F3. Light gray is used only for text and symbols; fills such as buttons, the selected row and bars are only #333333 and #666666. Errors are not red either; they are shown with symbols. The storage bar is divided per type with #666666 separators, in the same order as the list below it.

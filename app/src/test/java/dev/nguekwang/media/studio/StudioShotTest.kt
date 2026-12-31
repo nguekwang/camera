@@ -45,7 +45,7 @@ class StudioShotTest {
         activity.actionBar?.hide()
         activity.setContent {
             B2MediaTheme {
-              androidx.compose.material3.Surface(color = androidx.compose.ui.graphics.Color.Black) {
+              androidx.compose.material3.Surface(color = dev.nguekwang.media.ui.theme.Ground) {
                 val ctx = LocalContext.current
                 val nav = rememberNavController()
                 val scope = rememberCoroutineScope()

@@ -7,7 +7,7 @@ The build environment has no real device or emulator, so every item below is "Un
 | B1 | Connect to a private bucket | In Settings, enter the keyID, applicationKey and bucket and tap Save and test connection | The bucket name and permission appear | Unchecked |
 | L1 | Lock on open | Open the app | The fingerprint or face prompt appears; nothing of the app is visible before it passes | Unchecked |
 | L2 | Lock again | After unlocking, go to the home screen and come back | The prompt appears again | Unchecked |
-| L3 | Cancel | Cancel the prompt | The black screen with the fingerprint button stays; tapping it asks again | Unchecked |
+| L3 | Cancel | Cancel the prompt | The dark screen with the fingerprint button stays; tapping it asks again | Unchecked |
 | L4 | Refused keys | Enter a key for all buckets, or the master key | Refused with a message; nothing is synced | Unchecked |
 | L5 | Delete the key | Tap the key-off button in Settings | The key fields empty; sync says the key is not set | Unchecked |
 | B2 | Fetch the list | Tap Sync now | Home shows the counts | Unchecked |

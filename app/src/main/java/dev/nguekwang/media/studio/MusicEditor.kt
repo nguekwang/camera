@@ -79,6 +79,7 @@ import dev.nguekwang.media.ui.Actions
 import dev.nguekwang.media.ui.common.CancelButton
 import dev.nguekwang.media.ui.common.DialogTitle
 import dev.nguekwang.media.ui.theme.DarkGray
+import dev.nguekwang.media.ui.theme.Ground
 import dev.nguekwang.media.ui.theme.LightGray
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -223,7 +224,7 @@ private fun MusicEditor(a: Actions, project: Project, store: ProjectStore, initi
 
     val track = song.tracks.getOrNull(trackIndex)
 
-    Column(Modifier.fillMaxSize().background(Color.Black)) {
+    Column(Modifier.fillMaxSize().background(Ground)) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { save { a.nav.popBackStack() } }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
             IconButton(enabled = undos.isNotEmpty(), onClick = {
@@ -349,7 +350,7 @@ private fun PianoRoll(song: Song, track: Track, playhead: Double?, modifier: Mod
             Column(Modifier.width(labelWidth)) {
                 rows.forEach { p ->
                     Box(
-                        Modifier.height(cell).fillMaxWidth().background(if (!drums && isBlack(p)) Color.Black else DarkGray),
+                        Modifier.height(cell).fillMaxWidth().background(if (!drums && isBlack(p)) Ground else DarkGray),
                         contentAlignment = Alignment.CenterStart,
                     ) {
                         if (drums) {
@@ -400,7 +401,7 @@ fun songThumb(song: Song): Bitmap {
     val w = 320
     val h = 320
     val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-    bmp.eraseColor(android.graphics.Color.BLACK)
+    bmp.eraseColor(0xFF333333.toInt())
     val c = android.graphics.Canvas(bmp)
     val paint = android.graphics.Paint().apply { color = 0xFF666666.toInt() }
     val all = song.tracks.filter { it.instrument != Instrument.DRUMS }.flatMap { it.notes }
