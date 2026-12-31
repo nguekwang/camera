@@ -1,5 +1,6 @@
 package dev.nguekwang.unitas.studio
 
+import dev.nguekwang.unitas.ui.common.AppAlertDialog
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -38,7 +39,6 @@ import androidx.compose.material.icons.filled.DriveFileRenameOutline
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Piano
 import androidx.compose.material.icons.filled.Photo
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -200,7 +200,7 @@ fun StudioScreen(a: Actions) {
     }
 
     if (creating) {
-        AlertDialog(
+        AppAlertDialog(
             onDismissRequest = { creating = false },
             title = { DialogTitle(Icons.Filled.Add) },
             text = {

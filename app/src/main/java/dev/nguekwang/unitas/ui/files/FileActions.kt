@@ -1,5 +1,8 @@
 package dev.nguekwang.unitas.ui.files
 
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.foundation.border
+import dev.nguekwang.unitas.ui.common.AppAlertDialog
 import androidx.compose.runtime.setValue
 import dev.nguekwang.unitas.ui.common.ConfirmDialog
 import dev.nguekwang.unitas.ui.common.icon
@@ -28,7 +31,6 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.RemoveCircleOutline
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -76,7 +78,13 @@ fun FileActionsSheet(a: Actions, paths: List<String>, onDismiss: () -> Unit, onC
     val allDownloaded = files.all { it.path in done }
 
     if (dialog == Dialog.NONE) {
-        ModalBottomSheet(onDismissRequest = onDismiss) {
+        // No see-through shade behind the sheet (owner, 2026-12-31): a #666666 outline marks its edge.
+        ModalBottomSheet(
+            onDismissRequest = onDismiss,
+            scrimColor = androidx.compose.ui.graphics.Color.Transparent,
+            modifier = Modifier.border(1.dp, dev.nguekwang.unitas.ui.theme.DarkGray, BottomSheetDefaults.ExpandedShape),
+        ) {
+            dev.nguekwang.unitas.ui.common.NoDimBehind()
             Column(Modifier.navigationBarsPadding()) {
                 Text(
                     single?.name ?: "${files.size}",
@@ -119,7 +127,7 @@ fun FileActionsSheet(a: Actions, paths: List<String>, onDismiss: () -> Unit, onC
 
     when (dialog) {
         Dialog.INFO -> single?.let { f ->
-            AlertDialog(
+            AppAlertDialog(
                 onDismissRequest = onDismiss,
                 title = { DialogTitle(Icons.Filled.Info) },
                 text = {
@@ -185,7 +193,7 @@ private fun ActionGrid(items: List<Triple<ImageVector, String, () -> Unit>>) {
 fun MoveDialog(a: Actions, start: String, onDismiss: () -> Unit, onMove: (String) -> Unit) {
     var dest by remember { mutableStateOf(start) }
     val children by a.c.repository.subfolders(dest).collectAsState(initial = emptyList())
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         title = { DialogTitle(Icons.AutoMirrored.Filled.DriveFileMove) },
         text = {
@@ -236,7 +244,7 @@ private fun PlaylistPicker(a: Actions, paths: List<String>, onDismiss: () -> Uni
         }
         return
     }
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         title = { DialogTitle(Icons.AutoMirrored.Filled.PlaylistAdd) },
         text = {
