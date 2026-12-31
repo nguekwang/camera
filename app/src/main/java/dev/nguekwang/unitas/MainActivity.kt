@@ -65,6 +65,8 @@ import dev.nguekwang.unitas.ui.theme.LightGray
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.sp
 import dev.nguekwang.unitas.ui.PlayerConnection
+import androidx.compose.ui.res.vectorResource
+import dev.nguekwang.unitas.ui.common.NameDialog
 import dev.nguekwang.unitas.ui.theme.UnitasTheme
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.Dispatchers
@@ -169,6 +171,8 @@ class MainActivity : AppCompatActivity() {
     private var secure = false
     private var afterFolderPick: (() -> Unit)? = null
     private var dialogOpen = false
+    /** While set, the event dialog is open; it gets the typed name. */
+    private val eventPrompt = androidx.compose.runtime.mutableStateOf<((String) -> Unit)?>(null)
     private var lastCode: String? = null
     private var lastCodeAt = 0L
 
@@ -253,6 +257,22 @@ class MainActivity : AppCompatActivity() {
             UnitasTheme { TimeText(recMs.longValue, style = TextStyle(fontSize = 24.sp), color = LightGray) }
         }
         audioDiscard.setOnClickListener { confirmDiscard() }
+        // The event dialog is the app's one name dialog (NameDialog): a text box, and OK only once a
+        // usable name is typed (owner, 2026-12-31: the bare dialog did not say what to enter).
+        addContentView(ComposeView(this).apply {
+            setContent {
+                UnitasTheme {
+                    eventPrompt.value?.let { onName ->
+                        NameDialog(
+                            icon = androidx.compose.ui.graphics.vector.ImageVector.vectorResource(R.drawable.ic_event_start),
+                            initial = "",
+                            onDismiss = { eventPrompt.value = null; dialogOpen = false },
+                            valid = { FileNaming.eventName(it) != null },
+                        ) { typed -> eventPrompt.value = null; dialogOpen = false; onName(typed) }
+                    }
+                }
+            }
+        }, ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         findViewById<androidx.compose.ui.platform.ComposeView>(R.id.top_tabs).setContent {
             UnitasTheme {
                 TopTabsBar(
@@ -422,23 +442,12 @@ class MainActivity : AppCompatActivity() {
 
     private fun startEvent(then: (() -> Unit)?) {
         val tree = root.uri ?: return unlocked { openRootPicker { startEvent(then) } }
-        // The event name becomes the folder name. A visible text box with a hint, and OK only once a
-        // usable name is typed (owner, 2026-12-31: the bare dialog did not say what to enter).
-        val field = DialogField(this, getString(R.string.event_name_hint))
         dialogOpen = true
-        AlertDialog.Builder(this)
-            .setIcon(R.drawable.ic_event_start)
-            .setTitle(" ")
-            .setView(field.frame)
-            .setPositiveButton(R.string.start) { _, _ ->
-                val name = FileNaming.eventName(field.input.text.toString())
-                    ?: return@setPositiveButton toast(getString(R.string.event_name_invalid))
-                createEvent(tree, FileNaming.eventFolder(name), then)
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .setOnDismissListener { dialogOpen = false }
-            .showQuietly()
-            .also { field.attach(it) { typed -> FileNaming.eventName(typed) != null } }
+        eventPrompt.value = { typed ->
+            val name = FileNaming.eventName(typed)
+            if (name == null) toast(getString(R.string.event_name_invalid))
+            else createEvent(tree, FileNaming.eventFolder(name), then)
+        }
     }
 
     private fun createEvent(tree: Uri, folderName: String, then: (() -> Unit)?) {

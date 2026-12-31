@@ -5,14 +5,14 @@ import android.graphics.Canvas
 import android.os.Looper
 import android.view.Gravity
 import android.view.View
+import android.widget.EditText
 import android.widget.LinearLayout
 import androidx.activity.compose.setContent
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CreateNewFolder
-import dev.nguekwang.unitas.DialogField
-import dev.nguekwang.unitas.FileNaming
+import androidx.compose.ui.res.vectorResource
 import dev.nguekwang.unitas.R
 import dev.nguekwang.unitas.isSentence
 import dev.nguekwang.unitas.showQuietly
@@ -50,27 +50,15 @@ class DialogCenterTest {
         val controller = Robolectric.buildActivity(AppCompatActivity::class.java)
         controller.get().setTheme(R.style.Theme_Unitas)
         val activity = controller.setup().get()
-        val field = DialogField(activity, activity.getString(R.string.event_name_hint))
-        val input = field.input
+        val input = EditText(activity)
         val dialog = AlertDialog.Builder(activity)
             .setIcon(R.drawable.ic_event_start)
             .setTitle(" ")
-            .setView(field.frame)
+            .setView(input)
             .setPositiveButton(R.string.start, null)
             .setNegativeButton(R.string.cancel, null)
             .showQuietly()
-            .also { field.attach(it) { typed -> FileNaming.eventName(typed) != null } }
         idle()
-        // A visible text box with its hint; OK hidden until a usable name is typed.
-        assertEquals("Event name", input.hint.toString())
-        assertNotNull(input.background)
-        assertEquals(View.INVISIBLE, dialog.getButton(AlertDialog.BUTTON_POSITIVE).visibility)
-        save(dialog.window!!.decorView, "dialog-event-empty.png")
-        input.setText("  ")
-        assertEquals(View.INVISIBLE, dialog.getButton(AlertDialog.BUTTON_POSITIVE).visibility)
-        input.setText("trip")
-        idle()
-        assertEquals(View.VISIBLE, dialog.getButton(AlertDialog.BUTTON_POSITIVE).visibility)
         assertEquals(0f, dialog.window!!.decorView.elevation)
         assertEquals(View.GONE, dialog.findViewById<View>(androidx.appcompat.R.id.alertTitle)!!.visibility)
         assertEquals(Gravity.CENTER, dialog.findViewById<LinearLayout>(androidx.appcompat.R.id.title_template)!!.gravity)
@@ -116,6 +104,24 @@ class DialogCenterTest {
         val dialog = ShadowDialog.getLatestDialog()
         assertNotNull(dialog)
         save(dialog.window!!.decorView, "dialog-compose-name.png")
+        controller.pause().stop().destroy()
+    }
+
+    @Test
+    fun eventDialogShot() {
+        val controller = Robolectric.buildActivity(androidx.fragment.app.FragmentActivity::class.java).setup()
+        controller.get().setContent {
+            UnitasTheme {
+                NameDialog(
+                    androidx.compose.ui.graphics.vector.ImageVector.vectorResource(R.drawable.ic_event_start), "",
+                    onDismiss = {}, valid = { dev.nguekwang.unitas.FileNaming.eventName(it) != null },
+                ) {}
+            }
+        }
+        idle()
+        val dialog = ShadowDialog.getLatestDialog()
+        assertNotNull(dialog)
+        save(dialog.window!!.decorView, "dialog-event-name.png")
         controller.pause().stop().destroy()
     }
 }

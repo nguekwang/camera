@@ -32,7 +32,6 @@
     <string name="snaps">Snaps</string>
     <string name="start">\u2713</string>
     <string name="start_event">Start event</string>
-    <string name="event_name_hint">Event name</string>
     <string name="stop">Stop</string>
     <string name="switch_lens">Flip</string>
     <string name="upload_skipped">\u26A0 %1$s</string>
