@@ -44,7 +44,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -141,10 +140,6 @@ fun NowPlayingScreen(a: Actions) {
     }
 
     Column(Modifier.fillMaxSize()) {
-        TopAppBar(
-            title = { Icon(Icons.Filled.GraphicEq, null) },
-            navigationIcon = { IconButton(onClick = { a.nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
-        )
         if (now.mediaId == null) {
             EmptyState(Icons.Filled.MusicOff)
             return@Column

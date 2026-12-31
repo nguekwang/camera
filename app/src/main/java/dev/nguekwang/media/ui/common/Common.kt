@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -187,3 +188,19 @@ fun InfoLine(icon: ImageVector, value: String, label: String, color: androidx.co
         Text(value, style = MaterialTheme.typography.bodyMedium, color = color ?: androidx.compose.ui.graphics.Color.Unspecified)
     }
 }
+
+/**
+ * What is left of the old top app bar: a thin row with the screen's symbols on the right and,
+ * where there is one, the folder or name on the left. No title bar and no gap for the status bar
+ * (the screen around it already leaves that). Back is the phone's own back gesture.
+ */
+@Composable
+fun ToolRow(title: (@Composable () -> Unit)? = null, actions: @Composable RowScope.() -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f)) { title?.invoke() }
+        actions()
+    }
+}
+
+/** The row of symbols that picks a horrea kind, with the shown kind's own symbols at its right end. */
+typealias HorreaHeader = @Composable (actions: @Composable RowScope.() -> Unit) -> Unit

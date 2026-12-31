@@ -1,5 +1,7 @@
 package dev.nguekwang.media.ui.files
 
+import dev.nguekwang.media.ui.common.HorreaHeader
+import dev.nguekwang.media.ui.common.ToolRow
 import dev.nguekwang.media.ui.common.icon
 import dev.nguekwang.media.ui.common.CancelButton
 import dev.nguekwang.media.ui.common.OkButton
@@ -53,7 +55,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -96,7 +97,7 @@ import dev.nguekwang.media.ui.theme.DarkGray
 @OptIn(ExperimentalMaterial3Api::class)
 @UnstableApi
 @Composable
-fun FilesScreen(a: Actions, header: @Composable () -> Unit = {}) {
+fun FilesScreen(a: Actions, header: HorreaHeader = { ToolRow(actions = it) }) {
     val usage by a.c.db.files().usage().collectAsState(initial = emptyList())
     val dups by a.c.db.files().duplicateGroups().collectAsState(initial = emptyList())
     val dlBytes by a.c.db.downloads().doneBytes().collectAsState(initial = 0L)
@@ -106,11 +107,7 @@ fun FilesScreen(a: Actions, header: @Composable () -> Unit = {}) {
     val dupBytes = dups.sumOf { it.size * (it.count - 1) }
 
     Column(Modifier.fillMaxSize()) {
-        TopAppBar(
-            title = {},
-            actions = { IconButton(onClick = { a.nav.navigate("search") }) { Icon(Icons.Filled.Search, "Search") } },
-        )
-        header()
+        header { IconButton(onClick = { a.nav.navigate("search") }) { Icon(Icons.Filled.Search, "Search") } }
         LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
             item {
                 Card(Modifier.fillMaxWidth().padding(16.dp), shape = RoundedCornerShape(16.dp)) {
@@ -241,27 +238,20 @@ fun BrowseScreen(a: Actions, path: String) {
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(if (selected.isNotEmpty()) "${selected.size}" else path.trimEnd('/').substringAfterLast('/').ifEmpty { "B2" }, maxLines = 1)
-                        if (selected.isEmpty()) Text("/" + path, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = { if (selected.isNotEmpty()) selected = emptySet() else a.nav.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back")
-                    }
-                },
-                actions = {
-                    if (selected.isNotEmpty()) {
-                        IconButton(onClick = { menu = selected.toList() }) { Icon(Icons.Filled.MoreVert, "Actions") }
-                    } else {
-                        IconButton(onClick = { newFolder = true }) { Icon(Icons.Filled.CreateNewFolder, "New folder") }
-                        SortMenu(sort) { sort = it }
-                    }
-                },
-            )
+            // Back clears the selection first (the phone's back gesture; there is no top bar).
+            androidx.activity.compose.BackHandler(enabled = selected.isNotEmpty()) { selected = emptySet() }
+            ToolRow(title = {
+                Text(if (selected.isNotEmpty()) "${selected.size}" else "/" + path, maxLines = 1, overflow = TextOverflow.StartEllipsis,
+                    style = MaterialTheme.typography.bodyMedium)
+            }) {
+                if (selected.isNotEmpty()) {
+                    IconButton(onClick = { selected = emptySet() }) { Icon(Icons.Filled.Close, "Clear selection") }
+                    IconButton(onClick = { menu = selected.toList() }) { Icon(Icons.Filled.MoreVert, "Actions") }
+                } else {
+                    IconButton(onClick = { newFolder = true }) { Icon(Icons.Filled.CreateNewFolder, "New folder") }
+                    SortMenu(sort) { sort = it }
+                }
+            }
             LazyColumn(Modifier.fillMaxSize()) {
                 items(folders.size) { i ->
                     val f = folders[i]
@@ -314,17 +304,13 @@ fun CleanupScreen(a: Actions, mode: String) {
     }
     val large by a.c.db.files().largest(200).collectAsState(initial = emptyList())
     Column(Modifier.fillMaxSize()) {
-        TopAppBar(
-            title = { Icon(if (mode == "dup") Icons.Filled.ContentCopy else Icons.Filled.SdStorage, null) },
-            navigationIcon = { IconButton(onClick = { a.nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
-            actions = {
-                if (mode == "dup" && dupFiles.isNotEmpty()) TextButton(onClick = {
-                    // Keep the oldest copy of each group, select the rest.
-                    selected = dupFiles.flatMap { g -> g.drop(1).map { it.path } }.toSet()
-                }) { Icon(Icons.Filled.Rule, "Select all but the oldest") }
-                if (selected.isNotEmpty()) IconButton(onClick = { confirm = true }) { Icon(Icons.Filled.Delete, "Delete selected files") }
-            },
-        )
+        if ((mode == "dup" && dupFiles.isNotEmpty()) || selected.isNotEmpty()) ToolRow {
+            if (mode == "dup" && dupFiles.isNotEmpty()) TextButton(onClick = {
+                // Keep the oldest copy of each group, select the rest.
+                selected = dupFiles.flatMap { g -> g.drop(1).map { it.path } }.toSet()
+            }) { Icon(Icons.Filled.Rule, "Select all but the oldest") }
+            if (selected.isNotEmpty()) IconButton(onClick = { confirm = true }) { Icon(Icons.Filled.Delete, "Delete selected files") }
+        }
         val toggle = { p: String -> selected = if (p in selected) selected - p else selected + p }
         LazyColumn {
             if (mode == "dup") {
@@ -373,10 +359,6 @@ fun DownloadsScreen(a: Actions) {
     val downloads by a.c.db.downloads().all().collectAsState(initial = emptyList())
     val context = LocalContext.current
     Column(Modifier.fillMaxSize()) {
-        TopAppBar(
-            title = { Icon(Icons.Filled.DownloadDone, null) },
-            navigationIcon = { IconButton(onClick = { a.nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
-        )
         if (downloads.isEmpty()) return@Column EmptyState(Icons.Filled.Download)
         LazyColumn {
             items(downloads.size) { i ->
@@ -435,11 +417,7 @@ fun ListScreen(a: Actions, source: String) {
     var menu by remember { mutableStateOf<String?>(null) }
     var clearHistory by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
-        TopAppBar(
-            title = { Icon(title, null) },
-            navigationIcon = { IconButton(onClick = { a.nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
-            actions = { if (source == "recent") IconButton(onClick = { clearHistory = true }) { Icon(Icons.Filled.DeleteSweep, "Clear history") } },
-        )
+        if (source == "recent") ToolRow { IconButton(onClick = { clearHistory = true }) { Icon(Icons.Filled.DeleteSweep, "Clear history") } }
         if (items.itemCount == 0) return@Column EmptyState()
         LazyColumn {
             items(items.itemCount) { i ->

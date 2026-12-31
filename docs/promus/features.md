@@ -86,7 +86,7 @@ Opened from the row with the phone symbol in the folders section of the Files ta
 - Inside a folder: folders first; name, size, date and time (Format.date); folders show how many items they hold. Images have thumbnails, other files a type symbol
 - Sorting (name, newest, oldest, largest, smallest), toggle for hidden files (names starting with .)
 - Tap: a folder opens; a file opens in an app you choose. The back button or the arrow at the top left goes up a folder
-- Long press to select (tap more to add). Top bar: select all, rename (one item), copy, move, share, upload to B2, delete (with confirmation, showing up to 5 names)
+- Long press to select (tap more to add). The thin row at the top: clear selection, select all, rename (one item), copy, move, share, upload to B2, delete (with confirmation, showing up to 5 names)
 - Copy and move: select, open the destination folder, then paste from the bottom bar. If the name already exists, the file is not overwritten but named "name (1).ext". Moves within the same storage are an instant rename; between the device and the memory card, the file is copied and then the original deleted. Progress is the thin line at the top. A folder cannot be put inside itself
 - New folder
 - Upload to B2: choose the destination folder on B2, and the selected files (folders with their contents, under the folder name) are sent in the background

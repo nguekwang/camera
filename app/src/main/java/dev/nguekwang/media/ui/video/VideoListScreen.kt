@@ -1,5 +1,7 @@
 package dev.nguekwang.media.ui.video
 
+import dev.nguekwang.media.ui.common.HorreaHeader
+import dev.nguekwang.media.ui.common.ToolRow
 import androidx.compose.material.icons.filled.*
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -19,7 +21,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,7 +46,7 @@ import dev.nguekwang.media.ui.files.FileActionsSheet
 @OptIn(ExperimentalMaterial3Api::class)
 @UnstableApi
 @Composable
-fun VideoListScreen(a: Actions, header: @Composable () -> Unit = {}) {
+fun VideoListScreen(a: Actions, header: HorreaHeader = { ToolRow(actions = it) }) {
     var sort by rememberSaveable { mutableStateOf(SortOrder.NEWEST) }
     val query = FileQuery(kinds = setOf(MediaKind.VIDEO), sort = sort)
     val vm: QueryViewModel = viewModel(key = query.toString()) { QueryViewModel(a.c, query) }
@@ -53,14 +54,10 @@ fun VideoListScreen(a: Actions, header: @Composable () -> Unit = {}) {
     var menuFor by rememberSaveable { mutableStateOf<String?>(null) }
 
     Column(Modifier.fillMaxSize()) {
-        TopAppBar(
-            title = {},
-            actions = {
-                IconButton(onClick = { a.nav.navigate("search") }) { Icon(Icons.Filled.Search, "Search") }
-                SortMenu(sort) { sort = it }
-            },
-        )
-        header()
+        header {
+            IconButton(onClick = { a.nav.navigate("search") }) { Icon(Icons.Filled.Search, "Search") }
+            SortMenu(sort) { sort = it }
+        }
         if (items.itemCount == 0) {
             EmptyState(Icons.Filled.VideocamOff)
             return@Column
