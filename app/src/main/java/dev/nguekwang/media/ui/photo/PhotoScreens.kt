@@ -223,14 +223,10 @@ fun PhotoViewerScreen(a: Actions, queryId: Int, index: Int, path: String) {
             else ZoomableImage(f, onTap = { chrome = !chrome }, onZoomChanged = { if (page == pager.currentPage) zoomed = it })
         }
         if (chrome && current != null) {
-            val fav by a.c.repository.isFavorite(current.path).collectAsState(initial = false)
             Column(Modifier.fillMaxWidth().background(Color(0x99000000)).statusBarsPadding()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = { a.nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = LightGray) }
                     Text(current.name, color = LightGray, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                    IconButton(onClick = { a.run { a.c.repository.setFavorite(current.path, !fav) } }) {
-                        Icon(if (fav) Icons.Filled.Star else Icons.Filled.StarBorder, "Favorites", tint = LightGray)
-                    }
                     IconButton(onClick = { slideshow = !slideshow }) {
                         Icon(if (slideshow) Icons.Filled.Pause else Icons.Filled.Slideshow, "Slideshow", tint = LightGray)
                     }

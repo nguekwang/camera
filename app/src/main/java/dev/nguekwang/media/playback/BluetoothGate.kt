@@ -1,39 +1,13 @@
 package dev.nguekwang.media.playback
 
-import androidx.media3.common.ForwardingPlayer
-import androidx.media3.common.Player
-import androidx.media3.common.util.UnstableApi
-
-/** The rules of "Bluetooth only" playback, without Android objects. */
-object PlaybackRules {
-    /** May a new play request start playback? */
-    fun canStart(route: OutputRoute, bluetoothRequired: Boolean): Boolean =
-        !bluetoothRequired || route == OutputRoute.BLUETOOTH
-
-    /** Must running (or about-to-resume) playback be paused now? */
-    fun mustPause(route: OutputRoute, bluetoothRequired: Boolean, playWhenReady: Boolean): Boolean =
-        playWhenReady && bluetoothRequired && route != OutputRoute.BLUETOOTH
-
-    const val BLOCKED_MESSAGE = "Cannot play: no Bluetooth earphones connected"
-    const val PAUSED_MESSAGE = "Paused: Bluetooth output disconnected"
-}
-
 /**
- * Wraps the real player so every play request, whatever sends it (app
- * screens, notification, lock screen, Bluetooth buttons, Android Auto), goes
- * through the Bluetooth check. Pausing is never blocked.
+ * When Bluetooth goes away, playback pauses. Pressing play again plays through whatever output
+ * is there now (owner, 2026-12-31: no Bluetooth-only mode and no setting for it).
  */
-@UnstableApi
-class BluetoothGatePlayer(
-    player: Player,
-    private val allowStart: () -> Boolean,
-    private val onBlocked: () -> Unit,
-) : ForwardingPlayer(player) {
-    override fun play() {
-        if (allowStart()) super.play() else onBlocked()
-    }
+object PlaybackRules {
+    /** Must running (or about-to-resume) playback be paused now that the output went from [previous] to [route]? */
+    fun mustPause(previous: OutputRoute?, route: OutputRoute, playWhenReady: Boolean): Boolean =
+        playWhenReady && previous == OutputRoute.BLUETOOTH && route != OutputRoute.BLUETOOTH
 
-    override fun setPlayWhenReady(playWhenReady: Boolean) {
-        if (!playWhenReady || allowStart()) super.setPlayWhenReady(playWhenReady) else onBlocked()
-    }
+    const val PAUSED_MESSAGE = "Paused: Bluetooth output disconnected"
 }

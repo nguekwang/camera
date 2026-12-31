@@ -47,7 +47,7 @@ Android app ──(B2 application key, HTTPS)──> B2 API          list, uploa
 
 1. Install the APK and open it. Unlock with your fingerprint or face
 2. Open Settings (the gear at the top right). Enter the keyID, the applicationKey and the bucket name. The folder is optional (empty = the whole bucket, or the key's folder)
-3. Tap Save and test connection. When the bucket name and permission (read only, or read and write) appear, tap Sync now. After that, the list is also refreshed at the auto-sync interval (6 hours by default)
+3. Tap Save and test connection. When the bucket name and permission (read only, or read and write) appear, tap manual sync at the top of Settings. After that, the list is also refreshed automatically every hour
 4. On Android 13 and later, the app asks for notification permission. Allowing it lets you control music from the notification shade and the lock screen
 5. To remove the key from the phone, tap the key-off button in Settings. To stop the key everywhere, delete it in the Backblaze console
 

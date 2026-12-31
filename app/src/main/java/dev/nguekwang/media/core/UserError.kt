@@ -42,6 +42,39 @@ object ErrorText {
         else -> t.message ?: t.javaClass.simpleName
     }
 
+    /**
+     * A failed sync of the B2 list in two short lines: what went wrong, then what to do
+     * (owner, 2026-12-31). Stored as is and shown in the settings tab.
+     */
+    fun sync(t: Throwable): String {
+        val (cause, next) = when (t) {
+            is NotConfiguredException -> "B2 key not set" to "Enter it below"
+            is ApiException -> when (t.status) {
+                401 -> "B2 key not valid" to "Check the key below"
+                403 -> "Access denied" to "Check the key's bucket"
+                404 -> "Bucket not found" to "Check the bucket name"
+                429 -> "Too many requests" to "Wait, then manual sync"
+                502, 503, 504 -> "B2 not responding" to "Wait, then manual sync"
+                507 -> "B2 storage full" to "Free space in B2"
+                else -> "B2 error ${t.status}" to "Manual sync again"
+            }
+            is UnknownHostException, is ConnectException, is SocketTimeoutException -> "No connection to B2" to "Check the network"
+            is SSLException -> "Secure connection failed" to "Check the network"
+            is StorageFullException -> "Device storage full" to "Free space on the device"
+            is IOException -> "Network error" to "Check the network"
+            is UserError -> (t.message ?: "Sync failed") to "Manual sync again"
+            else -> "Sync failed" to "Manual sync again"
+        }
+        return "$cause\n$next"
+    }
+
+    /** Splits a stored sync failure into its two lines; older single-line text is split at its first sentence. */
+    fun lines(stored: String): Pair<String, String?> {
+        stored.indexOf('\n').takeIf { it >= 0 }?.let { return stored.substring(0, it) to stored.substring(it + 1) }
+        stored.indexOf(". ").takeIf { it >= 0 }?.let { return stored.substring(0, it) to stored.substring(it + 2) }
+        return stored to null
+    }
+
     /** Messages for player errors, so an unsupported codec is not reported as a network error. */
     fun of(e: PlaybackException): String {
         val cause = e.cause

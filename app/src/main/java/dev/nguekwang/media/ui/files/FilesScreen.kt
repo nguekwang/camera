@@ -86,6 +86,9 @@ import dev.nguekwang.media.ui.MarksViewModel
 import dev.nguekwang.media.ui.QueryViewModel
 import dev.nguekwang.media.ui.common.EmptyState
 import dev.nguekwang.media.ui.common.FileRow
+import dev.nguekwang.media.ui.common.ProgressLine
+import dev.nguekwang.media.ui.common.SectionDivider
+import dev.nguekwang.media.data.db.MediaFile
 import dev.nguekwang.media.ui.common.SectionHeader
 import dev.nguekwang.media.ui.common.SortMenu
 import dev.nguekwang.media.ui.music.NameDialog
@@ -226,8 +229,10 @@ fun BrowseScreen(a: Actions, path: String) {
     val items = vm.items.collectAsLazyPagingItems()
     val folders by a.c.repository.subfolders(path).collectAsState(initial = emptyList())
     val marks: MarksViewModel = viewModel { MarksViewModel(a.c) }
-    val favs by marks.favorites.collectAsState()
     val dls by marks.downloaded.collectAsState()
+    val progress by marks.progress.collectAsState()
+    val last by a.c.db.userData().lastInFolder(path).collectAsState(initial = null)
+    val lastFile by produceState<MediaFile?>(null, last?.path) { value = last?.path?.let { a.c.repository.get(it) } }
     var selected by remember { mutableStateOf(setOf<String>()) }
     var menu by remember { mutableStateOf<List<String>?>(null) }
     var newFolder by remember { mutableStateOf(false) }
@@ -253,6 +258,26 @@ fun BrowseScreen(a: Actions, path: String) {
                 }
             }
             LazyColumn(Modifier.fillMaxSize()) {
+                // Continue from here: the file of this folder played last, and where it stopped.
+                val resume = lastFile
+                val at = last
+                if (resume != null && at != null && selected.isEmpty()) item {
+                    ListItem(
+                        modifier = Modifier.clickable { a.open(resume, FileQuery(parent = path, kinds = setOf(resume.mediaKind), sort = sort), -1) },
+                        leadingContent = { Icon(Icons.Filled.Restore, "Continue", tint = MaterialTheme.colorScheme.onSurface) },
+                        headlineContent = { Text(resume.displayTitle, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        supportingContent = {
+                            Column {
+                                Text(
+                                    Format.duration(at.positionMs) + if (at.durationMs > 0) " / " + Format.duration(at.durationMs) else "",
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                                if (at.durationMs > 0) ProgressLine(at.positionMs.toFloat() / at.durationMs, Modifier.padding(top = 4.dp))
+                            }
+                        },
+                    )
+                    SectionDivider()
+                }
                 items(folders.size) { i ->
                     val f = folders[i]
                     ListItem(
@@ -271,8 +296,8 @@ fun BrowseScreen(a: Actions, path: String) {
                         },
                         onLongClick = { selected = selected + f.path },
                         selected = f.path in selected,
-                        favorite = f.path in favs,
                         downloaded = f.path in dls,
+                        progress = progress[f.path],
                     )
                 }
                 if (folders.isEmpty() && items.itemCount == 0) item { EmptyState(Icons.Filled.FolderOpen) }
@@ -401,23 +426,16 @@ fun DownloadsScreen(a: Actions) {
     }
 }
 
-/** Favorites, recently played, recently added, other files. */
+/** Files that are not videos, music or photos. */
 @OptIn(ExperimentalMaterial3Api::class)
 @UnstableApi
 @Composable
 fun ListScreen(a: Actions, source: String) {
-    val (title, query) = when (source) {
-        "recent" -> Icons.Filled.History to FileQuery(source = Source.RECENT_PLAYED)
-        "added" -> Icons.Filled.Update to FileQuery(sort = SortOrder.NEWEST, kinds = setOf(MediaKind.VIDEO, MediaKind.AUDIO, MediaKind.IMAGE))
-        "other" -> Icons.AutoMirrored.Filled.InsertDriveFile to FileQuery(kinds = setOf(MediaKind.OTHER))
-        else -> Icons.Filled.Star to FileQuery(source = Source.FAVORITES)
-    }
+    val query = FileQuery(kinds = setOf(MediaKind.OTHER))
     val vm: QueryViewModel = viewModel(key = query.toString()) { QueryViewModel(a.c, query) }
     val items = vm.items.collectAsLazyPagingItems()
     var menu by remember { mutableStateOf<String?>(null) }
-    var clearHistory by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
-        if (source == "recent") ToolRow { IconButton(onClick = { clearHistory = true }) { Icon(Icons.Filled.DeleteSweep, "Clear history") } }
         if (items.itemCount == 0) return@Column EmptyState()
         LazyColumn {
             items(items.itemCount) { i ->
@@ -427,10 +445,4 @@ fun ListScreen(a: Actions, source: String) {
         }
     }
     menu?.let { FileActionsSheet(a, listOf(it), onDismiss = { menu = null }) }
-    if (clearHistory) AlertDialog(
-        onDismissRequest = { clearHistory = false },
-        title = { DialogTitle(Icons.Filled.DeleteSweep) },
-        confirmButton = { OkButton({ clearHistory = false; a.run { a.c.db.userData().clearHistory() } }) },
-        dismissButton = { CancelButton { clearHistory = false } },
-    )
 }

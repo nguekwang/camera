@@ -69,13 +69,11 @@ private enum class Dialog { NONE, INFO, RENAME, MOVE, DELETE, PLAYLIST }
 @Composable
 fun FileActionsSheet(a: Actions, paths: List<String>, onDismiss: () -> Unit, onChanged: () -> Unit = {}) {
     val files by produceState<List<MediaFile>>(emptyList(), paths) { value = a.c.db.files().getMany(paths) }
-    val favs by a.c.db.userData().favoritePaths().collectAsState(initial = emptyList())
     val downloads by a.c.db.downloads().all().collectAsState(initial = emptyList())
     var dialog by remember { mutableStateOf(Dialog.NONE) }
     val context = LocalContext.current
     if (files.isEmpty()) return
     val single = files.singleOrNull()
-    val allFav = files.all { it.path in favs }
     val done = downloads.filter { it.status == DownloadStatus.DONE }.associateBy { it.path }
     val allDownloaded = files.all { it.path in done }
 
@@ -90,10 +88,6 @@ fun FileActionsSheet(a: Actions, paths: List<String>, onDismiss: () -> Unit, onC
                 fun Item(icon: ImageVector, label: String, onClick: () -> Unit) { items += Triple(icon, label, onClick) }
                 if (single != null && single.mediaKind != MediaKind.OTHER) {
                     Item(Icons.Filled.PlayArrow, "Open") { onDismiss(); a.open(single, null, 0) }
-                }
-                Item(if (allFav) Icons.Filled.Star else Icons.Filled.StarBorder, if (allFav) "Remove from favorites" else "Add to favorites") {
-                    a.run { files.forEach { a.c.repository.setFavorite(it.path, !allFav) } }
-                    onDismiss()
                 }
                 if (allDownloaded) {
                     Item(Icons.Filled.RemoveCircleOutline, "Delete download from device") {

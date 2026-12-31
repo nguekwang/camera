@@ -133,8 +133,8 @@ private fun SongsTab(a: Actions) {
     val query = FileQuery(kinds = setOf(MediaKind.AUDIO), sort = sort)
     val vm: QueryViewModel = viewModel(key = query.toString()) { QueryViewModel(a.c, query) }
     val marks: MarksViewModel = viewModel { MarksViewModel(a.c) }
-    val favs by marks.favorites.collectAsState()
     val dls by marks.downloaded.collectAsState()
+    val progress by marks.progress.collectAsState()
     val items = vm.items.collectAsLazyPagingItems()
     var menuFor by remember { mutableStateOf<String?>(null) }
     val now by a.player.state.collectAsState()
@@ -161,8 +161,8 @@ private fun SongsTab(a: Actions) {
                 onClick = { a.playMusic(query, i, f) },
                 onLongClick = { menuFor = f.path },
                 selected = now.mediaId == f.path,
-                favorite = f.path in favs,
                 downloaded = f.path in dls,
+                progress = progress[f.path],
                 subtitle = listOfNotNull(f.artist?.takeIf { it.isNotBlank() }, f.album?.takeIf { it.isNotBlank() } ?: f.albumKey, f.durationMs?.let { Format.duration(it) }).joinToString("  "),
             )
         }

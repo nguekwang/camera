@@ -23,7 +23,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Bluetooth
-import androidx.compose.material.icons.filled.BluetoothDisabled
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Repeat
@@ -66,7 +65,6 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import coil3.compose.AsyncImage
 import dev.nguekwang.media.core.Format
-import dev.nguekwang.media.data.settings.AppSettings
 import dev.nguekwang.media.playback.AudioOutputMonitor
 import dev.nguekwang.media.playback.OutputRoute
 import dev.nguekwang.media.ui.Actions
@@ -120,7 +118,6 @@ fun MiniPlayer(now: NowPlaying, player: PlayerConnection, onOpen: () -> Unit) {
 fun NowPlayingScreen(a: Actions) {
     val now by a.player.state.collectAsState()
     val controller by a.player.controller.collectAsState()
-    val settings by a.c.settings.flow.collectAsState(initial = AppSettings())
     val context = LocalContext.current
     val monitor = remember { AudioOutputMonitor(context.applicationContext) }
     DisposableEffect(Unit) {
@@ -128,7 +125,6 @@ fun NowPlayingScreen(a: Actions) {
         onDispose { monitor.stop() }
     }
     val output by monitor.state.collectAsState()
-    val fav by (now.mediaId?.let { a.c.repository.isFavorite(it) } ?: kotlinx.coroutines.flow.flowOf(false)).collectAsState(initial = false)
 
     var position by remember { mutableLongStateOf(0L) }
     var dragging by remember { mutableStateOf<Float?>(null) }
@@ -158,9 +154,6 @@ fun NowPlayingScreen(a: Actions) {
                     Text(now.title, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(listOf(now.artist, now.album).filter { it.isNotBlank() }.joinToString("  "), style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                IconButton(onClick = { now.mediaId?.let { id -> a.run { a.c.repository.setFavorite(id, !fav) } } }) {
-                    Icon(if (fav) Icons.Filled.Star else Icons.Filled.StarBorder, "Favorites")
                 }
             }
             Spacer(Modifier.height(8.dp))
@@ -216,10 +209,6 @@ fun NowPlayingScreen(a: Actions) {
                 output.deviceName?.let {
                     Spacer(Modifier.width(6.dp))
                     Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                if (settings.bluetoothRequired && !bt) {
-                    Spacer(Modifier.width(10.dp))
-                    Icon(Icons.Filled.BluetoothDisabled, "Connect Bluetooth earphones to play", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
                 }
             }
         }

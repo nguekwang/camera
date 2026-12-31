@@ -1,40 +1,18 @@
 package dev.nguekwang.media.ui.home
 
-import dev.nguekwang.media.ui.common.icon
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material.icons.filled.*
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.NewReleases
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.Videocam
-import androidx.compose.material3.Card
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,107 +21,49 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.asFlow
 import androidx.media3.common.util.UnstableApi
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import dev.nguekwang.media.core.ErrorText
 import dev.nguekwang.media.core.Format
-import dev.nguekwang.media.core.MediaKind
-import dev.nguekwang.media.data.db.FileQuery
-import dev.nguekwang.media.data.db.MediaFile
-import dev.nguekwang.media.data.db.SortOrder
-import dev.nguekwang.media.data.db.Source
 import dev.nguekwang.media.data.settings.AppSettings
 import dev.nguekwang.media.ui.Actions
-import dev.nguekwang.media.ui.common.EmptyState
 import dev.nguekwang.media.ui.common.ErrorBanner
-import dev.nguekwang.media.ui.common.SectionDivider
-import dev.nguekwang.media.ui.common.Thumbnail
-
-private data class Category(val label: String, val icon: ImageVector, val route: String)
-
-// Videos, music, photos and folders are the rows of the horrea tab, so they are not repeated here.
-private val categories = listOf(
-    Category("Favorites", Icons.Filled.Star, "list/favorites"),
-    Category("Recently played", Icons.Filled.History, "list/recent"),
-    Category("Recently added", Icons.Filled.Update, "list/added"),
-    Category("Downloads", Icons.Filled.Download, "downloads"),
-)
 
 /**
- * What the Home tab showed, now at the top of the settings tab (12/31: no Home tab):
- * the B2 list's size and last refresh, favorites, recently played, recently added and downloads.
- * Not lazy, since it sits inside the settings screen's scrolling column.
+ * The top of the settings tab: manual sync of the B2 list with the time of the last sync,
+ * and why the last sync failed (owner, 2026-12-31).
  */
 @UnstableApi
 @Composable
 fun HomePanel(a: Actions) {
     val settings by a.c.settings.flow.collectAsState(initial = AppSettings())
-    val count by a.c.db.files().count().collectAsState(initial = 0)
     val context = LocalContext.current
     val syncing by produceState(false) {
         WorkManager.getInstance(context).getWorkInfosForUniqueWorkLiveData("sync-now").asFlow().collect { list ->
             value = list.any { it.state == WorkInfo.State.RUNNING || it.state == WorkInfo.State.ENQUEUED }
         }
     }
-    val recentPlayed by produceState(emptyList<MediaFile>(), count) {
-        value = a.c.repository.list(FileQuery(source = Source.RECENT_PLAYED, limit = 20))
-    }
-    val recentAdded by produceState(emptyList<MediaFile>(), count) {
-        value = a.c.repository.list(FileQuery(kinds = setOf(MediaKind.VIDEO, MediaKind.AUDIO, MediaKind.IMAGE), sort = SortOrder.NEWEST, limit = 20))
-    }
 
     Column {
-        Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            when {
-                syncing -> CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                settings.lastSyncAt > 0 -> Text(
-                    "$count  ${Format.date(settings.lastSyncAt)}",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                else -> Icon(Icons.Filled.CloudOff, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+        Row(
+            Modifier.fillMaxWidth().clickable(enabled = !syncing) { a.syncNow() }.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+                if (syncing) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                else Icon(Icons.Filled.Refresh, null, tint = MaterialTheme.colorScheme.onSurface)
             }
-            Spacer(Modifier.weight(1f))
-            IconButton(onClick = { a.syncNow() }) { Icon(Icons.Filled.Refresh, "Refresh B2 list") }
+            Spacer(Modifier.width(12.dp))
+            val last = if (settings.lastSyncAt > 0) Format.date(settings.lastSyncAt) else "\u2014"
+            Text("manual sync [last-synced: $last]", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
         }
-        if (settings.lastSyncError.isNotEmpty()) ErrorBanner(settings.lastSyncError) { a.syncNow() }
-        Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            categories.forEach { cat ->
-                Card(
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.weight(1f).clickable { a.go(cat.route) },
-                ) {
-                    Column(Modifier.fillMaxWidth().padding(vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(cat.icon, cat.label, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(28.dp))
-                    }
-                }
-            }
-        }
-        if (recentPlayed.isNotEmpty()) {
-            SectionDivider()
-            ThumbRow(recentPlayed) { f, i -> a.open(f, FileQuery(source = Source.RECENT_PLAYED), i) }
-        }
-        if (recentAdded.isNotEmpty()) {
-            SectionDivider()
-            ThumbRow(recentAdded) { f, _ -> a.open(f, FileQuery(kinds = setOf(f.mediaKind), sort = SortOrder.NEWEST), -1) }
-        }
-    }
-}
-
-@Composable
-private fun ThumbRow(files: List<MediaFile>, onClick: (MediaFile, Int) -> Unit) {
-    LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        items(files.size) { i ->
-            val f = files[i]
-            Column(Modifier.width(120.dp).clickable { onClick(f, i) }) {
-                Thumbnail(f, size = 120.dp, corner = 12.dp)
-                Text(f.displayTitle, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
-                Icon(f.mediaKind.icon(), f.mediaKind.label, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
-            }
+        if (settings.lastSyncError.isNotEmpty()) {
+            val (cause, next) = ErrorText.lines(settings.lastSyncError)
+            ErrorBanner(if (next == null) cause else "$cause\n$next")
         }
     }
 }

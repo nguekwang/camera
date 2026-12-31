@@ -13,7 +13,6 @@ import dev.nguekwang.media.data.api.FolderReq
 import dev.nguekwang.media.data.api.IdReq
 import dev.nguekwang.media.data.api.RenameReq
 import dev.nguekwang.media.data.db.DownloadStatus
-import dev.nguekwang.media.data.db.Favorite
 import dev.nguekwang.media.data.db.FileQuery
 import dev.nguekwang.media.data.db.Folder
 import dev.nguekwang.media.data.db.MediaFile
@@ -42,21 +41,15 @@ class LibraryRepository(private val context: Context, private val c: AppContaine
 
     fun subfolders(parent: String): Flow<List<Folder>> = c.db.folders().children(parent)
 
-    fun isFavorite(path: String): Flow<Boolean> = user.isFavorite(path)
 
-    suspend fun setFavorite(path: String, favorite: Boolean) {
-        if (favorite) user.addFavorite(Favorite(path, System.currentTimeMillis())) else user.removeFavorite(path)
-    }
-
+    /** Every video and song keeps where it stopped, always (owner, 2026-12-31: no setting for it). */
     suspend fun savePosition(path: String, positionMs: Long, durationMs: Long) {
-        if (!c.settings.current().savePosition) return
         // Near the end counts as finished: next time start from the beginning.
         if (durationMs > 0 && positionMs > durationMs - 3000) user.clearPosition(path)
         else user.savePosition(PlaybackPosition(path, positionMs, durationMs, System.currentTimeMillis()))
     }
 
     suspend fun position(path: String): Long {
-        if (!c.settings.current().savePosition) return 0
         return user.position(path)?.positionMs ?: 0
     }
 

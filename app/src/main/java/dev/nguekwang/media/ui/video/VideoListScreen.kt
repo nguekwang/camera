@@ -23,6 +23,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.Alignment
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -52,6 +55,8 @@ fun VideoListScreen(a: Actions, header: HorreaHeader = { ToolRow(actions = it) }
     val vm: QueryViewModel = viewModel(key = query.toString()) { QueryViewModel(a.c, query) }
     val items = vm.items.collectAsLazyPagingItems()
     var menuFor by rememberSaveable { mutableStateOf<String?>(null) }
+    val marks: dev.nguekwang.media.ui.MarksViewModel = viewModel { dev.nguekwang.media.ui.MarksViewModel(a.c) }
+    val progress by marks.progress.collectAsState()
 
     Column(Modifier.fillMaxSize()) {
         header {
@@ -71,7 +76,10 @@ fun VideoListScreen(a: Actions, header: HorreaHeader = { ToolRow(actions = it) }
             items(items.itemCount) { i ->
                 val f = items[i] ?: return@items
                 Column(Modifier.combinedClickable(onClick = { a.openVideo(f) }, onLongClick = { menuFor = f.path })) {
-                    Thumbnail(f, modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f), size = androidx.compose.ui.unit.Dp.Unspecified, corner = 10.dp)
+                    Box {
+                        Thumbnail(f, modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f), size = androidx.compose.ui.unit.Dp.Unspecified, corner = 10.dp)
+                        progress[f.path]?.let { dev.nguekwang.media.ui.common.ProgressLine(it, Modifier.align(Alignment.BottomCenter).padding(horizontal = 8.dp, vertical = 6.dp)) }
+                    }
                     Text(f.name, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
                     Text("${Format.size(f.size)}  ${f.ext.uppercase()}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }

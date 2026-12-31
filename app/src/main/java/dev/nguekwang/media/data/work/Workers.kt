@@ -1,5 +1,6 @@
 package dev.nguekwang.media.data.work
 
+import dev.nguekwang.media.data.settings.SYNC_INTERVAL_HOURS
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
@@ -67,15 +68,11 @@ object WorkScheduler {
         )
     }
 
-    fun schedulePeriodic(context: Context, enabled: Boolean, hours: Int) {
-        val wm = WorkManager.getInstance(context)
-        if (!enabled) {
-            wm.cancelUniqueWork(SYNC_PERIODIC)
-            return
-        }
-        wm.enqueueUniquePeriodicWork(
+    /** Always on, every [SYNC_INTERVAL_HOURS] hours. */
+    fun schedulePeriodic(context: Context) {
+        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
             SYNC_PERIODIC, ExistingPeriodicWorkPolicy.UPDATE,
-            PeriodicWorkRequestBuilder<SyncWorker>(hours.coerceAtLeast(1).toLong(), TimeUnit.HOURS).setConstraints(network).build(),
+            PeriodicWorkRequestBuilder<SyncWorker>(SYNC_INTERVAL_HOURS.toLong(), TimeUnit.HOURS).setConstraints(network).build(),
         )
     }
 
@@ -153,7 +150,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
             WorkScheduler.readMetadata(applicationContext)
             Result.success()
         } catch (e: Exception) {
-            c.settings.setSyncResult(System.currentTimeMillis(), ErrorText.of(e))
+            c.settings.setSyncResult(System.currentTimeMillis(), ErrorText.sync(e))
             if (runAttemptCount < 3 && e is java.io.IOException && e !is dev.nguekwang.media.core.ApiException) Result.retry() else Result.failure()
         }
     }
