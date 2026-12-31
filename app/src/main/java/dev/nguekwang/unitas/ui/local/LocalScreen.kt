@@ -43,7 +43,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Key
-import androidx.compose.material.icons.filled.PhoneAndroid
+import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.SdCard
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.Share
@@ -147,7 +147,7 @@ private fun LocalContent(a: Actions, initialPath: String?, initialSelection: Set
 
     if (!granted) {
         Column(Modifier.fillMaxSize()) {
-            EmptyState(Icons.Filled.PhoneAndroid, action = Icons.Filled.Key to {
+            EmptyState(Icons.Filled.Storage, action = Icons.Filled.Key to {
                 if (StorageAccess.usesSettingsScreen) {
                     try {
                         context.startActivity(StorageAccess.settingsIntent(context))
@@ -250,7 +250,7 @@ private fun Browser(a: Actions, context: Context, initialPath: String?, initialS
                 } else {
                     ToolRow(title = {
                         if (volume != null) Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(if (volume.removable) Icons.Filled.SdCard else Icons.Filled.PhoneAndroid, null, Modifier.size(18.dp))
+                            Icon(if (volume.removable) Icons.Filled.SdCard else Icons.Filled.Storage, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
                             // Folder names are the user's own data, so they stay as text.
                             PathTitle(Roots.path(Roots.LOCAL, dir.absolutePath.removePrefix(volume.root.absolutePath)))
@@ -362,7 +362,7 @@ private fun VolumeList(volumes: List<Volume>, onOpen: (Volume) -> Unit) {
                 Modifier.fillMaxWidth().combinedClickableCompat { onOpen(v) }.padding(horizontal = 16.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(if (v.removable) Icons.Filled.SdCard else Icons.Filled.PhoneAndroid, if (v.removable) "Memory card" else "This phone",
+                Icon(if (v.removable) Icons.Filled.SdCard else Icons.Filled.Storage, if (v.removable) "Memory card" else "Built-in storage",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(32.dp))
                 Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f)) {

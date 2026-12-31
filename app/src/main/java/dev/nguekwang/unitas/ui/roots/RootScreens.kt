@@ -12,8 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.PhoneAndroid
-import androidx.compose.material.icons.filled.Source
+import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -26,6 +25,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.vectorResource
+import dev.nguekwang.unitas.R
 import android.net.Uri
 import dev.nguekwang.unitas.core.ErrorText
 import dev.nguekwang.unitas.data.api.GhEntry
@@ -66,9 +68,9 @@ object Roots {
 /** The ways into folders: git://, remote:// and local://. Shown in the temperatio tab under the space used. */
 @Composable
 fun RootEntries(a: Actions) {
-    FolderRow(Roots.path(Roots.GIT), onClick = { a.nav.navigate(Roots.gitHubRoute()) }, icon = Icons.Filled.Source)
+    FolderRow(Roots.path(Roots.GIT), onClick = { a.nav.navigate(Roots.gitHubRoute()) }, icon = gitIcon())
     FolderRow(Roots.path(Roots.REMOTE), onClick = { a.nav.navigate(Roots.b2Route()) }, icon = Icons.Filled.Cloud)
-    FolderRow(Roots.path(Roots.LOCAL), onClick = { a.nav.navigate("local") }, icon = Icons.Filled.PhoneAndroid)
+    FolderRow(Roots.path(Roots.LOCAL), onClick = { a.nav.navigate("local") }, icon = Icons.Filled.Storage)
 }
 
 /**
@@ -111,13 +113,13 @@ fun GitHubScreen(a: Actions, repo: String, branch: String, path: String) {
         ToolRow(title = { PathTitle(Roots.path(Roots.GIT, repo, path)) }) {}
         when {
             // No token yet: the GitHub section of temperatio connects one.
-            !hasToken -> EmptyState(Icons.Filled.Source)
+            !hasToken -> EmptyState(gitIcon())
             error != null -> ErrorBanner(error!!) { reload++ }
             repo.isEmpty() -> repos?.let { list ->
                 if (list.isEmpty()) EmptyState(Icons.Filled.FolderOpen)
                 else LazyColumn(Modifier.fillMaxSize()) {
                     items(list, key = { it.fullName }) { r ->
-                        FolderRow(r.fullName, icon = if (r.private) Icons.Filled.Lock else Icons.Filled.Source,
+                        FolderRow(r.fullName, icon = if (r.private) Icons.Filled.Lock else gitIcon(),
                             onClick = { a.nav.navigate(Roots.gitHubRoute(r.fullName, r.defaultBranch)) })
                     }
                 }
@@ -134,6 +136,10 @@ fun GitHubScreen(a: Actions, repo: String, branch: String, path: String) {
         }
     }
 }
+
+/** The branch mark of git:// (res/drawable/ic_git_branch.xml). */
+@Composable
+fun gitIcon(): ImageVector = ImageVector.vectorResource(R.drawable.ic_git_branch)
 
 @Composable
 private fun Loading() {
