@@ -64,7 +64,7 @@ import dev.nguekwang.media.data.api.B2Direct
 import dev.nguekwang.media.data.work.WorkScheduler
 import dev.nguekwang.media.playback.AudioOutputMonitor
 import dev.nguekwang.media.ui.Actions
-import dev.nguekwang.media.ui.common.SectionHeader
+import dev.nguekwang.media.ui.common.SectionDivider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -117,7 +117,7 @@ fun SettingsScreen(a: Actions) {
         )
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
             dev.nguekwang.media.ui.home.HomePanel(a)
-            SectionHeader(Icons.Filled.Cloud)
+            SectionDivider()
             Column(Modifier.padding(horizontal = 16.dp)) {
                 OutlinedTextField(
                     value = keyId, onValueChange = { keyId = it.trim() }, singleLine = true,
@@ -197,7 +197,7 @@ fun SettingsScreen(a: Actions) {
                 if (s.lastSyncError.isNotEmpty()) InfoLine(Icons.Filled.Warning, s.lastSyncError, "Last failure", MaterialTheme.colorScheme.error)
             }
 
-            SectionHeader(Icons.Filled.Sync)
+            SectionDivider()
             SwitchRow(Icons.Filled.Autorenew, "Auto sync", s.autoSync) { v -> scope.launch { a.c.settings.setAutoSync(v) } }
             ChoiceRow(Icons.Filled.Schedule, "Sync interval", Opt("${s.syncIntervalHours}h"), listOf(1, 3, 6, 12, 24).map { Opt("${it}h") to it }, enabled = s.autoSync) { v ->
                 scope.launch { a.c.settings.setSyncIntervalHours(v) }
@@ -210,7 +210,7 @@ fun SettingsScreen(a: Actions) {
                 headlineContent = { Icon(Icons.Filled.Refresh, null) },
             )
 
-            SectionHeader(Icons.Filled.Cached)
+            SectionDivider()
             ChoiceRow(Icons.Filled.MusicVideo, "Playback cache limit", Opt(Format.size(s.mediaCacheMb.toLong() shl 20)), listOf(256, 512, 1024, 2048, 4096, 8192).map { Opt(Format.size(it.toLong() shl 20)) to it }) { v ->
                 scope.launch { a.c.settings.setMediaCacheMb(v) }
             }
@@ -224,7 +224,7 @@ fun SettingsScreen(a: Actions) {
                 headlineContent = { Text(cacheInfo) },
             )
 
-            SectionHeader(Icons.Filled.PlayCircle)
+            SectionDivider()
             SwitchRow(
                 Icons.Filled.BluetoothAudio, "Bluetooth-only mode", s.bluetoothRequired,
                 extra = {
@@ -252,7 +252,7 @@ fun SettingsScreen(a: Actions) {
 
             if (Host.folders.isNotEmpty()) {
                 // The camera's folders: the save folder for events and the screenshot folder.
-                SectionHeader(Icons.Filled.PhotoCamera)
+                SectionDivider()
                 var shown by remember { mutableStateOf(0) }
                 // Read again when coming back from Android's folder picker.
                 LifecycleResumeEffect(Unit) { shown++; onPauseOrDispose {} }
@@ -266,9 +266,8 @@ fun SettingsScreen(a: Actions) {
                 }
             }
 
-            SectionHeader(Icons.Filled.Info)
+            SectionDivider()
             ListItem(headlineContent = { Text("v${Host.versionName} (${Host.versionCode})") })
-            HorizontalDivider()
         }
     }
 

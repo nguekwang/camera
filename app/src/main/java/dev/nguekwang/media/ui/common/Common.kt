@@ -138,6 +138,16 @@ fun SectionHeader(icon: ImageVector, modifier: Modifier = Modifier, text: String
     }
 }
 
+/** Divides the settings tab's groups in place of headings: a thin line, a little lighter than the ground. */
+@Composable
+fun SectionDivider() {
+    androidx.compose.material3.HorizontalDivider(
+        Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        thickness = 1.dp,
+        color = dev.nguekwang.media.ui.theme.Rule,
+    )
+}
+
 @Composable
 fun ErrorBanner(message: String, onRetry: (() -> Unit)? = null) {
     Row(
