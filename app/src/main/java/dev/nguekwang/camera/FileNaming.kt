@@ -38,6 +38,12 @@ object FileNaming {
     fun screenshotName(now: LocalDateTime = LocalDateTime.now()): String =
         "SHOT_${stamp.format(now)}.png"
 
+    fun screenRecordName(now: LocalDateTime = LocalDateTime.now()): String =
+        "SCR_${stamp.format(now)}.mp4"
+
+    fun audioCaptureName(now: LocalDateTime = LocalDateTime.now()): String =
+        "CAP_${stamp.format(now)}.m4a"
+
     fun snapName(now: LocalDateTime = LocalDateTime.now()): String =
         "SNAP_${stamp.format(now)}.jpg"
 
