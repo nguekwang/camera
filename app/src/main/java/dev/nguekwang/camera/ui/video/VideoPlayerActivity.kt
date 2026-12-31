@@ -49,7 +49,7 @@ import androidx.media3.ui.PlayerView
 import dev.nguekwang.camera.App
 import dev.nguekwang.camera.core.ErrorText
 import dev.nguekwang.camera.playback.MediaItems
-import dev.nguekwang.camera.ui.theme.FonsTheme
+import dev.nguekwang.camera.ui.theme.UnitasTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -136,7 +136,7 @@ class VideoPlayerActivity : ComponentActivity() {
         }
 
         setContent {
-            FonsTheme {
+            UnitasTheme {
                 Box(Modifier.fillMaxSize().background(Ground)) {
                     AndroidView(
                         modifier = Modifier.fillMaxSize(),

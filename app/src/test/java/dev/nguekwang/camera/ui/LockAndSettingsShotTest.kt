@@ -18,7 +18,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import dev.nguekwang.camera.App
 import dev.nguekwang.camera.ui.settings.SettingsScreen
-import dev.nguekwang.camera.ui.theme.FonsTheme
+import dev.nguekwang.camera.ui.theme.UnitasTheme
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -38,7 +38,7 @@ class LockAndSettingsShotTest {
     private fun shoot(name: String, content: @androidx.compose.runtime.Composable (FragmentActivity) -> Unit) {
         val controller = Robolectric.buildActivity(FragmentActivity::class.java).setup()
         val activity = controller.get()
-        activity.setContent { FonsTheme { content(activity) } }
+        activity.setContent { UnitasTheme { content(activity) } }
         repeat(20) { shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(100) }
         val view = activity.window.decorView
         val bmp = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)

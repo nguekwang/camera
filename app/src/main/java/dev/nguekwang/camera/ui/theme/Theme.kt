@@ -56,6 +56,6 @@ private val Dark = darkColorScheme(
 
 /** Dark only: there is no light scheme and no setting to switch. */
 @Composable
-fun FonsTheme(content: @Composable () -> Unit) {
+fun UnitasTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = Dark, content = content)
 }

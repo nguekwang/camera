@@ -16,7 +16,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import dev.nguekwang.camera.App
 import dev.nguekwang.camera.ui.local.LocalScreen
-import dev.nguekwang.camera.ui.theme.FonsTheme
+import dev.nguekwang.camera.ui.theme.UnitasTheme
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -42,7 +42,7 @@ class LocalScreenShotTest {
         val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
         val activity = controller.get()
         activity.setContent {
-            FonsTheme {
+            UnitasTheme {
                 val context = LocalContext.current
                 val nav = rememberNavController()
                 val scope = rememberCoroutineScope()

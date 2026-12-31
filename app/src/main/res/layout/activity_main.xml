@@ -159,7 +159,7 @@
             android:layout_weight="1" />
         <ImageButton
             android:id="@+id/event_button"
-            style="@style/Widget.Camera.IconButton"
+            style="@style/Widget.Unitas.IconButton"
             android:layout_width="@dimen/pill_width"
             android:layout_height="@dimen/pill_height"
             android:contentDescription="@string/start_event"
@@ -170,7 +170,7 @@
             android:layout_weight="1" />
         <ImageButton
             android:id="@+id/shutter_button"
-            style="@style/Widget.Camera.IconButton"
+            style="@style/Widget.Unitas.IconButton"
             android:layout_width="@dimen/pill_width"
             android:layout_height="@dimen/pill_height"
             android:contentDescription="@string/shutter"
@@ -181,7 +181,7 @@
             android:layout_weight="1" />
         <ImageButton
             android:id="@+id/lens_button"
-            style="@style/Widget.Camera.IconButton"
+            style="@style/Widget.Unitas.IconButton"
             android:layout_width="@dimen/pill_width"
             android:layout_height="@dimen/pill_height"
             android:contentDescription="@string/switch_lens"

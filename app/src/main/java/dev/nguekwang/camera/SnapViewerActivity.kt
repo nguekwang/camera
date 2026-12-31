@@ -47,7 +47,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import dev.nguekwang.camera.ui.photo.ZoomableImage
-import dev.nguekwang.camera.ui.theme.FonsTheme
+import dev.nguekwang.camera.ui.theme.UnitasTheme
 import dev.nguekwang.camera.ui.theme.Ground
 import dev.nguekwang.camera.ui.theme.LightGray
 import dev.nguekwang.camera.ui.video.FonsPlayer
@@ -104,7 +104,7 @@ class SnapViewerActivity : ComponentActivity() {
         reload(Int.MAX_VALUE)
 
         setContent {
-            FonsTheme {
+            UnitasTheme {
                 Box(Modifier.fillMaxSize().background(Ground).swipe(enabled = !zoomed) { show(index + it) }) {
                     val file = snaps.getOrNull(index)
                     if (file == null) {

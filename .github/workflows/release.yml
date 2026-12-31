@@ -69,6 +69,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           version="${{ steps.version.outputs.version }}"
-          cp app/build/outputs/apk/release/app-release.apk "camera-$version.apk"
-          gh release create "v$version" "camera-$version.apk" \
+          cp app/build/outputs/apk/release/app-release.apk "unitas-mobile-$version.apk"
+          gh release create "v$version" "unitas-mobile-$version.apk" \
             --target "$GITHUB_SHA" --title "v$version" --generate-notes

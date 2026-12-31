@@ -20,7 +20,7 @@ class QuietTest {
     @Test
     fun cameraScreenIsQuiet() {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
-        activity.setTheme(R.style.Theme_Fons)
+        activity.setTheme(R.style.Theme_Unitas)
         activity.setContentView(R.layout.activity_main)
         activity.window.decorView.quiet()
         all(activity.window.decorView).forEach {
@@ -34,7 +34,7 @@ class QuietTest {
     @Test
     fun themeHasNoRipple() {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
-        activity.setTheme(R.style.Theme_Fons)
+        activity.setTheme(R.style.Theme_Unitas)
         val value = TypedValue()
         activity.theme.resolveAttribute(androidx.appcompat.R.attr.colorControlHighlight, value, true)
         assertEquals(0, value.data)
