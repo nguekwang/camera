@@ -24,7 +24,7 @@ object Format {
         return if (h > 0) String.format(Locale.US, "%d:%02d:%02d", h, m, s) else String.format(Locale.US, "%d:%02d", m, s)
     }
 
-    /** Every date and time in the app: YYYY/MM/DD HH:MM:SS, 24-hour. */
+    /** Every date and time in the app: YYYY-MM-DD HH:MM:SS, 24-hour. */
     fun date(ms: Long): String =
         dev.nguekwang.unitas.Fixed.dateTime(java.time.LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(ms), java.time.ZoneId.systemDefault()))
 }
