@@ -79,6 +79,7 @@ import dev.nguekwang.unitas.ui.QueryViewModel
 import dev.nguekwang.unitas.ui.common.EmptyState
 import dev.nguekwang.unitas.ui.common.FileRow
 import dev.nguekwang.unitas.ui.common.ProgressLine
+import dev.nguekwang.unitas.ui.common.ValueBar
 import dev.nguekwang.unitas.ui.common.SectionDivider
 import dev.nguekwang.unitas.data.db.MediaFile
 import dev.nguekwang.unitas.ui.common.SectionHeader
@@ -238,14 +239,8 @@ fun BrowseScreen(a: Actions, path: String) {
                         leadingContent = { Icon(Icons.Filled.Restore, "Continue", tint = MaterialTheme.colorScheme.onSurface) },
                         headlineContent = { Text(resume.displayTitle, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         supportingContent = {
-                            Column {
-                                Text(
-                                    // One number, the whole length: the line below shows how far it was played.
-                                    Format.duration(if (at.durationMs > 0) at.durationMs else at.positionMs),
-                                    style = MaterialTheme.typography.bodySmall,
-                                )
-                                if (at.durationMs > 0) ProgressLine(at.positionMs.toFloat() / at.durationMs, Modifier.padding(top = 4.dp))
-                            }
+                            if (at.durationMs > 0) ValueBar(Format.duration(at.positionMs), Format.duration(at.durationMs), at.positionMs.toFloat() / at.durationMs)
+                            else Text(Format.duration(at.positionMs), style = MaterialTheme.typography.bodySmall)
                         },
                     )
                     SectionDivider()
@@ -316,9 +311,7 @@ fun DownloadsScreen(a: Actions) {
                                     Text("  ${d.error ?: ""}", color = MaterialTheme.colorScheme.error)
                                 }
                                 else -> {
-                                    // One number, the whole size: the line below shows how much has come.
-                                    Text(Format.size(d.total))
-                                    ProgressLine(if (d.total > 0) d.bytes.toFloat() / d.total else 0f, Modifier.padding(top = 4.dp))
+                                    ValueBar(Format.size(d.bytes), Format.size(d.total), if (d.total > 0) d.bytes.toFloat() / d.total else 0f)
                                 }
                             }
                         }

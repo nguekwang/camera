@@ -239,6 +239,22 @@ fun StepBar(count: Int, index: Int, modifier: Modifier = Modifier) {
     }
 }
 
+/**
+ * How much of something there is, in one row centered vertically: the current value on the left
+ * (light), [ProgressLine] in the middle, the whole on the right (bold). Used for playback, storage
+ * and downloads in place of a "used / total" count.
+ */
+@Composable
+fun ValueBar(current: String, max: String, fraction: Float, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(current, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Light, maxLines = 1)
+        Spacer(Modifier.width(8.dp))
+        ProgressLine(fraction, Modifier.weight(1f))
+        Spacer(Modifier.width(8.dp))
+        Text(max, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, maxLines = 1)
+    }
+}
+
 /** How far a video or song was played, like a resume bar: #F3F3F3 over #666666, round ends. */
 @Composable
 fun ProgressLine(fraction: Float, modifier: Modifier = Modifier) {
