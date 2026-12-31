@@ -8,7 +8,7 @@ plugins {
 }
 
 android {
-    namespace = "dev.nguekwang.unitas"
+    namespace = "dev.nguekwang.vnitas"
     compileSdk {
         version = release(37) {
             minorApiLevel = 2
@@ -24,8 +24,8 @@ android {
         applicationId = "dev.nguekwang.camera"
         minSdk = 26
         targetSdk = 37
-        versionCode = 72
-        versionName = "0.64.0"
+        versionCode = 73
+        versionName = "0.65.0"
     }
 
     // Release builds are signed in GitHub Actions (.github/workflows/release.yml).
