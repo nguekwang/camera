@@ -1,5 +1,6 @@
 package dev.nguekwang.unitas.ui.video
 
+import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.filled.*
 import android.content.pm.ActivityInfo
 import android.content.Context
@@ -146,7 +147,7 @@ class VideoPlayerActivity : ComponentActivity() {
                     )
                     if (controlsVisible) {
                         Row(
-                            Modifier.fillMaxWidth().background(Color(0x88000000)).statusBarsPadding().padding(4.dp),
+                            Modifier.fillMaxWidth().background(Color(0x88333333)).statusBarsPadding().padding(4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             IconButton(onClick = { finish() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = LightGray) }
@@ -156,7 +157,7 @@ class VideoPlayerActivity : ComponentActivity() {
                     }
                     error?.let { msg ->
                         Column(
-                            Modifier.align(Alignment.Center).background(Color(0xCC000000)).padding(24.dp),
+                            Modifier.align(Alignment.Center).clip(MaterialTheme.shapes.extraLarge).background(Color(0xCC333333)).padding(24.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {

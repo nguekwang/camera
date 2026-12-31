@@ -168,7 +168,7 @@ object ImageOps {
 /** Reading and writing an image work's folder. */
 object ImageDocIo {
     fun createBlank(project: Project, width: Int, height: Int) {
-        save(project, width, height, listOf(Layer(ImageOps.blank(width, height, android.graphics.Color.WHITE))))
+        save(project, width, height, listOf(Layer(ImageOps.blank(width, height, 0xFFF3F3F3.toInt()))))
     }
 
     /** A new work whose bottom layer is the photo. Returns null when it cannot be read. */
