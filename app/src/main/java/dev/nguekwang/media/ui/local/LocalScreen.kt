@@ -1,5 +1,9 @@
 package dev.nguekwang.media.ui.local
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.WindowInsets
+import dev.nguekwang.media.ui.common.ToolRow
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.Context
@@ -55,7 +59,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.LocalRippleConfiguration
@@ -149,10 +152,6 @@ private fun LocalContent(a: Actions, initialPath: String?, initialSelection: Set
 
     if (!granted) {
         Column(Modifier.fillMaxSize()) {
-            TopAppBar(
-                title = {},
-                navigationIcon = { IconButton(onClick = { a.nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
-            )
             EmptyState(Icons.Filled.PhoneAndroid, action = Icons.Filled.Key to {
                 if (StorageAccess.usesSettingsScreen) {
                     try {
@@ -230,14 +229,17 @@ private fun Browser(a: Actions, context: Context, initialPath: String?, initialS
 
     val picked = entries.filter { it.path in selected }.map { it.file }
 
+    // The screen around this one already leaves room for the status and navigation bars.
     Scaffold(
+        contentWindowInsets = WindowInsets(0),
         topBar = {
             Column {
+                // No top bar: a thin row with the count or folder on the left and the symbols on the right.
+                // Back is the phone's back gesture (clear the selection, then the parent folder, then leave).
                 if (selected.isNotEmpty()) {
-                    TopAppBar(
-                        navigationIcon = { IconButton(onClick = { selected = emptySet() }) { Icon(Icons.Filled.Close, "Clear selection") } },
-                        title = { Text("${selected.size}") },
-                        actions = {
+                    ToolRow(title = { Text("${selected.size}") }) {
+                        Row(Modifier.horizontalScroll(rememberScrollState())) {
+                            IconButton(onClick = { selected = emptySet() }) { Icon(Icons.Filled.Close, "Clear selection") }
                             IconButton(onClick = { selected = entries.map { it.path }.toSet() }) { Icon(Icons.Filled.SelectAll, "Select all") }
                             if (picked.size == 1) IconButton(onClick = { ask = Ask.Rename(picked[0]) }) { Icon(Icons.Filled.Edit, "Rename") }
                             IconButton(onClick = { clipboard = Clipboard(picked, move = false); selected = emptySet() }) { Icon(Icons.Filled.ContentCopy, "Copy") }
@@ -245,43 +247,31 @@ private fun Browser(a: Actions, context: Context, initialPath: String?, initialS
                             IconButton(onClick = { share(context, picked, a) }) { Icon(Icons.Filled.Share, "Share") }
                             IconButton(onClick = { ask = Ask.Upload(picked) }) { Icon(Icons.Filled.CloudUpload, "Upload to B2") }
                             IconButton(onClick = { ask = Ask.Delete(picked) }) { Icon(Icons.Filled.Delete, "Delete", tint = MaterialTheme.colorScheme.error) }
-                        },
-                    )
-                } else {
-                    TopAppBar(
-                        navigationIcon = {
-                            IconButton(onClick = { if (atTop) a.nav.popBackStack() else goUp() }) {
-                                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back")
-                            }
-                        },
-                        title = {
-                            if (dir != null && volume != null) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(if (volume.removable) Icons.Filled.SdCard else Icons.Filled.PhoneAndroid, null, Modifier.size(18.dp))
-                                    Spacer(Modifier.width(6.dp))
-                                    // Folder names are the user's own data, so they stay as text.
-                                    Text("/" + dir.absolutePath.removePrefix(volume.root.absolutePath).trimStart('/'),
-                                        maxLines = 1, overflow = TextOverflow.StartEllipsis, style = MaterialTheme.typography.titleMedium)
-                                }
-                            }
-                        },
-                        actions = {
-                            if (dir != null) {
-                                IconButton(onClick = { ask = Ask.NewFolder }) { Icon(Icons.Filled.CreateNewFolder, "New folder") }
-                                IconButton(onClick = { showHidden = !showHidden }) {
-                                    Icon(if (showHidden) Icons.Filled.Visibility else Icons.Filled.VisibilityOff, "Hidden files")
-                                }
-                                SortMenu(sort) { sort = it }
-                            }
-                        },
-                    )
+                        }
+                    }
+                } else if (dir != null) {
+                    ToolRow(title = {
+                        if (volume != null) Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(if (volume.removable) Icons.Filled.SdCard else Icons.Filled.PhoneAndroid, null, Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            // Folder names are the user's own data, so they stay as text.
+                            Text("/" + dir.absolutePath.removePrefix(volume.root.absolutePath).trimStart('/'),
+                                maxLines = 1, overflow = TextOverflow.StartEllipsis, style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }) {
+                        IconButton(onClick = { ask = Ask.NewFolder }) { Icon(Icons.Filled.CreateNewFolder, "New folder") }
+                        IconButton(onClick = { showHidden = !showHidden }) {
+                            Icon(if (showHidden) Icons.Filled.Visibility else Icons.Filled.VisibilityOff, "Hidden files")
+                        }
+                        SortMenu(sort) { sort = it }
+                    }
                 }
                 busy?.let { p -> if (p > 0f) LinearProgressIndicator(progress = { p }, Modifier.fillMaxWidth()) else LinearProgressIndicator(Modifier.fillMaxWidth()) }
             }
         },
         bottomBar = {
             val clip = clipboard
-            if (clip != null) BottomAppBar {
+            if (clip != null) BottomAppBar(windowInsets = WindowInsets(0)) {
                 Icon(if (clip.move) Icons.AutoMirrored.Filled.DriveFileMove else Icons.Filled.ContentCopy, null, Modifier.padding(start = 16.dp))
                 Text("${clip.files.size}", Modifier.padding(start = 8.dp).weight(1f))
                 IconButton(onClick = { clipboard = null }) { Icon(Icons.Filled.Close, "Cancel") }

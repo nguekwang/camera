@@ -37,7 +37,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -62,7 +61,7 @@ import dev.nguekwang.media.data.settings.AppSettings
 import dev.nguekwang.media.ui.Actions
 import dev.nguekwang.media.ui.common.EmptyState
 import dev.nguekwang.media.ui.common.ErrorBanner
-import dev.nguekwang.media.ui.common.SectionHeader
+import dev.nguekwang.media.ui.common.SectionDivider
 import dev.nguekwang.media.ui.common.Thumbnail
 
 private data class Category(val label: String, val icon: ImageVector, val route: String)
@@ -125,11 +124,11 @@ fun HomePanel(a: Actions) {
             }
         }
         if (recentPlayed.isNotEmpty()) {
-            SectionHeader(Icons.Filled.History)
+            SectionDivider()
             ThumbRow(recentPlayed) { f, i -> a.open(f, FileQuery(source = Source.RECENT_PLAYED), i) }
         }
         if (recentAdded.isNotEmpty()) {
-            SectionHeader(Icons.Filled.Update)
+            SectionDivider()
             ThumbRow(recentAdded) { f, _ -> a.open(f, FileQuery(kinds = setOf(f.mediaKind), sort = SortOrder.NEWEST), -1) }
         }
     }

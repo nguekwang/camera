@@ -125,6 +125,13 @@ dependencies {
 
     implementation("com.squareup.okhttp3:okhttp:5.5.1")
 
+    // The officina's documents: Markdown to HTML for the preview (GitHub tables, strikethrough, task lists).
+    val commonmark = "0.33.0"
+    implementation("org.commonmark:commonmark:$commonmark")
+    implementation("org.commonmark:commonmark-ext-gfm-tables:$commonmark")
+    implementation("org.commonmark:commonmark-ext-gfm-strikethrough:$commonmark")
+    implementation("org.commonmark:commonmark-ext-task-list-items:$commonmark")
+
     val coil = "3.7.0"
     implementation("io.coil-kt.coil3:coil-compose:$coil")
     implementation("io.coil-kt.coil3:coil-network-okhttp:$coil")

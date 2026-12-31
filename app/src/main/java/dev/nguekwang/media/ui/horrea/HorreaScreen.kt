@@ -1,6 +1,10 @@
 package dev.nguekwang.media.ui.horrea
 
+import androidx.compose.foundation.layout.Row
 import androidx.compose.material.icons.Icons
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import dev.nguekwang.media.ui.common.HorreaHeader
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.MusicNote
@@ -19,23 +23,26 @@ import dev.nguekwang.media.ui.video.VideoListScreen
 
 /**
  * The horrea tab (storage): one bottom tab for what used to be the Videos, Music, Photos and
- * Files tabs (no Home row). The row of symbols under the top bar picks which one is shown; each keeps
- * its own screen, so nothing it could do before is lost.
+ * Files tabs (no Home row). The row of symbols at the top picks which one is shown, and the shown
+ * screen's own symbols (search, sort, view) sit at the right end of that row: there is no top bar.
  */
 @UnstableApi
 @Composable
 fun HorreaScreen(a: Actions) {
     val sub by a.horreaSub
-    val header: @Composable () -> Unit = {
-        PrimaryTabRow(selectedTabIndex = sub) {
-            listOf(
-                Icons.Filled.Videocam to "Videos",
-                Icons.Filled.MusicNote to "Music",
-                Icons.Filled.Image to "Photos",
-                Icons.Filled.Folder to "Files",
-            ).forEachIndexed { i, (icon, label) ->
-                Tab(selected = sub == i, onClick = { a.horreaSub.intValue = i }, icon = { Icon(icon, label) })
+    val header: HorreaHeader = { actions ->
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            PrimaryTabRow(selectedTabIndex = sub, modifier = Modifier.weight(1f)) {
+                listOf(
+                    Icons.Filled.Videocam to "Videos",
+                    Icons.Filled.MusicNote to "Music",
+                    Icons.Filled.Image to "Photos",
+                    Icons.Filled.Folder to "Files",
+                ).forEachIndexed { i, (icon, label) ->
+                    Tab(selected = sub == i, onClick = { a.horreaSub.intValue = i }, icon = { Icon(icon, label) })
+                }
             }
+            actions()
         }
     }
     when (sub) {

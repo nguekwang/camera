@@ -1,5 +1,7 @@
 package dev.nguekwang.media.ui.photo
 
+import dev.nguekwang.media.ui.common.HorreaHeader
+import dev.nguekwang.media.ui.common.ToolRow
 import androidx.compose.foundation.layout.size
 import dev.nguekwang.media.ui.common.InfoLine
 import androidx.compose.material.icons.filled.*
@@ -45,7 +47,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -95,22 +96,25 @@ import dev.nguekwang.media.ui.theme.LightGray
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @UnstableApi
 @Composable
-fun PhotoGridScreen(a: Actions, header: @Composable () -> Unit = {}) {
+fun PhotoGridScreen(a: Actions, header: HorreaHeader = { ToolRow(actions = it) }) {
     var sort by rememberSaveable { mutableStateOf(SortOrder.NEWEST) }
     var byFolder by rememberSaveable { mutableStateOf(false) }
     var folder by rememberSaveable { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxSize()) {
-        TopAppBar(
-            title = { folder?.let { Text("/" + it) } },
-            navigationIcon = { if (folder != null) IconButton(onClick = { folder = null }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
-            actions = {
-                IconButton(onClick = { byFolder = !byFolder; folder = null }) {
-                    Icon(if (byFolder) Icons.Filled.GridView else Icons.Filled.Folder, if (byFolder) "All photos" else "By folder")
-                }
-                SortMenu(sort) { sort = it }
-            },
-        )
-        header()
+        // Back leaves the opened folder (the phone's back gesture; there is no top bar).
+        androidx.activity.compose.BackHandler(enabled = folder != null) { folder = null }
+        header {
+            IconButton(onClick = { byFolder = !byFolder; folder = null }) {
+                Icon(if (byFolder) Icons.Filled.GridView else Icons.Filled.Folder, if (byFolder) "All photos" else "By folder")
+            }
+            SortMenu(sort) { sort = it }
+        }
+        folder?.let { f ->
+            Row(Modifier.fillMaxWidth().clickable { folder = null }.padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", Modifier.size(18.dp))
+                Text(" /" + f, maxLines = 1, overflow = TextOverflow.StartEllipsis, style = MaterialTheme.typography.bodySmall)
+            }
+        }
         if (byFolder && folder == null) {
             val folders by a.c.db.files().photoFolders().collectAsState(initial = emptyList())
             LazyColumn {
