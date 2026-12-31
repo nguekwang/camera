@@ -1,5 +1,7 @@
 package dev.nguekwang.camera.ui.common
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.material.icons.automirrored.filled.*
 import androidx.compose.material.icons.filled.*
 import androidx.compose.foundation.background
@@ -23,7 +25,6 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DownloadDone
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -36,7 +37,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -55,20 +55,25 @@ fun MediaKind.icon(): ImageVector = when (this) {
 
 @Composable
 fun Thumbnail(file: MediaFile, modifier: Modifier = Modifier, size: Dp = 48.dp, corner: Dp = 8.dp) {
-    val shape = RoundedCornerShape(corner)
+    ThumbBox(if (file.mediaKind == MediaKind.OTHER) null else Thumb(file), file.mediaKind.icon(), modifier, size, corner)
+}
+
+/** A rounded square with the picture of [model] cropped into it, or [icon] while there is none. */
+@Composable
+fun ThumbBox(model: Any?, icon: ImageVector, modifier: Modifier = Modifier, size: Dp = 48.dp, corner: Dp = 8.dp) {
     Box(
-        modifier.then(if (size != Dp.Unspecified) Modifier.size(size) else Modifier).clip(shape).background(MaterialTheme.colorScheme.surfaceVariant),
+        modifier.then(if (size != Dp.Unspecified) Modifier.size(size) else Modifier).clip(RoundedCornerShape(corner)).background(MaterialTheme.colorScheme.surfaceVariant),
         contentAlignment = Alignment.Center,
     ) {
-        if (file.mediaKind == MediaKind.OTHER) {
-            Icon(file.mediaKind.icon(), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (model == null) {
+            Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
             SubcomposeAsyncImage(
-                model = Thumb(file),
+                model = model,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
-                error = { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Icon(file.mediaKind.icon(), null, tint = MaterialTheme.colorScheme.onSurfaceVariant) } },
+                error = { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) } },
                 loading = { Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant)) },
             )
         }
@@ -86,31 +91,82 @@ fun FileRow(
     subtitle: String? = null,
     trailing: @Composable (() -> Unit)? = null,
 ) {
+    ListRow(
+        title = file.displayTitle,
+        subtitle = subtitle ?: "${Format.size(file.size)}  ${Format.date(file.modified)}",
+        onClick = onClick,
+        onLongClick = onLongClick,
+        selected = selected,
+        leading = {
+            Thumbnail(file)
+            if (progress != null) ProgressLine(progress, Modifier.align(Alignment.BottomCenter).padding(bottom = 3.dp).width(42.dp))
+        },
+    ) {
+        if (downloaded) Icon(Icons.Filled.DownloadDone, "Downloaded", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp))
+        trailing?.invoke()
+    }
+}
+
+/**
+ * The one list row of the file lists: a 48 dp picture on the left (a check mark on it when
+ * [selected]), the name and a small grey line under it, then [trailing]. [quiet] drops the
+ * press ripple and the vibration on a long press.
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+fun ListRow(
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null,
+    selected: Boolean = false,
+    quiet: Boolean = false,
+    leading: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit,
+    trailing: @Composable RowScope.() -> Unit = {},
+) {
+    val click = if (quiet) {
+        Modifier.combinedClickable(interactionSource = null, indication = null, hapticFeedbackEnabled = false, onClick = onClick, onLongClick = onLongClick)
+    } else {
+        Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick)
+    }
     Row(
         Modifier
             .fillMaxWidth()
             .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .then(click)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box {
-            Thumbnail(file)
-            if (progress != null) ProgressLine(progress, Modifier.align(Alignment.BottomCenter).padding(bottom = 3.dp).width(42.dp))
+            leading()
             if (selected) Icon(Icons.Filled.CheckCircle, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.align(Alignment.TopEnd).size(18.dp))
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(file.displayTitle, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
+            Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
             Text(
-                subtitle ?: "${Format.size(file.size)}  ${Format.date(file.modified)}",
+                subtitle,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        if (downloaded) Icon(Icons.Filled.DownloadDone, "Downloaded", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp))
-        trailing?.invoke()
+        trailing()
     }
+}
+
+/** A one-line settings field with a symbol in front; [secret] hides what is typed. Spaces are dropped. */
+@Composable
+fun KeyField(value: String, onValueChange: (String) -> Unit, icon: ImageVector, label: String, placeholder: String, secret: Boolean = false) {
+    androidx.compose.material3.OutlinedTextField(
+        value = value, onValueChange = { onValueChange(it.trim()) }, singleLine = true,
+        leadingIcon = { Icon(icon, label) }, placeholder = { Text(placeholder) },
+        visualTransformation = if (secret) androidx.compose.ui.text.input.PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
+        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+            keyboardType = if (secret) androidx.compose.ui.text.input.KeyboardType.Password else androidx.compose.ui.text.input.KeyboardType.Ascii,
+            autoCorrectEnabled = false,
+        ),
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+    )
 }
 
 /** An empty screen: one large icon, and an optional icon button under it. */
@@ -235,3 +291,62 @@ fun ToolRow(title: (@Composable () -> Unit)? = null, actions: @Composable RowSco
 
 /** The row of symbols that picks a horrea kind, with the shown kind's own symbols at its right end. */
 typealias HorreaHeader = @Composable (actions: @Composable RowScope.() -> Unit) -> Unit
+
+/**
+ * The one row of symbols under the bottom tabs that picks a sub tab (horrea, officina), with the
+ * shown screen's own symbols, if any, at its right end.
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+fun SubTabs(selected: Int, tabs: List<Pair<ImageVector, String>>, onSelect: (Int) -> Unit, actions: @Composable RowScope.() -> Unit = {}) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        androidx.compose.material3.PrimaryTabRow(selectedTabIndex = selected, modifier = Modifier.weight(1f)) {
+            tabs.forEachIndexed { i, (icon, label) ->
+                androidx.compose.material3.Tab(selected = selected == i, onClick = { onSelect(i) }, icon = { Icon(icon, label) })
+            }
+        }
+        actions()
+    }
+}
+
+/**
+ * The one dialog that asks for a name or a short text: the dialog's symbol, a text field, and
+ * OK while [valid] holds for the trimmed text. [onOk] gets the trimmed text.
+ */
+@Composable
+fun NameDialog(
+    icon: ImageVector,
+    initial: String,
+    onDismiss: () -> Unit,
+    singleLine: Boolean = true,
+    valid: (String) -> Boolean = { it.isNotBlank() },
+    onOk: (String) -> Unit,
+) {
+    var text by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(initial) }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { DialogTitle(icon) },
+        text = { androidx.compose.material3.OutlinedTextField(value = text, onValueChange = { text = it }, singleLine = singleLine) },
+        confirmButton = { OkButton({ onOk(text.trim()) }, enabled = valid(text.trim())) },
+        dismissButton = { CancelButton(onDismiss) },
+    )
+}
+
+/** The one yes/no dialog (delete, clear): the symbol and what it acts on, an optional [text], OK and cancel. */
+@Composable
+fun ConfirmDialog(
+    icon: ImageVector,
+    name: String?,
+    onDismiss: () -> Unit,
+    danger: Boolean = false,
+    text: (@Composable () -> Unit)? = null,
+    onOk: () -> Unit,
+) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { DialogTitle(icon, name) },
+        text = text,
+        confirmButton = { OkButton(onOk, danger = danger) },
+        dismissButton = { CancelButton(onDismiss) },
+    )
+}

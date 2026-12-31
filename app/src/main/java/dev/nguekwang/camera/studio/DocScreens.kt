@@ -1,5 +1,10 @@
 package dev.nguekwang.camera.studio
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import dev.nguekwang.camera.ui.common.NameDialog
+import dev.nguekwang.camera.ui.common.ConfirmDialog
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -8,10 +13,8 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -49,7 +52,6 @@ import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Output
 import androidx.compose.material.icons.filled.Title
 import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FloatingActionButton
@@ -57,18 +59,14 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -85,10 +83,7 @@ import androidx.compose.ui.unit.sp
 import dev.nguekwang.camera.Outputs
 import dev.nguekwang.camera.core.Format
 import dev.nguekwang.camera.ui.Actions
-import dev.nguekwang.camera.ui.common.CancelButton
-import dev.nguekwang.camera.ui.common.DialogTitle
 import dev.nguekwang.camera.ui.common.EmptyState
-import dev.nguekwang.camera.ui.common.OkButton
 import dev.nguekwang.camera.ui.theme.DarkGray
 import dev.nguekwang.camera.ui.theme.Ground
 import dev.nguekwang.camera.ui.theme.LightGray
@@ -197,41 +192,27 @@ fun DocsPane(a: Actions) {
     sender.Dialogs()
 
     renaming?.let { old ->
-        var name by remember(old) { mutableStateOf(old) }
-        AlertDialog(
-            onDismissRequest = { renaming = null },
-            title = { DialogTitle(Icons.Filled.DriveFileRenameOutline) },
-            text = { OutlinedTextField(name, { name = it }, singleLine = true) },
-            confirmButton = {
-                OkButton(enabled = DocStore.valid(name.trim()), onClick = {
-                    if (store.rename(old, name.trim())) {
-                        links.rename(old, name.trim())
-                        version++
-                    } else {
-                        a.message("\u26A0")
-                    }
-                    renaming = null
-                })
-            },
-            dismissButton = { CancelButton { renaming = null } },
-        )
+        key(old) {
+            NameDialog(Icons.Filled.DriveFileRenameOutline, old, onDismiss = { renaming = null }, valid = DocStore::valid) { name ->
+                if (store.rename(old, name)) {
+                    links.rename(old, name)
+                    version++
+                } else {
+                    a.message("\u26A0")
+                }
+                renaming = null
+            }
+        }
     }
 
     deleting?.let { name ->
-        AlertDialog(
-            onDismissRequest = { deleting = null },
-            title = { DialogTitle(Icons.Filled.Delete, name) },
-            confirmButton = {
-                OkButton(danger = true, onClick = {
-                    // Only the phone's copy: what is on GitHub stays.
-                    store.delete(name)
-                    links.set(name, null)
-                    deleting = null
-                    version++
-                })
-            },
-            dismissButton = { CancelButton { deleting = null } },
-        )
+        ConfirmDialog(Icons.Filled.Delete, name, onDismiss = { deleting = null }, danger = true) {
+            // Only the phone's copy: what is on GitHub stays.
+            store.delete(name)
+            links.set(name, null)
+            deleting = null
+            version++
+        }
     }
 }
 

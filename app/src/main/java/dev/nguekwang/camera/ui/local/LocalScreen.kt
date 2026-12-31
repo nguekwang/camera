@@ -1,5 +1,8 @@
 package dev.nguekwang.camera.ui.local
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import dev.nguekwang.camera.ui.common.ConfirmDialog
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.WindowInsets
@@ -15,7 +18,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,12 +30,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.DriveFileMove
 import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.ContentCopy
@@ -50,7 +49,6 @@ import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -64,18 +62,15 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -84,7 +79,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.util.UnstableApi
-import coil3.compose.SubcomposeAsyncImage
 import dev.nguekwang.camera.core.ErrorText
 import dev.nguekwang.camera.core.Format
 import dev.nguekwang.camera.core.MediaKind
@@ -96,15 +90,14 @@ import dev.nguekwang.camera.data.local.StorageAccess
 import dev.nguekwang.camera.data.local.Volume
 import dev.nguekwang.camera.data.work.WorkScheduler
 import dev.nguekwang.camera.ui.Actions
-import dev.nguekwang.camera.ui.common.CancelButton
-import dev.nguekwang.camera.ui.common.DialogTitle
 import dev.nguekwang.camera.ui.common.EmptyState
 import dev.nguekwang.camera.ui.common.ErrorBanner
-import dev.nguekwang.camera.ui.common.OkButton
 import dev.nguekwang.camera.ui.common.SortMenu
 import dev.nguekwang.camera.ui.common.icon
+import dev.nguekwang.camera.ui.common.ListRow
+import dev.nguekwang.camera.ui.common.ThumbBox
 import dev.nguekwang.camera.ui.files.MoveDialog
-import dev.nguekwang.camera.ui.music.NameDialog
+import dev.nguekwang.camera.ui.common.NameDialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -330,21 +323,16 @@ private fun Browser(a: Actions, context: Context, initialPath: String?, initialS
                 }
             }
         }
-        is Ask.Delete -> AlertDialog(
-            onDismissRequest = { ask = null },
-            title = { DialogTitle(Icons.Filled.Delete, "${q.files.size}") },
+        is Ask.Delete -> ConfirmDialog(
+            Icons.Filled.Delete, "${q.files.size}", onDismiss = { ask = null }, danger = true,
             text = {
                 // Names stay as text so the user sees exactly what goes.
                 Column { q.files.take(5).forEach { Text(it.name, maxLines = 1, overflow = TextOverflow.Ellipsis) }; if (q.files.size > 5) Text("+${q.files.size - 5}") }
             },
-            confirmButton = {
-                OkButton({
-                    ask = null
-                    work { withContext(Dispatchers.IO) { LocalFiles.delete(q.files) } }
-                }, danger = true)
-            },
-            dismissButton = { CancelButton { ask = null } },
-        )
+        ) {
+            ask = null
+            work { withContext(Dispatchers.IO) { LocalFiles.delete(q.files) } }
+        }
         is Ask.Upload -> MoveDialog(a, "", onDismiss = { ask = null }) { dest ->
             ask = null
             work {
@@ -388,53 +376,20 @@ private fun VolumeList(volumes: List<Volume>, onOpen: (Volume) -> Unit) {
 private fun Modifier.combinedClickableCompat(onClick: () -> Unit): Modifier =
     this.then(Modifier.combinedClickable(interactionSource = null, indication = null, onClick = onClick))
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun EntryRow(e: LocalEntry, selected: Boolean, onClick: () -> Unit, onLongClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth()
-            .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)
-            .combinedClickable(
-                interactionSource = null, indication = null, hapticFeedbackEnabled = false,
-                onClick = onClick, onLongClick = onLongClick,
-            )
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box {
-            EntryIcon(e, 48.dp)
-            if (selected) Icon(Icons.Filled.CheckCircle, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.align(Alignment.TopEnd).size(18.dp))
-        }
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(e.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
-            Text(
-                (if (e.isDir) (if (e.children >= 0) "${e.children}" else "") else Format.size(e.size)) + "  " + Format.date(e.modified),
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
+    ListRow(
+        title = e.name,
+        subtitle = (if (e.isDir) (if (e.children >= 0) "${e.children}" else "") else Format.size(e.size)) + "  " + Format.date(e.modified),
+        onClick = onClick, onLongClick = onLongClick, selected = selected, quiet = true,
+        leading = { EntryIcon(e, 48.dp) },
+    )
 }
 
 @Composable
 private fun EntryIcon(e: LocalEntry, size: Dp) {
-    val shape = RoundedCornerShape(8.dp)
-    Box(Modifier.size(size).clip(shape).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
-        val icon: ImageVector = if (e.isDir) Icons.Filled.Folder else if (e.kind == MediaKind.OTHER) Icons.AutoMirrored.Filled.InsertDriveFile else e.kind.icon()
-        if (e.kind == MediaKind.IMAGE) {
-            SubcomposeAsyncImage(
-                model = Uri.fromFile(e.file).toString(),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-                error = { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) } },
-                loading = { Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant)) },
-            )
-        } else {
-            Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
+    val icon: ImageVector = if (e.isDir) Icons.Filled.Folder else if (e.kind == MediaKind.OTHER) Icons.AutoMirrored.Filled.InsertDriveFile else e.kind.icon()
+    ThumbBox(if (e.kind == MediaKind.IMAGE) Uri.fromFile(e.file).toString() else null, icon, size = size)
 }
 
 private fun mimeOf(file: File): String =

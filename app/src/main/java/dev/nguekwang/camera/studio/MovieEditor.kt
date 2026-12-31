@@ -1,5 +1,8 @@
 package dev.nguekwang.camera.studio
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import dev.nguekwang.camera.ui.common.NameDialog
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
@@ -57,14 +60,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -72,10 +73,8 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -92,7 +91,6 @@ import dev.nguekwang.camera.core.Format
 import dev.nguekwang.camera.ui.Actions
 import dev.nguekwang.camera.ui.common.CancelButton
 import dev.nguekwang.camera.ui.common.DialogTitle
-import dev.nguekwang.camera.ui.common.OkButton
 import dev.nguekwang.camera.ui.theme.DarkGray
 import dev.nguekwang.camera.ui.theme.Ground
 import dev.nguekwang.camera.ui.theme.LightGray
@@ -360,14 +358,10 @@ private fun MovieEditor(a: Actions, project: Project, store: ProjectStore, initi
     if (captioning) {
         val clip = movie.clips.getOrNull(selected)
         if (clip == null) captioning = false else {
-            var text by remember { mutableStateOf(clip.text) }
-            AlertDialog(
-                onDismissRequest = { captioning = false },
-                title = { DialogTitle(Icons.Filled.Title) },
-                text = { OutlinedTextField(text, { text = it }) },
-                confirmButton = { OkButton(onClick = { edit(MovieEdit.replace(movie, selected, clip.copy(text = text.trim()))); captioning = false }) },
-                dismissButton = { CancelButton { captioning = false } },
-            )
+            NameDialog(Icons.Filled.Title, clip.text, onDismiss = { captioning = false }, singleLine = false, valid = { true }) { text ->
+                edit(MovieEdit.replace(movie, selected, clip.copy(text = text)))
+                captioning = false
+            }
         }
     }
 

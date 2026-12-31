@@ -21,6 +21,7 @@ import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.Options
 import coil3.request.crossfade
 import dev.nguekwang.camera.AppContainer
+import dev.nguekwang.camera.core.Hash
 import dev.nguekwang.camera.core.MediaKind
 import dev.nguekwang.camera.data.db.MediaFile
 import kotlinx.coroutines.Dispatchers
@@ -30,7 +31,6 @@ import okio.FileSystem
 import okio.Path.Companion.toOkioPath
 import java.io.File
 import java.io.FileOutputStream
-import java.security.MessageDigest
 
 /** Thumbnail model: Coil loads one of these for any file kind. */
 data class Thumb(val file: MediaFile)
@@ -102,15 +102,11 @@ class ThumbFetcher(
     }
 
     private suspend fun videoFrame(f: MediaFile): File = withContext(Dispatchers.IO) {
-        val name = MessageDigest.getInstance("SHA-1").digest("${f.fileId}:${f.path}".toByteArray())
-            .joinToString("") { "%02x".format(it) } + ".jpg"
+        val name = Hash.sha1Hex("${f.fileId}:${f.path}") + ".jpg"
         val out = File(c.videoThumbDir, name)
         if (out.exists()) return@withContext out
-        val r = MediaMetadataRetriever()
+        val r = c.repository.openRetriever(f)
         try {
-            val uri = c.repository.playableUri(f)
-            if (uri.startsWith("file:")) r.setDataSource(File(java.net.URI(uri)).absolutePath)
-            else r.setDataSource(uri, mapOf("Authorization" to c.downloadAuth.current().token))
             val durMs = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0
             val atUs = (minOf(10_000L, durMs / 10)) * 1000
             val bmp: Bitmap = (if (Build.VERSION.SDK_INT >= 27) {

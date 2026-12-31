@@ -1,5 +1,10 @@
 package dev.nguekwang.camera.studio
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import dev.nguekwang.camera.ui.common.NameDialog
+import dev.nguekwang.camera.ui.common.ConfirmDialog
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -41,17 +46,12 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -68,7 +68,7 @@ import dev.nguekwang.camera.ui.Actions
 import dev.nguekwang.camera.ui.common.CancelButton
 import dev.nguekwang.camera.ui.common.DialogTitle
 import dev.nguekwang.camera.ui.common.EmptyState
-import dev.nguekwang.camera.ui.common.OkButton
+import dev.nguekwang.camera.ui.common.SubTabs
 import dev.nguekwang.camera.ui.theme.DarkGray
 
 fun StudioKind.icon(): ImageVector = when (this) {
@@ -122,12 +122,7 @@ fun StudioScreen(a: Actions) {
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            TabRow(selectedTabIndex = tab) {
-                StudioKind.entries.forEachIndexed { i, k ->
-                    Tab(selected = tab == i, onClick = { tab = i }, icon = { Icon(k.icon(), k.dir) })
-                }
-                Tab(selected = docs, onClick = { tab = StudioKind.entries.size }, icon = { Icon(Icons.Filled.Description, "doc") })
-            }
+            SubTabs(tab, StudioKind.entries.map { it.icon() to it.dir } + (Icons.Filled.Description to "doc"), { tab = it })
             if (docs) {
                 DocsPane(a)
             } else if (projects.isEmpty()) {
@@ -233,34 +228,20 @@ fun StudioScreen(a: Actions) {
     }
 
     renaming?.let { p ->
-        var name by remember(p) { mutableStateOf(p.meta.name) }
-        AlertDialog(
-            onDismissRequest = { renaming = null },
-            title = { DialogTitle(Icons.Filled.DriveFileRenameOutline) },
-            text = { OutlinedTextField(name, { name = it }, singleLine = true) },
-            confirmButton = {
-                OkButton(enabled = name.isNotBlank(), onClick = {
-                    store.rename(p.meta.id, name.trim())
-                    renaming = null
-                    version++
-                })
-            },
-            dismissButton = { CancelButton { renaming = null } },
-        )
+        key(p) {
+            NameDialog(Icons.Filled.DriveFileRenameOutline, p.meta.name, onDismiss = { renaming = null }) { name ->
+                store.rename(p.meta.id, name)
+                renaming = null
+                version++
+            }
+        }
     }
 
     deleting?.let { p ->
-        AlertDialog(
-            onDismissRequest = { deleting = null },
-            title = { DialogTitle(Icons.Filled.Delete, p.meta.name) },
-            confirmButton = {
-                OkButton(danger = true, onClick = {
-                    store.delete(p.meta.id)
-                    deleting = null
-                    version++
-                })
-            },
-            dismissButton = { CancelButton { deleting = null } },
-        )
+        ConfirmDialog(Icons.Filled.Delete, p.meta.name, onDismiss = { deleting = null }, danger = true) {
+            store.delete(p.meta.id)
+            deleting = null
+            version++
+        }
     }
 }

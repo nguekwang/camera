@@ -1,25 +1,28 @@
 package dev.nguekwang.camera.ui.horrea
 
-import androidx.compose.foundation.layout.Row
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.material.icons.Icons
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import dev.nguekwang.camera.ui.common.HorreaHeader
+import dev.nguekwang.camera.ui.common.SubTabs
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Videocam
-import androidx.compose.material3.Icon
-import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Tab
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.media3.common.util.UnstableApi
 import dev.nguekwang.camera.ui.Actions
 import dev.nguekwang.camera.ui.files.FilesScreen
 import dev.nguekwang.camera.ui.music.MusicScreen
 import dev.nguekwang.camera.ui.photo.PhotoGridScreen
 import dev.nguekwang.camera.ui.video.VideoListScreen
+
+private val HORREA_TABS = listOf(
+    Icons.Filled.Videocam to "Videos",
+    Icons.Filled.MusicNote to "Music",
+    Icons.Filled.Image to "Photos",
+    Icons.Filled.Folder to "Files",
+)
 
 /**
  * The horrea tab (storage): one bottom tab for what used to be the Videos, Music, Photos and
@@ -31,19 +34,7 @@ import dev.nguekwang.camera.ui.video.VideoListScreen
 fun HorreaScreen(a: Actions) {
     val sub by a.horreaSub
     val header: HorreaHeader = { actions ->
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            PrimaryTabRow(selectedTabIndex = sub, modifier = Modifier.weight(1f)) {
-                listOf(
-                    Icons.Filled.Videocam to "Videos",
-                    Icons.Filled.MusicNote to "Music",
-                    Icons.Filled.Image to "Photos",
-                    Icons.Filled.Folder to "Files",
-                ).forEachIndexed { i, (icon, label) ->
-                    Tab(selected = sub == i, onClick = { a.horreaSub.intValue = i }, icon = { Icon(icon, label) })
-                }
-            }
-            actions()
-        }
+        SubTabs(sub, HORREA_TABS, { a.horreaSub.intValue = it }, actions)
     }
     when (sub) {
         0 -> VideoListScreen(a, header)

@@ -1,25 +1,23 @@
 package dev.nguekwang.camera.ui.music
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import dev.nguekwang.camera.ui.common.NameDialog
+import dev.nguekwang.camera.ui.common.ConfirmDialog
 import dev.nguekwang.camera.ui.common.HorreaHeader
 import dev.nguekwang.camera.ui.common.ToolRow
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material.icons.automirrored.filled.*
 import androidx.compose.material.icons.filled.*
-import androidx.compose.ui.graphics.vector.ImageVector
-import dev.nguekwang.camera.ui.common.CancelButton
-import dev.nguekwang.camera.ui.common.OkButton
-import dev.nguekwang.camera.ui.common.DialogTitle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -29,25 +27,20 @@ import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -245,12 +238,10 @@ private fun PlaylistsTab(a: Actions) {
         a.run { a.c.repository.createPlaylist(name) }
     }
     deleting?.let { id ->
-        AlertDialog(
-            onDismissRequest = { deleting = null },
-            title = { DialogTitle(Icons.Filled.Delete, lists.firstOrNull { it.id == id }?.name) },
-            confirmButton = { OkButton({ deleting = null; a.run { a.c.repository.deletePlaylist(id) } }) },
-            dismissButton = { CancelButton { deleting = null } },
-        )
+        ConfirmDialog(Icons.Filled.Delete, lists.firstOrNull { it.id == id }?.name, onDismiss = { deleting = null }) {
+            deleting = null
+            a.run { a.c.repository.deletePlaylist(id) }
+        }
     }
 }
 
@@ -262,15 +253,4 @@ fun Art(path: String?, size: androidx.compose.ui.unit.Dp = 48.dp) {
     }
 }
 
-@Composable
-fun NameDialog(icon: ImageVector, initial: String, onDismiss: () -> Unit, onOk: (String) -> Unit) {
-    var text by remember { mutableStateOf(initial) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { DialogTitle(icon) },
-        text = { OutlinedTextField(value = text, onValueChange = { text = it }, singleLine = true) },
-        confirmButton = { OkButton({ onOk(text.trim()) }, enabled = text.isNotBlank()) },
-        dismissButton = { CancelButton(onDismiss) },
-    )
-}
 
