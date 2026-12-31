@@ -35,7 +35,7 @@ import java.io.File
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], qualifiers = "w400dp-h860dp-xhdpi")
+@Config(sdk = [35], qualifiers = "w400dp-h860dp-xhdpi", application = dev.nguekwang.media.App::class)
 class LocalScreenShotTest {
 
     private fun shoot(name: String, path: String? = null, selection: Set<String> = emptySet()): Bitmap {

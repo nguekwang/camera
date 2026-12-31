@@ -223,7 +223,7 @@ class PlaybackService : MediaLibraryService() {
         scope.cancel()
         super.onDestroy()
         running = false
-        dev.nguekwang.media.SelfUpdate.idle()
+        dev.nguekwang.media.Host.onPlaybackIdle()
     }
 
     private inner class LibraryCallback : MediaLibrarySession.Callback {

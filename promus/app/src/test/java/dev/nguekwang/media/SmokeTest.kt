@@ -17,7 +17,7 @@ import org.robolectric.annotation.Config
 /** Starts the real components once, to catch crashes at start-up (no device here). */
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
+@Config(sdk = [35], application = App::class)
 class SmokeTest {
     @Test fun mainActivityStartsAndDrawsHome() {
         // Robolectric does not bind real services; hand it a component name so the

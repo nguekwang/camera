@@ -1,5 +1,7 @@
 # Promus (B2 media)
 
+Part of fons since 0.24.0: this folder is the library module `:promus`, built into the fons APK (package `dev.nguekwang.camera`) with its own launcher icon. Its version, signing, releases and self update are fons's (see the README at the top of the repository). The notes below are from when Promus was its own app.
+
 A native Android app for watching and listening to the videos, music and photos in a private Backblaze B2 bucket. It also manages files: storage breakdown, cleanup of duplicate and large files, upload, move, rename, delete, and download for offline use.
 
 There is no server. The app talks to the B2 native API (v3) directly.

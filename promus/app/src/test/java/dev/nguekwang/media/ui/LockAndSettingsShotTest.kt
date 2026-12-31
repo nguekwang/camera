@@ -1,5 +1,8 @@
 package dev.nguekwang.media.ui
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CreateNewFolder
+import androidx.compose.material.icons.filled.Screenshot
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Looper
@@ -31,7 +34,7 @@ import java.io.File
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], qualifiers = "w400dp-h860dp-xhdpi")
+@Config(sdk = [35], qualifiers = "w400dp-h860dp-xhdpi", application = dev.nguekwang.media.App::class)
 class LockAndSettingsShotTest {
 
     private fun shoot(name: String, content: @androidx.compose.runtime.Composable (FragmentActivity) -> Unit) {
@@ -50,6 +53,32 @@ class LockAndSettingsShotTest {
     @Test fun lockScreen() = shoot("lock") { LockScreen(it, AppLock()) }
 
     @Test fun settings() = shoot("settings-b2") { activity ->
+        val context = LocalContext.current
+        val nav = rememberNavController()
+        val scope = rememberCoroutineScope()
+        val actions = remember {
+            val app = context.applicationContext as App
+            Actions(app.container, PlayerConnection(context), nav, context, scope, SnackbarHostState())
+        }
+        NavHost(nav, startDestination = "s") { composable("s") { SettingsScreen(actions) } }
+    }
+
+    /** The whole settings screen, with the camera's two folder rows that fons adds (CameraApp). */
+    @Config(qualifiers = "w400dp-h2400dp-xhdpi")
+    @Test fun settingsWithCameraFolders() {
+        val noop: (android.app.Activity) -> Unit = {}
+        dev.nguekwang.media.Host.folders = listOf(
+            dev.nguekwang.media.Host.Folder(Icons.Filled.CreateNewFolder, "Save folder", { "Internal storage/DCIM/fons" }, noop),
+            dev.nguekwang.media.Host.Folder(Icons.Filled.Screenshot, "Shots", { null }, noop),
+        )
+        try {
+            settingsShot("settings-camera-folders")
+        } finally {
+            dev.nguekwang.media.Host.folders = emptyList()
+        }
+    }
+
+    private fun settingsShot(name: String) = shoot(name) { activity ->
         val context = LocalContext.current
         val nav = rememberNavController()
         val scope = rememberCoroutineScope()

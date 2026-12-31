@@ -55,7 +55,8 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import coil3.SingletonImageLoader
-import dev.nguekwang.media.BuildConfig
+import dev.nguekwang.media.Host
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.nguekwang.media.core.ErrorText
 import dev.nguekwang.media.core.Format
 import dev.nguekwang.media.data.settings.AppSettings
@@ -250,8 +251,24 @@ fun SettingsScreen(a: Actions) {
                 a.player.controller.value?.repeatMode = v
             }
 
+            if (Host.folders.isNotEmpty()) {
+                // The camera's folders: the save folder for events and the screenshot folder.
+                SectionHeader(Icons.Filled.PhotoCamera)
+                var shown by remember { mutableStateOf(0) }
+                // Read again when coming back from Android's folder picker.
+                LifecycleResumeEffect(Unit) { shown++; onPauseOrDispose {} }
+                Host.folders.forEach { f ->
+                    val label = remember(shown) { f.label(context) }
+                    ListItem(
+                        modifier = Modifier.clickable { context.activity()?.let(f.pick) },
+                        leadingContent = { Icon(f.icon, f.description) },
+                        headlineContent = { Text(label ?: "\u2014") },
+                    )
+                }
+            }
+
             SectionHeader(Icons.Filled.Info)
-            ListItem(headlineContent = { Text("v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})") })
+            ListItem(headlineContent = { Text("v${Host.versionName} (${Host.versionCode})") })
             HorizontalDivider()
         }
     }
@@ -345,4 +362,10 @@ private fun <T> ChoiceRow(icon: ImageVector, label: String, value: Opt, options:
             }
         },
     )
+}
+
+private tailrec fun android.content.Context.activity(): android.app.Activity? = when (this) {
+    is android.app.Activity -> this
+    is android.content.ContextWrapper -> baseContext.activity()
+    else -> null
 }

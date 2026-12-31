@@ -1,0 +1,32 @@
+package dev.nguekwang.media
+
+import android.app.Activity
+import android.content.Context
+import androidx.compose.ui.graphics.vector.ImageVector
+
+/**
+ * What the fons app around Promus provides. Promus is a library module of fons: it cannot see
+ * the app's code, so the app fills these in when it starts (CameraApp).
+ */
+object Host {
+    /** The app's version, for the settings screen and the user agent. */
+    @Volatile var versionName: String = "0"
+    @Volatile var versionCode: Int = 0
+
+    /** Called when playback stops, so a waiting app update can install. */
+    @Volatile var onPlaybackIdle: () -> Unit = {}
+
+    /** The camera's folders, shown on the settings screen. */
+    @Volatile var folders: List<Folder> = emptyList()
+
+    /**
+     * A folder the camera uses. [label] is its path for the screen (null while none is chosen);
+     * [pick] opens Android's folder picker.
+     */
+    class Folder(
+        val icon: ImageVector,
+        val description: String,
+        val label: (Context) -> String?,
+        val pick: (Activity) -> Unit,
+    )
+}

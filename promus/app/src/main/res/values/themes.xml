@@ -8,5 +8,5 @@
         <item name="android:windowBackground">@android:color/black</item>
     </style>
     <color name="bg">#000000</color>
-    <color name="launcher_bg">#000000</color>
+    <color name="promus_launcher_bg">#000000</color>
 </resources>

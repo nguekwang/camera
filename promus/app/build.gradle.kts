@@ -1,19 +1,11 @@
-import java.util.Properties
-
+// Promus, the media library part of fons. A library module: the APK, its package name, version
+// and signing are set in app/build.gradle.kts.
 plugins {
-    id("com.android.application")
+    id("com.android.library")
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.kotlin.plugin.serialization")
     id("com.google.devtools.ksp")
 }
-
-// Release signing: read from keystore.properties (not in git) or environment variables.
-val signingProps = Properties().apply {
-    val f = rootProject.file("keystore.properties")
-    if (f.exists()) f.inputStream().use { load(it) }
-}
-fun signingValue(key: String, env: String): String? =
-    signingProps.getProperty(key) ?: System.getenv(env)
 
 android {
     namespace = "dev.nguekwang.media"
@@ -23,43 +15,11 @@ android {
         }
     }
 
-    // English only: no other language is packed, so the phone's language cannot change the app.
-    androidResources {
-        localeFilters += "en"
-    }
+    // English only: app/build.gradle.kts keeps only English resources in the APK.
 
     defaultConfig {
-        applicationId = "dev.nguekwang.media"
         minSdk = 26
-        targetSdk = 37
-        versionCode = 8
-        versionName = "0.7.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-    }
-
-    signingConfigs {
-        val storePath = signingValue("storeFile", "B2MEDIA_STORE_FILE")
-        if (storePath != null) {
-            create("release") {
-                storeFile = file(storePath)
-                storePassword = signingValue("storePassword", "B2MEDIA_STORE_PASSWORD")
-                keyAlias = signingValue("keyAlias", "B2MEDIA_KEY_ALIAS")
-                keyPassword = signingValue("keyPassword", "B2MEDIA_KEY_PASSWORD")
-            }
-        }
-    }
-
-    buildTypes {
-        debug {
-            // Installs next to the release build.
-            applicationIdSuffix = ".debug"
-            versionNameSuffix = "-debug"
-            signingConfigs.findByName("release")?.let { signingConfig = it }
-        }
-        release {
-            isMinifyEnabled = false
-            signingConfig = signingConfigs.findByName("release")
-        }
     }
 
     compileOptions {
