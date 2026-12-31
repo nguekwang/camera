@@ -8,19 +8,15 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** The copy buttons put the command text, and nothing else, on the clipboard. */
+/** The guide's copy buttons put the command text, and nothing else, on the clipboard. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = android.app.Application::class)
-class CredentialCommandsTest {
+class CopyCommandTest {
     private val context = ApplicationProvider.getApplicationContext<android.app.Application>()
     private fun clipText() = context.getSystemService(ClipboardManager::class.java).primaryClip!!.getItemAt(0).text.toString()
 
-    @Test fun commands() {
-        assertEquals("gh auth token", CredentialCommands.GH)
-    }
-
-    @Test fun copiesGhCommand() {
-        copyCommand(context, "gh key cmd", CredentialCommands.GH)
+    @Test fun copiesCommand() {
+        copyCommand(context, "command", "gh auth token")
         assertEquals("gh auth token", clipText())
     }
 }
