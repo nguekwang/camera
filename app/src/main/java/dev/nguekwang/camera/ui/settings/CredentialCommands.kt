@@ -22,11 +22,10 @@ import androidx.compose.ui.unit.dp
  * One-line commands the owner pastes into a terminal on the PC (Arch Linux) to show the
  * credentials that the PC already has, so they can be typed into this screen.
  * The buttons copy the command text only: the app never copies a key or token itself.
+ * The B2 key has no command: it is set up from several phones, which have no rclone remote,
+ * so the owner keeps one bucket-only key from the B2 web console and pastes it on each phone.
  */
 object CredentialCommands {
-    /** B2: the keyID and applicationKey of the rclone remote named "b2". */
-    const val B2 = "rclone config show b2"
-
     /** GitHub: the token the gh command line tool is signed in with. */
     const val GH = "gh auth token"
 }

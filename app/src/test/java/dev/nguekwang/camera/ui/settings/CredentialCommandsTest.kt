@@ -16,13 +16,7 @@ class CredentialCommandsTest {
     private fun clipText() = context.getSystemService(ClipboardManager::class.java).primaryClip!!.getItemAt(0).text.toString()
 
     @Test fun commands() {
-        assertEquals("rclone config show b2", CredentialCommands.B2)
         assertEquals("gh auth token", CredentialCommands.GH)
-    }
-
-    @Test fun copiesB2Command() {
-        copyCommand(context, "B2 key cmd", CredentialCommands.B2)
-        assertEquals("rclone config show b2", clipText())
     }
 
     @Test fun copiesGhCommand() {

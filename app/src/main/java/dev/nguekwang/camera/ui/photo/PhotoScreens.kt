@@ -220,7 +220,7 @@ fun PhotoViewerScreen(a: Actions, queryId: Int, index: Int, path: String) {
         HorizontalPager(state = pager, userScrollEnabled = !zoomed, beyondViewportPageCount = 1, key = { it }) { page ->
             val f = items[page]
             if (f == null) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-            else ZoomableImage(f, onTap = { chrome = !chrome }, onZoomChanged = { if (page == pager.currentPage) zoomed = it })
+            else ZoomableImage(Thumb(f), f.name, f.path, onTap = { chrome = !chrome }, onZoomChanged = { if (page == pager.currentPage) zoomed = it })
         }
         if (chrome && current != null) {
             Column(Modifier.fillMaxWidth().background(Color(0x99000000)).statusBarsPadding()) {
@@ -253,14 +253,17 @@ private fun PhotoInfo(a: Actions, f: MediaFile, modifier: Modifier) {
     }
 }
 
-/** Pinch to zoom (1x to 5x), drag to pan while zoomed, double tap to toggle zoom. */
+/**
+ * Pinch to zoom (1x to 5x), drag to pan while zoomed, double tap to toggle zoom. Used for the
+ * photos in horrea and the snaps opened from the fons tab. [model] is what Coil loads.
+ */
 @Composable
-private fun ZoomableImage(file: MediaFile, onTap: () -> Unit, onZoomChanged: (Boolean) -> Unit) {
+fun ZoomableImage(model: Any, description: String, key: Any, onTap: () -> Unit, onZoomChanged: (Boolean) -> Unit) {
     var scale by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
     Box(
         Modifier.fillMaxSize()
-            .pointerInput(file.path) {
+            .pointerInput(key) {
                 detectTapGestures(
                     onTap = { onTap() },
                     onDoubleTap = { tap ->
@@ -275,7 +278,7 @@ private fun ZoomableImage(file: MediaFile, onTap: () -> Unit, onZoomChanged: (Bo
                     },
                 )
             }
-            .pointerInput(file.path) {
+            .pointerInput(key) {
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false)
                     do {
@@ -296,8 +299,8 @@ private fun ZoomableImage(file: MediaFile, onTap: () -> Unit, onZoomChanged: (Bo
         contentAlignment = Alignment.Center,
     ) {
         SubcomposeAsyncImage(
-            model = Thumb(file),
-            contentDescription = file.name,
+            model = model,
+            contentDescription = description,
             contentScale = ContentScale.Fit,
             modifier = Modifier.fillMaxSize().graphicsLayer {
                 scaleX = scale

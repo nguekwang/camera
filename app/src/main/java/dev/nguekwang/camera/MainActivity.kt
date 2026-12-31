@@ -107,7 +107,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var audioWave: WaveformView
     private lateinit var audioDiscard: View
     private lateinit var recTimerRow: View
-    private lateinit var recDot: View
+    private lateinit var modeControls: View
     private lateinit var recTimer: TextView
     private lateinit var analysisExecutor: ExecutorService
     private lateinit var shutterFlash: ShutterFlash
@@ -255,7 +255,7 @@ class MainActivity : AppCompatActivity() {
         audioWave = findViewById(R.id.audio_wave)
         audioDiscard = findViewById(R.id.audio_discard)
         recTimerRow = findViewById(R.id.rec_timer_row)
-        recDot = findViewById(R.id.rec_dot)
+        modeControls = findViewById(R.id.mode_controls)
         recTimer = findViewById(R.id.rec_timer)
         audioDiscard.setOnClickListener { confirmDiscard() }
         findViewById<androidx.compose.ui.platform.ComposeView>(R.id.top_tabs).setContent {
@@ -944,7 +944,7 @@ class MainActivity : AppCompatActivity() {
         showMode()
     }
 
-    /** Starts the time shown under the preview (video) or the waveform (audio). */
+    /** Starts the time shown, while recording, where the toggle and the mode strip were. */
     private fun startRecTimer() {
         recStartedAt = SystemClock.elapsedRealtime()
         showMode()
@@ -1109,10 +1109,11 @@ class MainActivity : AppCompatActivity() {
             audioWave.clear()
         }
         audioDiscard.visibility = if (running) View.VISIBLE else View.INVISIBLE
-        // Photo mode keeps the time's space, so the mode strip does not move between modes.
-        recTimerRow.visibility =
-            if (mode == Mode.PHOTO || mode == Mode.DOCUMENT) View.INVISIBLE else View.VISIBLE
-        recDot.visibility = if (busy) View.VISIBLE else View.INVISIBLE
+        // The time is shown only while a video or audio recording runs, in the place of the
+        // snap/save toggle and the mode strip. They stay laid out (INVISIBLE), so nothing moves.
+        val recordingNow = busy && (mode == Mode.VIDEO || mode == Mode.AUDIO)
+        recTimerRow.visibility = if (recordingNow) View.VISIBLE else View.GONE
+        modeControls.visibility = if (recordingNow) View.INVISIBLE else View.VISIBLE
         showRecTime()
     }
 

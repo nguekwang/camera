@@ -124,10 +124,6 @@ fun SettingsScreen(a: Actions) {
                         else Icon(Icons.Filled.CloudSync, "Save and test connection")
                     }
                 }
-                // Commands to paste into the PC's terminal; they show the keys the PC already has.
-                Row(Modifier.padding(top = 8.dp)) {
-                    CopyCommandButton("B2 key cmd", CredentialCommands.B2)
-                }
                 when (val r = testResult) {
                     is TestResult.Ok -> Column(Modifier.padding(top = 8.dp)) {
                         InfoLine(Icons.Filled.CheckCircle, r.info.bucket, "Connected. Bucket")
