@@ -159,8 +159,6 @@ fun SettingsScreen(a: Actions) {
                 // Commands to paste into the PC's terminal; they show the keys the PC already has.
                 Row(Modifier.padding(top = 8.dp)) {
                     CopyCommandButton("B2 key cmd", CredentialCommands.B2)
-                    Spacer(Modifier.width(8.dp))
-                    CopyCommandButton("gh key cmd", CredentialCommands.GH)
                 }
                 when (val r = testResult) {
                     is TestResult.Ok -> Column(Modifier.padding(top = 8.dp)) {
@@ -173,6 +171,10 @@ fun SettingsScreen(a: Actions) {
                     null -> {}
                 }
             }
+
+            // GitHub, for documents (Markdown and program sources); the B2 key above is for media.
+            SectionDivider()
+            GitHubSettings(a)
 
             SectionDivider()
             ListItem(
@@ -224,7 +226,7 @@ fun SettingsScreen(a: Actions) {
     )
 }
 
-private const val TOKEN_MASK = "********"
+internal const val TOKEN_MASK = "********"
 
 private sealed interface TestResult {
     data class Ok(val info: dev.nguekwang.media.data.api.InfoDto) : TestResult

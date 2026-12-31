@@ -33,6 +33,8 @@ class AppContainer(private val context: Context) {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val settings = SettingsRepository(context)
     val secrets = SecretStore(context)
+    /** The GitHub token, for documents. */
+    val ghToken = dev.nguekwang.media.data.settings.GitHubTokenStore(context)
     val db: AppDatabase = AppDatabase.create(context)
     val notices = PlaybackNotices()
     /** Screen lock: fingerprint or face every time the app comes to the front. */
@@ -111,6 +113,9 @@ class AppContainer(private val context: Context) {
     }
 
     val repository = LibraryRepository(context, this)
+
+    /** GitHub for documents: Markdown and program sources. Pictures, movies and sound stay on B2. */
+    val github = dev.nguekwang.media.data.api.GitHub(baseHttp, token = { ghToken.get() })
 
     val artDir: File get() = File(context.filesDir, "art").apply { mkdirs() }
     val videoThumbDir: File get() = File(context.cacheDir, "vthumb").apply { mkdirs() }

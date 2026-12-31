@@ -24,8 +24,8 @@ android {
         applicationId = "dev.nguekwang.camera"
         minSdk = 26
         targetSdk = 37
-        versionCode = 36
-        versionName = "0.33.0"
+        versionCode = 37
+        versionName = "0.34.0"
     }
 
     // Release builds are signed in GitHub Actions (.github/workflows/release.yml).
