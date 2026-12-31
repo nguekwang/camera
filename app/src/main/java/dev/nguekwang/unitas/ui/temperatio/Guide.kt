@@ -160,8 +160,8 @@ fun KeyButtons(guide: Guide, testing: Boolean, connectDescription: String, onCon
 
 /**
  * The guide page, full screen. The device's back gesture closes it. No headings (AGENTS.md): the
- * first-time steps and the later-time steps are two groups split by the shared divider, and
- * everything is centered across and down.
+ * first-time steps and the later-time steps are two groups split by the shared divider, centered
+ * down. The steps are sentences, left-aligned.
  */
 @Composable
 fun GuidePage(guide: Guide, onClose: () -> Unit) {
@@ -187,8 +187,9 @@ fun GuidePage(guide: Guide, onClose: () -> Unit) {
 @Composable
 private fun Steps(steps: List<GuideStep>) {
     steps.forEachIndexed { i, step ->
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(stepText("${i + 1}. ", step), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+        // A step is a sentence, so it is left-aligned (AGENTS.md); where it runs is a name, centered.
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(stepText("${i + 1}. ", step), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.fillMaxWidth())
             step.commands.forEach { c ->
                 if (c.label == null) CommandBlock(c.text)
                 else Column(verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {

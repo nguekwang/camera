@@ -157,7 +157,7 @@ class VideoPlayerActivity : ComponentActivity() {
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             Icon(Icons.Filled.Warning, null, tint = LightGray)
-                            Text(msg, color = LightGray, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                            Text(msg, color = LightGray)
                             FillButton(onClick = {
                                 error = null
                                 player.prepare()

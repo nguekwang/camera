@@ -201,7 +201,7 @@ fun NowPlayingScreen(a: Actions) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Filled.Warning, null, tint = MaterialTheme.colorScheme.error)
                     Spacer(Modifier.width(8.dp))
-                    Text(err, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
+                    Text(err, color = MaterialTheme.colorScheme.error)
                 }
                 OutlinedButton(onClick = { a.player.retry() }) { Icon(Icons.Filled.Refresh, "Retry") }
             }
