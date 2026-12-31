@@ -14,9 +14,9 @@ Android app ──(B2 application key, HTTPS)──> B2 API          list, uploa
 
 ## Security
 
-- The app opens only after the owner's fingerprint or face (Android's BiometricPrompt, strong biometrics first). The lock covers every tab, the camera included. It locks again every time no screen of the app is visible; the camera opened from the phone's lock screen is left to the phone's own lock. When the phone has no fingerprint or face set up, the screen lock PIN or pattern is used (Android 11 and later). The recent-apps preview is hidden (Android 13 and later)
+- No fingerprint or face lock of its own (dropped by the owner on 2026-12-31): the phone's own lock guards it
 - The B2 key (keyID and applicationKey) is entered in Settings and stored encrypted with AES-256-GCM under a key that never leaves the Android Keystore. It is in the app's private storage, excluded from backups and device transfer (`data_extraction_rules.xml`), never shown again after saving (the field shows `********`), and can be deleted from the phone with the key-off button. Nothing secret is in the APK
-- The Keystore key does not itself ask for a fingerprint, so automatic sync keeps working in the background (the owner's choice). The biometric lock guards the screens
+- The Keystore key does not itself ask for a fingerprint, so automatic sync keeps working in the background (the owner's choice).
 - Only a key limited to one bucket is accepted. The account's master key, keys for all buckets, and keys that can manage keys or buckets (`writeKeys`, `deleteKeys`, `listKeys`, `writeBuckets`, `deleteBuckets`, `bypassGovernance`) are refused. When the key is limited to a folder (name prefix), the app stays inside it
 - Players, thumbnails and downloads never see the key: they use a download token from `b2_get_download_authorization`, limited to the folder and valid for 1 hour, sent only in the `Authorization` header (never in URLs, so not in cache keys or logs)
 - HTTPS only (`network_security_config.xml`), and every address B2 answers with must be `https://`
@@ -26,7 +26,7 @@ Android app ──(B2 application key, HTTPS)──> B2 API          list, uploa
 
 | Path | Contents |
 | --- | --- |
-| `app/` | Android app (Kotlin, Jetpack Compose, Material 3, Media3, Room, Paging 3, WorkManager, Coil 3, OkHttp, AndroidX Biometric). The B2 client is `data/api/B2Direct.kt`, the stored key `data/settings/SecretStore.kt`, the lock `ui/lock/AppLock.kt` |
+| `app/` | Android app (Kotlin, Jetpack Compose, Material 3, Media3, Room, Paging 3, WorkManager, Coil 3, OkHttp). The B2 client is `data/api/B2Direct.kt`, the stored key `data/settings/SecretStore.kt` |
 | `docs/` | Feature list, test results, on-device checklist, missing features and limitations |
 
 | Item | Value |
@@ -45,7 +45,7 @@ Android app ──(B2 application key, HTTPS)──> B2 API          list, uploa
 
 ## 2. Set up the app
 
-1. Install the APK and open it. Unlock with your fingerprint or face
+1. Install the APK and open it
 2. Open Settings (the gear at the top right). Enter the keyID, the applicationKey and the bucket name. The folder is optional (empty = the whole bucket, or the key's folder)
 3. Tap Save and test connection. When the bucket name and permission (read only, or read and write) appear, tap manual sync at the top of Settings. After that, the list is also refreshed automatically every hour
 4. On Android 13 and later, the app asks for notification permission. Allowing it lets you control music from the notification shade and the lock screen

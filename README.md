@@ -7,7 +7,7 @@ An Android app (Kotlin) for taking things in (camera, recorder, screen capture),
 - One screen (`MainActivity`) with four bottom tabs that switch in place: fons (the camera), officina (the studio), horrea (the B2 library) and Settings. The camera button and the lock screen camera open it on fons
 - One package, `dev.nguekwang.camera`: the camera at its top, the rest in `core/`, `data/`, `image/`, `playback/`, `studio/` and `ui/`. One `App`, one theme (`Theme.Fons`, `FonsTheme` in Compose), one `Fixed` (English, dark, YYYY/MM/DD HH:MM:SS)
 - One Gradle module, `app`: code, resources and one manifest in `app/src/main/`, tests in `app/src/test/`, the Room schemas in `app/schemas/`. More on the library in `docs/library/README.md`
-- The fingerprint or face lock covers every tab, the camera included, and asks again every time the app comes back (how soon it asks is still to be decided: `AppLock.GRACE_MS`). The camera opened from the phone's lock screen is guarded by the phone's own lock instead
+- No fingerprint or face lock (dropped by the owner on 2026-12-31). The camera opened from the phone's lock screen asks for the phone's unlock before leaving fons
 - The library came from the nguekwang/promus repository (as Promus, with its full history); its parts no longer stand apart. Two names stay for data already on phones: the Keystore alias of the B2 key, and old queued work under `dev.nguekwang.media` names, which `MovedWorkers` starts with the new classes
 - The camera's folders (save folder and screenshot folder) are changed on the Settings tab
 

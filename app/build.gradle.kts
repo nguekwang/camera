@@ -24,8 +24,8 @@ android {
         applicationId = "dev.nguekwang.camera"
         minSdk = 26
         targetSdk = 37
-        versionCode = 38
-        versionName = "0.35.0"
+        versionCode = 39
+        versionName = "0.36.0"
     }
 
     // Release builds are signed in GitHub Actions (.github/workflows/release.yml).
@@ -87,8 +87,6 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.activity:activity-compose:1.13.1")
-    // Fingerprint or face lock over every tab (AppLock).
-    implementation("androidx.biometric:biometric:1.4.0")
     implementation("androidx.core:core-ktx:1.20.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.11.1")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")

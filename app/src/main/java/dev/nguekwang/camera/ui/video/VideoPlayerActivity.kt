@@ -224,14 +224,6 @@ class VideoPlayerActivity : ComponentActivity() {
         c.appScope.launch { c.repository.savePosition(item.mediaId, pos, dur) }
     }
 
-    override fun onStart() {
-        super.onStart()
-        // Locked while away: close the video; the main screen below asks for the fingerprint or face.
-        val lock = (application as dev.nguekwang.camera.App).container.lock
-        lock.returned()
-        if (lock.locked.value) finish()
-    }
-
     override fun onStop() {
         savePosition()
         player.pause()

@@ -59,10 +59,8 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.media3.common.util.UnstableApi
 import dev.nguekwang.camera.ui.AppRoot
 import dev.nguekwang.camera.ui.PlayerConnection
-import dev.nguekwang.camera.ui.lock.LockScreen
 import dev.nguekwang.camera.ui.theme.FonsTheme
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -74,9 +72,9 @@ import java.util.concurrent.Executors
 
 /**
  * The app's one screen. The bottom tabs switch in place: fons is the camera (the views of
- * activity_main), officina, horrea and Settings are the Compose screens ([AppRoot]). The
- * fingerprint lock ([AppLock]) covers every tab, except the camera opened from the phone's
- * lock screen, which Android already guards.
+ * activity_main), officina, horrea and Settings are the Compose screens ([AppRoot]). There is
+ * no app lock (the owner dropped the fingerprint, 2026-12-31); the camera opened from the
+ * phone's lock screen asks for the phone's unlock before leaving fons.
  */
 @UnstableApi
 class MainActivity : AppCompatActivity() {
@@ -116,7 +114,6 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var cameraScreen: View
     private lateinit var library: ComposeView
-    private lateinit var lockView: ComposeView
     private lateinit var player: PlayerConnection
     private val container get() = (application as App).container
 
@@ -129,7 +126,6 @@ class MainActivity : AppCompatActivity() {
     private val playFromSearch = MutableStateFlow<String?>(null)
     /** The tab for the Compose screens to show (TopTab name), taken once. */
     private val openTab = MutableStateFlow<String?>(null)
-    private val secureFlow = MutableStateFlow(false)
     private var mode = Mode.PHOTO
 
     /** Snap (kept in the app for 7 days) instead of saving to the folder or the event. */
@@ -163,9 +159,7 @@ class MainActivity : AppCompatActivity() {
     private var capturing = false
 
     /** Opened from the lock screen: anything that leaves the camera asks to unlock first. */
-    private var secure
-        get() = secureFlow.value
-        set(value) { secureFlow.value = value }
+    private var secure = false
     private var afterFolderPick: (() -> Unit)? = null
     private var afterShotsPick: (() -> Unit)? = null
     private var dialogOpen = false
@@ -226,8 +220,6 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
         cameraScreen = findViewById(R.id.camera_screen)
         library = findViewById(R.id.library)
-        lockView = findViewById(R.id.lock)
-        setUpLock()
         // Back on officina, horrea or Settings (with nothing open there) returns to fons.
         // Added before the Compose screens, so their own back handling comes first.
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(false) {
@@ -239,8 +231,6 @@ class MainActivity : AppCompatActivity() {
             // The playback notification (and its controls) needs this on Android 13+.
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
-        // The recent-apps preview would show the screen while the app is locked.
-        if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false)
         root = SaveFolder(this, SaveFolder.ROOT)
         screenshotFolder = SaveFolder(this, SaveFolder.SCREENSHOTS)
         events = EventStore(this)
@@ -345,8 +335,6 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        container.lock.returned()
-        if (lockView.visibility == View.VISIBLE) container.lock.prompt(this)
         showLabels()
         val event = events.current ?: return
         lifecycleScope.launch(Dispatchers.IO) { Screenshots.sweepInto(this@MainActivity, event) }
@@ -374,7 +362,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // Tabs and lock
+    // Tabs
 
     /** The player or a voice search opens horrea. */
     private fun handleLibraryIntent(intent: Intent?) {
@@ -418,22 +406,6 @@ class MainActivity : AppCompatActivity() {
         openTab.value = next.name
         cameraScreen.visibility = View.GONE
         library.visibility = View.VISIBLE
-    }
-
-    /**
-     * The lock covers every tab. The one exception is the camera opened from the phone's lock
-     * screen: Android's own lock guards it, and leaving it asks for the phone's unlock first.
-     */
-    private fun setUpLock() {
-        lockView.setContent { FonsTheme { LockScreen(this, container.lock) } }
-        lifecycleScope.launch {
-            combine(container.lock.locked, tab, secureFlow) { locked, t, sec ->
-                locked && !(sec && t == TopTab.FONS)
-            }.collect { cover ->
-                lockView.visibility = if (cover) View.VISIBLE else View.GONE
-                if (cover && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) container.lock.prompt(this@MainActivity)
-            }
-        }
     }
 
     /** Runs [action] once the phone is unlocked. */
