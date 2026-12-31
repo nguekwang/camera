@@ -21,11 +21,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -134,14 +136,25 @@ object Guides {
     )
 }
 
-/** The guide button: opens [guide] as a page over the settings. */
+/**
+ * The two buttons under a key's fields: Connect (save and test) and Guide, side by side, the same
+ * width and color, together as wide as the fields. Shared by the B2 key and the GitHub token.
+ */
 @Composable
-fun GuideButton(guide: Guide, modifier: Modifier = Modifier) {
+fun KeyButtons(guide: Guide, testing: Boolean, connectDescription: String, onConnect: () -> Unit) {
     var open by remember { mutableStateOf(false) }
-    OutlinedButton(onClick = { open = true }, modifier = modifier) {
-        Icon(Icons.AutoMirrored.Filled.MenuBook, null, Modifier.size(18.dp))
-        Spacer(Modifier.width(8.dp))
-        Text("Guide")
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(enabled = !testing, onClick = onConnect, modifier = Modifier.weight(1f)) {
+            if (testing) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+            else Icon(Icons.Filled.CloudSync, connectDescription, Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text("Connect")
+        }
+        Button(onClick = { open = true }, modifier = Modifier.weight(1f)) {
+            Icon(Icons.AutoMirrored.Filled.MenuBook, null, Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text("Guide")
+        }
     }
     if (open) GuidePage(guide) { open = false }
 }
