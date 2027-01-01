@@ -2,7 +2,6 @@ package dev.nguekwang.vnitas.ui.temperatio
 
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
-import dev.nguekwang.vnitas.ui.common.ConfirmDialog
 import dev.nguekwang.vnitas.ui.common.KeyField
 import dev.nguekwang.vnitas.ui.common.icon
 import dev.nguekwang.vnitas.ui.common.InfoLine
@@ -42,7 +41,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
-import coil3.SingletonImageLoader
 import android.content.Intent
 import androidx.compose.ui.res.stringResource
 import dev.nguekwang.vnitas.BuildConfig
@@ -52,7 +50,6 @@ import dev.nguekwang.vnitas.SaveFolder
 import dev.nguekwang.vnitas.SelfUpdate
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.nguekwang.vnitas.core.ErrorText
-import dev.nguekwang.vnitas.core.Format
 import dev.nguekwang.vnitas.data.settings.AppSettings
 import dev.nguekwang.vnitas.data.settings.B2Secret
 import dev.nguekwang.vnitas.ui.Actions
@@ -60,7 +57,6 @@ import dev.nguekwang.vnitas.ui.common.SectionDivider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class)
 @UnstableApi
@@ -74,8 +70,6 @@ fun TemperatioScreen(a: Actions) {
     var bucket by remember { mutableStateOf("") }
     var testResult by remember { mutableStateOf<TestResult?>(null) }
     var testing by remember { mutableStateOf(false) }
-    var confirmClear by remember { mutableStateOf(false) }
-    var cacheInfo by remember { mutableStateOf("") }
     LaunchedEffect(s.bucket) {
         if (bucket.isEmpty()) bucket = s.bucket
     }
@@ -85,13 +79,6 @@ fun TemperatioScreen(a: Actions) {
         keyId = stored?.keyId.orEmpty()
         appKey = if (stored != null) TOKEN_MASK else ""
     }
-
-    suspend fun refreshCacheInfo() {
-        val img = withContext(Dispatchers.IO) { File(context.cacheDir, "image_cache").walkTopDown().filter { it.isFile }.sumOf { it.length() } }
-        val vth = withContext(Dispatchers.IO) { a.c.videoThumbDir.walkTopDown().filter { it.isFile }.sumOf { it.length() } }
-        cacheInfo = Format.size(a.c.mediaCacheEvictor.sizeBytes + img + vth)
-    }
-    LaunchedEffect(Unit) { refreshCacheInfo() }
 
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
@@ -145,14 +132,6 @@ fun TemperatioScreen(a: Actions) {
             SectionDivider()
             GitHubSettings(a)
 
-            SectionDivider()
-            ListItem(
-                modifier = Modifier.clickable { confirmClear = true },
-                leadingContent = { Icon(Icons.Filled.DeleteSweep, "Clear cache") },
-                headlineContent = { Text(cacheInfo) },
-            )
-
-
             // The folder local:// starts at; the same symbol as local:// in horrea.
             SectionDivider()
             var shown by remember { mutableStateOf(0) }
@@ -169,19 +148,6 @@ fun TemperatioScreen(a: Actions) {
             SectionDivider()
             val update by SelfUpdate.step.collectAsState()
             UpdateArea(update, SelfUpdate::updateNow)
-        }
-    }
-
-    if (confirmClear) ConfirmDialog(Icons.Filled.DeleteSweep, cacheInfo, onDismiss = { confirmClear = false }) {
-        confirmClear = false
-        scope.launch {
-            withContext(Dispatchers.IO) {
-                val cache = a.c.mediaCache
-                cache.keys.toList().forEach { k -> runCatching { cache.removeResource(k) } }
-                SingletonImageLoader.get(context).let { it.diskCache?.clear(); it.memoryCache?.clear() }
-                a.c.videoThumbDir.listFiles()?.forEach { it.delete() }
-            }
-            refreshCacheInfo()
         }
     }
 }
