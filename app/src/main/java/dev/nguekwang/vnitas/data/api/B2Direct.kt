@@ -105,9 +105,12 @@ class B2Direct(
 
     private fun parseAuth(text: String, cred: B2Credentials): Auth {
         val root = ApiJson.parseToJsonElement(text).jsonObject
-        val storage = root["apiInfo"]?.jsonObject?.get("storageApi")?.jsonObject ?: throw badKey("unexpected answer from B2")
-        val allowed = storage["allowed"]?.jsonObject ?: throw badKey("unexpected answer from B2")
-        val caps = (allowed["capabilities"] as? JsonArray)?.mapNotNull { it.jsonPrimitive.contentOrNull }?.toSet().orEmpty()
+        // B2 leaves storageApi out when the key has no access to B2 storage (the official SDK says the same).
+        val storage = (root["apiInfo"] as? JsonObject)?.get("storageApi") as? JsonObject
+            ?: throw badKey("The key has no access to B2 storage. Create a key limited to the bucket ${cred.bucket.trim()}")
+        // v3 puts the key's limits under "allowed"; older answers put them straight in storageApi.
+        val allowed = storage["allowed"] as? JsonObject ?: legacyAllowed(storage)
+        val caps = (allowed["capabilities"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }?.toSet().orEmpty()
         val accountId = root.str("accountId")
         if (accountId != null && accountId == cred.keyId.trim()) {
             throw badKey("This is the account's master key. Create an application key limited to the bucket")
@@ -123,7 +126,7 @@ class B2Direct(
         val bucketName = cred.bucket.trim()
         val bucket = buckets.firstOrNull { it.str("name") == bucketName }
             ?: throw badKey("The key is limited to another bucket, not $bucketName")
-        val bucketId = bucket.str("id") ?: throw badKey("unexpected answer from B2")
+        val bucketId = bucket.str("id") ?: throw badKey("B2 did not give the bucket's ID")
         val keyPrefix = allowed.str("namePrefix").orEmpty()
         val userPrefix = normalizePrefix(cred.prefix) ?: throw ApiException(400, "bad_prefix", "Invalid folder")
         val prefix = when {
@@ -142,7 +145,7 @@ class B2Direct(
         val downloadUrl = storage.str("downloadUrl").orEmpty()
         if (requireHttps && (!apiUrl.startsWith("https://") || !downloadUrl.startsWith("https://"))) throw badKey("B2 answered with a non-https address")
         return Auth(
-            token = root.str("authorizationToken") ?: throw badKey("unexpected answer from B2"),
+            token = root.str("authorizationToken") ?: throw badKey("B2 did not give a sign-in token"),
             apiUrl = apiUrl.trimEnd('/'),
             downloadUrl = downloadUrl.trimEnd('/'),
             bucketId = bucketId,
@@ -151,6 +154,17 @@ class B2Direct(
             canWrite = caps.containsAll(WRITE_CAPS),
             obtainedAt = now(),
         )
+    }
+
+    /** The key's limits from an answer that has no "allowed": capabilities, bucketId, bucketName and namePrefix in storageApi. */
+    private fun legacyAllowed(storage: JsonObject): JsonObject {
+        val id = storage.str("bucketId")
+        val name = storage.str("bucketName")
+        return buildJsonObject {
+            storage["capabilities"]?.let { put("capabilities", it) }
+            storage["namePrefix"]?.let { put("namePrefix", it) }
+            if (id != null) put("buckets", JsonArray(listOf(buildJsonObject { put("id", id); put("name", name) })))
+        }
     }
 
     private fun badKey(msg: String) = ApiException(401, "bad_key", msg)
