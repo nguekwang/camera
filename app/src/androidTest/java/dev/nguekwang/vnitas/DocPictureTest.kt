@@ -1,21 +1,13 @@
 package dev.nguekwang.vnitas
 
-import android.Manifest
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.os.SystemClock
-import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.rule.GrantPermissionRule
 import org.junit.After
 import org.junit.Assert.assertTrue
-import org.junit.Rule
+import org.junit.Before
 import org.junit.Test
-import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import java.io.File
 
@@ -24,21 +16,13 @@ import java.io.File
  * it the document's pictures. Only a real WebView shows whether it asks for them and draws them.
  */
 @RunWith(AndroidJUnit4::class)
-class DocPictureTest {
-    private val compose = createAndroidComposeRule<MainActivity>()
-    private val instrumentation = InstrumentationRegistry.getInstrumentation()
-    private val app = instrumentation.targetContext
+class DocPictureTest : PhoneTest() {
     private val picture = File(app.cacheDir, "doc picture.png")
     private val doc = File(app.filesDir, "studio/doc/picture-test.md")
 
-    @get:Rule
-    val rules: RuleChain = RuleChain
-        .outerRule(GrantPermissionRule.grant(
-            Manifest.permission.CAMERA,
-            Manifest.permission.RECORD_AUDIO,
-            Manifest.permission.POST_NOTIFICATIONS,
-        ))
-        .around(compose)
+    @Before fun prepare() {
+        for (p in listOf("CAMERA", "RECORD_AUDIO", "POST_NOTIFICATIONS")) shell("pm grant ${app.packageName} android.permission.$p")
+    }
 
     @After fun clean() {
         doc.delete()
@@ -53,12 +37,11 @@ class DocPictureTest {
         doc.parentFile!!.mkdirs()
         doc.writeText("![x](local://${picture.absolutePath.replace(" ", "%20")})\n")
 
-        compose.onNodeWithContentDescription(Tab.OFFICINA.label).performClick()
-        compose.onNodeWithContentDescription("doc").performClick()
-        compose.onNodeWithText(doc.name).performClick()
-        compose.waitUntil(10_000) { runCatching { compose.onNodeWithContentDescription("Preview").assertExists() }.isSuccess }
-        compose.onNodeWithContentDescription("Preview").performClick()
-        compose.waitForIdle()
+        openApp()
+        press("officina")
+        press("doc")
+        press(doc.name)
+        press("Preview")
 
         var green = 0
         for (i in 1..20) {

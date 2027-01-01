@@ -92,5 +92,5 @@ jobs:
             adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             adb logcat -c
             timeout 480 adb shell am instrument -w -e timeout_msec 130000 -e class dev.nguekwang.vnitas.DocPictureTest,dev.nguekwang.vnitas.SleepPlaybackTest dev.nguekwang.camera.test/androidx.test.runner.AndroidJUnitRunner | tee test-result.txt
-            adb logcat -d | grep -E 'E AndroidRuntime|SleepPlayback|W MovieEditor|E CompositionPlayer' | head -150 || true
+            adb logcat -d | grep -E 'E AndroidRuntime|SleepPlayback|PhoneTest|W MovieEditor|E CompositionPlayer' | head -150 || true
             grep -E '^OK \([1-9][0-9]* tests?\)' test-result.txt
