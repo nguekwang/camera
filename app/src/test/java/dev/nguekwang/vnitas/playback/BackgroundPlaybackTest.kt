@@ -103,6 +103,8 @@ class BackgroundPlaybackTest {
                     told = mediaMetadata.artist?.toString()
                 }
             })
+            // A MediaSession reads the player when it is made; only later changes are told.
+            assertNull(session.currentMediaItem)
             player.setMediaItem(MediaItem.Builder().setUri("file:///none.m4a")
                 .setMediaMetadata(MediaMetadata.Builder().setTitle("Song").setArtist(tag).build()).build())
             idle()
