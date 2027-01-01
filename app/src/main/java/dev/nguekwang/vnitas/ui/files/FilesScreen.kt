@@ -180,8 +180,6 @@ fun StoragePanel(a: Actions) {
                 }
             }
         }
-        SectionDivider()
-        dev.nguekwang.vnitas.ui.roots.RootEntries(a)
     }
 }
 
