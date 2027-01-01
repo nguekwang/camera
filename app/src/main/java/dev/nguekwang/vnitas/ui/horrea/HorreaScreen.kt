@@ -35,6 +35,12 @@ fun HorreaScreen(a: Actions) {
     val sub by a.horreaSub
     val header: HorreaHeader = { actions ->
         SubTabs(sub, HORREA_SUB_TABS, { a.horreaSub.intValue = it }, actions)
+        // Every sub tab starts with the three top folders, remote:// (B2), local:// (this phone)
+        // and git:// (GitHub) (owner, 2027-01-01).
+        androidx.compose.foundation.layout.Column {
+            dev.nguekwang.vnitas.ui.roots.RootEntries(a)
+            dev.nguekwang.vnitas.ui.common.SectionDivider()
+        }
     }
     when (sub) {
         0 -> VideoListScreen(a, header)
