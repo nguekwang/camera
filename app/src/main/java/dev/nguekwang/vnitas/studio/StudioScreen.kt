@@ -196,13 +196,8 @@ fun StudioScreen(a: Actions) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             // A picture starts at once on a portrait canvas (owner, 2027-01-01: no shape question;
-            // turning and cropping change it later). Starting from a photo is its own button.
-            if (kind == StudioKind.IMAGE) {
-                AppFab(onClick = {
-                    pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                }) { Icon(Icons.Filled.AddPhotoAlternate, "From a photo") }
-                Spacer(Modifier.height(16.dp))
-            }
+            // turning and cropping change it later). No extra button: photos are reached through
+            // the top folders above.
             AppFab(onClick = {
                 when (kind) {
                     StudioKind.MUSIC -> {
