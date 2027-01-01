@@ -1,6 +1,5 @@
 <resources>
     <!-- On screen the app shows symbols; the words below that name a button are read by TalkBack only. Failures show a warning sign and a short reason. -->
-    <string name="copy_label">Copy</string>
     <string name="app_name">VNITAS</string>
     <string name="audio_denied">\u26A0 mic</string>
     <string name="camera_allow">Allow camera access</string>
@@ -16,13 +15,9 @@
     <string name="locked">\u26A0 locked</string>
     <string name="mode_photo">Photo</string>
     <string name="mode_video">Video</string>
-    <string name="need_event">Start an event first.</string>
-    <string name="next">Next</string>
     <string name="no_browsers">\u26A0 browser</string>
     <string name="no_snaps">0</string>
     <string name="ok">\u2713</string>
-    <string name="pick">\u2713</string>
-    <string name="prev">Prev</string>
     <string name="record">Rec</string>
     <string name="save_failed">\u26A0 %1$s</string>
     <string name="local_root">local:// root</string>

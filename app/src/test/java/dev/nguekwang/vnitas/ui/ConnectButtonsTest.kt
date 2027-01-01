@@ -26,7 +26,7 @@ import androidx.navigation.compose.rememberNavController
 import dev.nguekwang.vnitas.App
 import dev.nguekwang.vnitas.ui.temperatio.TemperatioScreen
 import dev.nguekwang.vnitas.ui.theme.VNITASTheme
-import org.junit.Assert.assertTrue
+import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -48,7 +48,8 @@ class ConnectButtonsTest {
     private val controller = Robolectric.buildActivity(FragmentActivity::class.java).setup()
     private val view get() = controller.get().window.decorView
 
-    private fun settle() = repeat(15) { Snapshot.sendApplyNotifications(); shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(50) }
+    // idleFor, not idle: the clock must move on for the next frame to be drawn.
+    private fun settle() = repeat(15) { Snapshot.sendApplyNotifications(); shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(100)); Thread.sleep(30) }
 
     private fun root(v: View): RootForTest? = v as? RootForTest
         ?: (v as? ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { root(g.getChildAt(it)) } }
@@ -67,7 +68,7 @@ class ConnectButtonsTest {
 
     private fun assertShown(text: String, times: Int = 1) {
         val n = nodes().count { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == text } }
-        assertTrue("\"$text\" is shown $n times", n == times)
+        assertEquals("times \"$text\" is shown", times, n)
     }
 
     @Test fun reasonsShowUnderTheButtons() {
@@ -86,7 +87,7 @@ class ConnectButtonsTest {
         press("Save and test connection")
         press("Save and check the GitHub token")
         assertShown("Enter the keyID, applicationKey and bucket")
-        assertShown("Enter the GitHub token")
+        assertShown("Enter the GitHub token in temperatio")
 
         type("B2 keyID", "key1"); type("B2 applicationKey", "secret"); type("Bucket", "media")
         press("Save and test connection")

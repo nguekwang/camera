@@ -1,10 +1,10 @@
 # Behavior
 
-Tell me more briefly.
-Tell me more briefly.
-Tell me more briefly.
-Tell me more briefly.
-Tell me more briefly.
+Final reply: at most 2 sentences or 40 words.
+1. The result.
+2. One yes/no question, only if a decision is needed.
+
+Leave out reasons, file paths, what you kept and optional items unless I ask. Always mention failures and data-loss risks.
 
 Write it once: shared logic and UI go in one common component, never copied.
 Delete nothing without asking the user once first.

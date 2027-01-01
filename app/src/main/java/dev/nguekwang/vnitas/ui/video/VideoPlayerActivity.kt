@@ -123,7 +123,7 @@ class VideoPlayerActivity : ComponentActivity() {
 
         lifecycleScope.launch {
             try {
-                val file = c.repository.get(path) ?: throw IllegalStateException("File not found. Refresh the list")
+                val file = c.repository.get(path) ?: throw dev.nguekwang.vnitas.core.UserError("File not found. Refresh the list")
                 val siblings = c.repository.siblings(file)
                 val at = siblings.indexOfFirst { it.path == path }.coerceAtLeast(0)
                 val from = (at - 200).coerceAtLeast(0)
