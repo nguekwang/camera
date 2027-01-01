@@ -3,29 +3,21 @@ package dev.nguekwang.vnitas
 import android.content.Context
 import android.net.Uri
 import android.os.Bundle
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.ComponentActivity
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.GlobalScope
-import kotlinx.coroutines.launch
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.media3.common.util.UnstableApi
 
 /**
- * Opens Android's folder picker for one of the camera's folders ([KEY]: [SaveFolder.ROOT] or
- * [SaveFolder.SCREENSHOTS]), keeps the choice and closes. Started from the temperatio tab.
+ * Opens Android's folder picker for the local:// root ([SaveFolder]), keeps the choice and
+ * closes. Started from the temperatio tab.
  */
+@UnstableApi
 class FolderPickActivity : ComponentActivity() {
     override fun attachBaseContext(base: Context) = super.attachBaseContext(Fixed.wrap(base))
 
-    private val key get() = intent.getStringExtra(KEY) ?: SaveFolder.ROOT
-
     private val pick = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree: Uri? ->
-        if (tree != null) {
-            SaveFolder(this, key).set(tree)
-            if (key == SaveFolder.SCREENSHOTS) {
-                val app = applicationContext
-                @OptIn(kotlinx.coroutines.DelicateCoroutinesApi::class)
-                GlobalScope.launch(Dispatchers.IO) { Screenshots.purge(app) }
-            }
+        if (tree != null && !(application as App).chooseRoot(tree)) {
+            Projection.failure(this, getString(R.string.shot_no_folder))
         }
         finish()
     }
@@ -33,11 +25,7 @@ class FolderPickActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) {
-            pick.launch(SaveFolder(this, key).uri?.let(SaveFolder::rootDocument))
+            pick.launch(SaveFolder(this).uri?.let(SaveFolder::rootDocument))
         }
-    }
-
-    companion object {
-        const val KEY = "folder"
     }
 }
