@@ -7,8 +7,8 @@ import java.time.format.DateTimeFormatter
 /**
  * The single place that decides what folders and files are called.
  * The naming convention is not settled yet: change only this file.
- * Event folders are YYYYMMDD_{name}: 20261231_Event. File names are YYYYMMDD-HHMMSS.{ext}:
- * 20261231-172457.jpg (owner, 2027-01-01), with no prefix such as IMG_ and no milliseconds.
+ * Event folders are YYYYMMDD_{name}: 20261231_Event. File names are YYYYMMDD_HHMMSS.{ext}:
+ * 20261231_172457.jpg (owner, 2027-01-01), with no prefix such as IMG_ and no milliseconds.
  * Two files in the same second get " (1)", " (2)" before the extension, as the system file
  * picker does ([unique]).
  */
@@ -20,7 +20,7 @@ object FileNaming {
     const val TEXT_MIME = "text/plain"
 
     private val day = DateTimeFormatter.ofPattern("uuuuMMdd")
-    private val stamp = DateTimeFormatter.ofPattern("uuuuMMdd-HHmmss")
+    private val stamp = DateTimeFormatter.ofPattern("uuuuMMdd_HHmmss")
     private val unsafe = Regex("[\\\\/:*?\"<>|\\x00-\\x1F]")
     private val spaces = Regex("\\s+")
 
