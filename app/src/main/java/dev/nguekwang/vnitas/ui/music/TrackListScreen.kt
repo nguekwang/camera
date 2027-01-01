@@ -57,13 +57,17 @@ fun TrackListScreen(a: Actions, type: String, key: String) {
     }
     var menuFor by remember { mutableStateOf<String?>(null) }
     val now by a.player.state.collectAsState()
+    // How far each track was played, as in every other list (AGENTS.md).
+    val marks: dev.nguekwang.vnitas.ui.MarksViewModel = androidx.lifecycle.viewmodel.compose.viewModel { dev.nguekwang.vnitas.ui.MarksViewModel(a.c) }
+    val progress by marks.progress.collectAsState()
     Column(Modifier.fillMaxSize()) {
         val list = tracks ?: return@Column
         if (list.isEmpty()) return@Column EmptyState(Icons.Filled.MusicOff)
         // The album, artist or playlist name shares the row with Play all and Shuffle (no top bar).
         Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             Text(title, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                style = androidx.compose.material3.MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).padding(end = 8.dp))
+                style = androidx.compose.material3.MaterialTheme.typography.titleMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.weight(1f).padding(end = 8.dp))
             FillButton(onClick = { a.playTracks(list, 0) }) { Icon(Icons.Filled.PlayArrow, "Play all") }
             OutlinedButton(onClick = { a.playTracks(list, 0, shuffle = true) }, modifier = Modifier.padding(start = 8.dp)) { Icon(Icons.Filled.Shuffle, "Shuffle") }
         }
@@ -75,6 +79,7 @@ fun TrackListScreen(a: Actions, type: String, key: String) {
                     onClick = { a.playTracks(list, i) },
                     onLongClick = { menuFor = f.path },
                     selected = now.mediaId == f.path,
+                    progress = progress[f.path],
                     subtitle = listOfNotNull(f.trackNo?.let { "$it." }, f.artist, f.durationMs?.let { Format.duration(it) }).joinToString("  "),
                     trailing = if (type == "playlist") ({
                         IconButton(onClick = { a.run { a.c.repository.removeFromPlaylist(key.toLong(), f.path); reload++ } }) {

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Noto Sans (SIL Open Font License 1.1), static instances of the variable font.
-     Only the weights the screens use: regular (400) and bold (700, textStyle="bold"). -->
+<!-- Noto Sans (SIL Open Font License 1.1), static instances of the variable font, heavy (owner 2026-12-31):
+     the regular slot (400) holds the 700 instance and the bold slot (700, textStyle="bold") the 900 instance. -->
 <font-family xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <font android:fontStyle="normal" android:fontWeight="400" android:font="@font/noto_sans_regular"

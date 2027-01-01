@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Media3 draws a button that cannot be pressed (previous at the first item, next at the
+         last) at 33 % opacity. Nothing is see-through, and a control is shown only when it can
+         be used (AGENTS.md): such a button is not drawn at all, like ShownIconButton. -->
+    <integer name="exo_media_button_opacity_percentage_disabled">0</integer>
+</resources>
