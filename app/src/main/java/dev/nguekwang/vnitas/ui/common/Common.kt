@@ -361,7 +361,8 @@ fun FillButton(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Com
 /** Dialog buttons drawn as a check mark and a cross. The check mark is there only once it can be pressed. */
 @Composable
 fun OkButton(onClick: () -> Unit, enabled: Boolean = true, danger: Boolean = false) {
-    if (!enabled) { Spacer(Modifier.minimumInteractiveComponentSize()); return }
+    // Hidden, taking no room, until it can be used: cancel then sits alone in the middle.
+    if (!enabled) return
     androidx.compose.material3.TextButton(onClick = onClick) {
         // Always #F3F3F3: an Unspecified tint drew the symbol in its own black.
         Icon(Icons.Filled.Check, "OK", tint = MaterialTheme.colorScheme.onSurface)
