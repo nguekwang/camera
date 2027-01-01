@@ -65,7 +65,7 @@ object Roots {
         "github?repo=${Uri.encode(repo)}&branch=${Uri.encode(branch)}&path=${Uri.encode(path)}"
 }
 
-/** The three top folders, remote://, local:// and git://, at the top of every officina sub tab. */
+/** The three top folders, remote://, local:// and git://, at the top of every horrea sub tab. */
 @Composable
 fun RootEntries(a: Actions) {
     FolderRow(Roots.path(Roots.REMOTE), onClick = { a.nav.navigate(Roots.b2Route()) }, icon = Icons.Filled.Cloud)
