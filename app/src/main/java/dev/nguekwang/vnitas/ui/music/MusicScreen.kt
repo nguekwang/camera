@@ -152,9 +152,8 @@ private fun SongsList(a: Actions, sort: SortOrder) {
                 selected = now.mediaId == f.path,
                 downloaded = f.path in dls,
                 progress = progress[f.path],
-                subtitle = listOfNotNull(f.artist?.takeIf { it.isNotBlank() }, f.album?.takeIf { it.isNotBlank() } ?: f.albumKey).joinToString("  "),
-                // The length has its own place at the right end, so a long name never cuts it off.
-                trailing = f.durationMs?.let { ms -> { Text(Format.duration(ms), style = MaterialTheme.typography.bodySmall) } },
+                // Title, then the length alone under it: no artist or album (owner, 2027-01-01).
+                subtitle = f.durationMs?.let { Format.duration(it) } ?: "",
             )
         }
     }

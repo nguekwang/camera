@@ -80,7 +80,8 @@ fun TrackListScreen(a: Actions, type: String, key: String) {
                     onLongClick = { menuFor = f.path },
                     selected = now.mediaId == f.path,
                     progress = progress[f.path],
-                    subtitle = listOfNotNull(f.trackNo?.let { "$it." }, f.artist, f.durationMs?.let { Format.duration(it) }).joinToString("  "),
+                    // Title, then the length alone under it, the same as the track list (owner, 2027-01-01).
+                    subtitle = f.durationMs?.let { Format.duration(it) } ?: "",
                     trailing = if (type == "playlist") ({
                         IconButton(onClick = { a.run { a.c.repository.removeFromPlaylist(key.toLong(), f.path); reload++ } }) {
                             Icon(Icons.Filled.Remove, "Remove from playlist")
