@@ -130,12 +130,11 @@ fun StudioScreen(a: Actions) {
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             SubTabs(sub, StudioKind.entries.map { it.icon() to it.dir } + (Icons.Filled.EditNote to "doc"), { sub = it })
+            // Every sub tab starts with the three top folders, remote:// (B2), local:// (this
+            // phone) and git:// (GitHub) (owner, 2027-01-01), then its own works.
+            dev.nguekwang.vnitas.ui.roots.RootEntries(a)
+            dev.nguekwang.vnitas.ui.common.SectionDivider()
             if (docs) {
-                // The documents sub tab starts with the places documents live: git:// (GitHub),
-                // remote:// (B2) and local:// (this phone) (owner, 2027-01-01: they belong in
-                // officina, not temperatio), then the documents on this phone.
-                dev.nguekwang.vnitas.ui.roots.RootEntries(a)
-                dev.nguekwang.vnitas.ui.common.SectionDivider()
                 Box(Modifier.weight(1f)) { DocsPane(a) }
             } else if (projects.isEmpty()) {
                 EmptyState(kind.icon())
