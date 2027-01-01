@@ -22,10 +22,9 @@ import dev.nguekwang.vnitas.ui.common.TimeText
 import dev.nguekwang.vnitas.ui.theme.VNITASTheme
 import kotlinx.coroutines.delay
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Speed
 import dev.nguekwang.vnitas.ui.common.AppDropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import dev.nguekwang.vnitas.ui.common.AppMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -110,8 +109,8 @@ object AppPlayer {
 
     /**
      * Media3's symbols and time bar are pure white in its own files. Pure white is not used in
-     * the app (owner, 2026-12-31), so every symbol is tinted light gray 3 (#F3F3F3), keeping each
-     * symbol's own see-through (shuffle and repeat when off), and the time bar is light gray on
+     * the app (owner, 2026-12-31), so every symbol is tinted light gray 3 (#F3F3F3) (shuffle and
+     * repeat use the app's own solid symbols, res/drawable/exo_styled_controls_*), and the time bar is light gray on
      * dark gray (#666666). The text comes from res/values/media3_colors.xml.
      */
     private fun noPureWhite(view: View) {
@@ -171,11 +170,7 @@ fun SpeedButton(speed: Float, onPick: (Float) -> Unit) {
         }
         AppDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             AppPlayer.SPEEDS.forEach { v ->
-                DropdownMenuItem(
-                    text = { Text("${v}x") },
-                    onClick = { open = false; onPick(v) },
-                    trailingIcon = { if (v == speed) Icon(Icons.Filled.Check, null) },
-                )
+                AppMenuItem(onClick = { open = false; onPick(v) }, selected = v == speed) { Text("${v}x") }
             }
         }
     }

@@ -40,7 +40,7 @@ import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Piano
 import androidx.compose.material.icons.filled.Photo
 import dev.nguekwang.vnitas.ui.common.AppDropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import dev.nguekwang.vnitas.ui.common.AppMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import dev.nguekwang.vnitas.ui.common.AppFab
 import androidx.compose.material3.Icon
@@ -163,22 +163,17 @@ fun StudioScreen(a: Actions) {
                                 }
                             }
                             AppDropdownMenu(expanded = menuFor == p, onDismissRequest = { menuFor = null }) {
-                                DropdownMenuItem(
-                                    text = {}, leadingIcon = { Icon(Icons.Filled.DriveFileRenameOutline, "Rename") },
-                                    onClick = { renaming = p; menuFor = null },
-                                )
-                                DropdownMenuItem(
-                                    text = {}, leadingIcon = { Icon(Icons.Filled.ContentCopy, "Copy") },
-                                    onClick = {
-                                        store.duplicate(p.meta.id, p.meta.name + " 2")
-                                        menuFor = null
-                                        version++
-                                    },
-                                )
-                                DropdownMenuItem(
-                                    text = {}, leadingIcon = { Icon(Icons.Filled.Delete, "Delete") },
-                                    onClick = { deleting = p; menuFor = null },
-                                )
+                                AppMenuItem(onClick = { renaming = p; menuFor = null }) {
+                                    Icon(Icons.Filled.DriveFileRenameOutline, "Rename")
+                                }
+                                AppMenuItem(onClick = {
+                                    store.duplicate(p.meta.id, p.meta.name + " 2")
+                                    menuFor = null
+                                    version++
+                                }) { Icon(Icons.Filled.ContentCopy, "Copy") }
+                                AppMenuItem(onClick = { deleting = p; menuFor = null }) {
+                                    Icon(Icons.Filled.Delete, "Delete")
+                                }
                             }
                         }
                     }

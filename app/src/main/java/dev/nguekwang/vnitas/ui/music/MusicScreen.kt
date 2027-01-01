@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -34,7 +35,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import dev.nguekwang.vnitas.ui.common.AppDropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import dev.nguekwang.vnitas.ui.common.AppMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -102,10 +103,7 @@ fun MusicScreen(a: Actions, header: HorreaHeader = { ToolRow(actions = it) }) {
                         IconButton(onClick = { viewMenu = true }) { Icon(views[tab].first, views[tab].second) }
                         AppDropdownMenu(expanded = viewMenu, onDismissRequest = { viewMenu = false }) {
                             views.forEachIndexed { i, (icon, label) ->
-                                DropdownMenuItem(
-                                    text = { Icon(icon, label) },
-                                    onClick = { tab = i; viewMenu = false },
-                                )
+                                AppMenuItem(onClick = { tab = i; viewMenu = false }, selected = i == tab) { Icon(icon, label) }
                             }
                         }
                     }
@@ -113,7 +111,7 @@ fun MusicScreen(a: Actions, header: HorreaHeader = { ToolRow(actions = it) }) {
             )
         }
         if (pending > 0) {
-            Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
                 Text("  $pending", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

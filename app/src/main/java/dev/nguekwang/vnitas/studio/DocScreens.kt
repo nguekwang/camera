@@ -56,9 +56,8 @@ import androidx.compose.material.icons.filled.Output
 import androidx.compose.material.icons.filled.Title
 import androidx.compose.material.icons.filled.Visibility
 import dev.nguekwang.vnitas.ui.common.AppDropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import dev.nguekwang.vnitas.ui.common.AppMenuItem
 import dev.nguekwang.vnitas.ui.common.AppFab
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -162,15 +161,16 @@ fun DocsPane(a: Actions) {
                             if (linked[f.name] != null) SendButton(sender, f.name)
                         }
                         AppDropdownMenu(expanded = menuFor == f.name, onDismissRequest = { menuFor = null }) {
-                            DropdownMenuItem(text = {}, leadingIcon = { Icon(Icons.Filled.DriveFileRenameOutline, "Rename") }, onClick = { renaming = f.name; menuFor = null })
-                            DropdownMenuItem(text = {}, leadingIcon = { Icon(Icons.Filled.ContentCopy, "Copy") }, onClick = {
+                            AppMenuItem(onClick = { renaming = f.name; menuFor = null }) { Icon(Icons.Filled.DriveFileRenameOutline, "Rename") }
+                            AppMenuItem(onClick = {
                                 store.duplicate(f.name); menuFor = null; version++
-                            })
-                            DropdownMenuItem(text = {}, leadingIcon = { Icon(Icons.Filled.Output, "Write out") }, onClick = {
+                            }) { Icon(Icons.Filled.ContentCopy, "Copy") }
+                            AppMenuItem(onClick = {
                                 menuFor = null
-                                a.message(if (exportDoc(context, f)) "\u2713" else "\u26A0")
-                            })
-                            DropdownMenuItem(text = {}, leadingIcon = { Icon(Icons.Filled.Delete, "Delete") }, onClick = { deleting = f.name; menuFor = null })
+                                // Only a failure is told (AGENTS.md: no word on a successful save).
+                                if (!exportDoc(context, f)) a.message("\u26A0")
+                            }) { Icon(Icons.Filled.Output, "Write out") }
+                            AppMenuItem(onClick = { deleting = f.name; menuFor = null }) { Icon(Icons.Filled.Delete, "Delete") }
                         }
                     }
                 }
@@ -362,7 +362,6 @@ private fun DocEditor(a: Actions, store: DocStore, name: String, initial: String
 
     Column(Modifier.fillMaxSize().background(Ground).imePadding()) {
         EditorBar(
-            onBack = { leave() },
             canUndo = undos.isNotEmpty() && !preview,
             onUndo = { redos.add(value); value = undos.removeAt(undos.size - 1); lastPush = 0 },
             canRedo = redos.isNotEmpty() && !preview,
@@ -389,7 +388,7 @@ private fun DocEditor(a: Actions, store: DocStore, name: String, initial: String
                 MarkButton(Icons.Filled.Link, "Link") { insert("[", "]()") }
             }
         }
-        HorizontalDivider(color = DarkGray)
+        dev.nguekwang.vnitas.ui.common.SectionDivider()
         if (preview) {
             DocPreview(value.text, lang, Modifier.fillMaxSize())
         } else {

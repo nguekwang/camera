@@ -506,7 +506,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun finishEvent(event: Event) {
-        eventButton.isEnabled = false
+        eventButton.usable(false)
         lifecycleScope.launch {
             try {
                 withContext(Dispatchers.IO) { Screenshots.sweepInto(this@MainActivity, event) }
@@ -515,7 +515,7 @@ class MainActivity : AppCompatActivity() {
                 val problem = withContext(Dispatchers.IO) { EventUpload.send(this@MainActivity, event) }
                 if (problem != null) toast(getString(R.string.upload_skipped, problem))
             } finally {
-                eventButton.isEnabled = true
+                eventButton.usable(!busy)
             }
         }
     }
@@ -1117,8 +1117,8 @@ class MainActivity : AppCompatActivity() {
         shutter.setImageResource(icon)
         shutter.contentDescription = getString(label)
         modeStrip.isEnabled = !busy
-        lensButton.isEnabled = !busy && mode != Mode.AUDIO
-        eventButton.isEnabled = !busy
+        lensButton.usable(!busy && mode != Mode.AUDIO)
+        eventButton.usable(!busy)
         saveToggle.isEnabled = !busy
         showRatio()
         showAudioScreen()
@@ -1191,6 +1191,15 @@ class MainActivity : AppCompatActivity() {
 
     private fun View.visible(show: Boolean) {
         visibility = if (show) View.VISIBLE else View.GONE
+    }
+
+    /**
+     * A button is shown only while it can be pressed (AGENTS.md: a control only when it is
+     * needed); otherwise it is INVISIBLE, so nothing around it moves.
+     */
+    private fun View.usable(on: Boolean) {
+        isEnabled = on
+        visibility = if (on) View.VISIBLE else View.INVISIBLE
     }
 
     private fun granted(permission: String) =
