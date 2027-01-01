@@ -55,6 +55,14 @@
                 android:layout_height="wrap_content"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_mode_photo" />
+            <!-- The owner's wording (2027-01-01): "Allow {object} access". -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:importantForAccessibility="no"
+                android:text="@string/camera_allow"
+                android:textColor="@color/gray_light" />
         </LinearLayout>
 
         <ImageButton
