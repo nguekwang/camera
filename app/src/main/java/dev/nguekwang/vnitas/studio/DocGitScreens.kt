@@ -1,7 +1,6 @@
 package dev.nguekwang.vnitas.studio
 
 import dev.nguekwang.vnitas.ui.common.AppAlertDialog
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,17 +8,12 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.CloudUpload
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.Source
 import androidx.compose.material.icons.filled.Sync
@@ -27,11 +21,9 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,16 +32,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.nguekwang.vnitas.core.ErrorText
-import dev.nguekwang.vnitas.data.api.GhEntry
 import dev.nguekwang.vnitas.data.api.GitHub
-import dev.nguekwang.vnitas.data.api.GhRepo
 import dev.nguekwang.vnitas.ui.Actions
 import dev.nguekwang.vnitas.ui.common.CancelButton
 import dev.nguekwang.vnitas.ui.common.DialogTitle
+import dev.nguekwang.vnitas.ui.common.FolderRow
 import dev.nguekwang.vnitas.ui.common.OkButton
+import dev.nguekwang.vnitas.ui.files.Place
+import dev.nguekwang.vnitas.ui.files.PlaceList
+import dev.nguekwang.vnitas.ui.files.rememberPlaceContents
+import dev.nguekwang.vnitas.core.MediaKind
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -67,32 +60,20 @@ fun NewDocDialog(a: Actions, store: DocStore, links: DocLinks, onDismiss: () -> 
     val hasToken = remember { a.c.ghToken.hasStored() }
     // Step 1 is skipped without a token: there is only the phone to choose.
     var step by remember { mutableStateOf(if (hasToken) 1 else 2) }
-    var repo by remember { mutableStateOf<GhRepo?>(null) }
-    var repos by remember { mutableStateOf<List<GhRepo>?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var path by remember { mutableStateOf("") }
-    var entries by remember { mutableStateOf<List<GhEntry>?>(null) }
+    // The list of repositories, then a folder of the chosen one; null for this phone only.
+    var place by remember { mutableStateOf<Place.Git?>(Place.Git()) }
     var name by remember { mutableStateOf("") }
     var ext by remember { mutableStateOf(DocLang.NEW.first()) }
     var busy by remember { mutableStateOf(false) }
 
-    LaunchedEffect(step) {
-        if (step == 1 && repos == null) {
-            runCatching { gh.repos() }.onSuccess { repos = it }.onFailure { error = ErrorText.of(it) }
-        }
-    }
-    LaunchedEffect(repo, path) {
-        val r = repo ?: return@LaunchedEffect
-        entries = null
-        runCatching { gh.list(r.fullName, path, r.defaultBranch).orEmpty() }
-            .onSuccess { entries = it }.onFailure { error = ErrorText.of(it) }
-    }
+    val contents = place?.takeIf { hasToken }?.let { rememberPlaceContents(a, it, MediaKind.entries.toSet()) }
 
-    fun openExisting(r: GhRepo, e: GhEntry) {
+    fun openExisting(r: Place.Git, path: String) {
+        if (busy) return
         busy = true
         a.run {
             try {
-                onDone(takeGitHubDoc(gh, store, links, r.fullName, r.defaultBranch, e.path))
+                onDone(takeGitHubDoc(gh, store, links, r.repo, r.branch, path))
             } finally {
                 busy = false
             }
@@ -102,49 +83,28 @@ fun NewDocDialog(a: Actions, store: DocStore, links: DocLinks, onDismiss: () -> 
     fun create() {
         val file = name.trim() + "." + ext
         if (!DocStore.valid(file) || name.isBlank()) return a.message("\u26A0")
-        val r = repo
-        if (r != null && entries.orEmpty().any { it.name == file }) return a.message("\u26A0 $file")
+        val r = place?.takeIf { it.repo.isNotEmpty() }
+        if (r != null && contents?.rows.orEmpty().any { it.name == file }) return a.message("\u26A0 $file")
         val local = uniqueDocName(store, file)
         if (!store.create(local)) return a.message("\u26A0")
-        if (r != null) links.set(local, DocLink(r.fullName, if (path.isEmpty()) file else "$path/$file", r.defaultBranch))
+        if (r != null) links.set(local, DocLink(r.repo, if (r.path.isEmpty()) file else "${r.path}/$file", r.branch))
         onDone(local)
     }
 
     AppAlertDialog(
         onDismissRequest = onDismiss,
-        title = { DialogTitle(Icons.Filled.Source, if (step == 2 && repo != null) repo!!.fullName.substringAfter('/') + "/" + path else null) },
+        title = { DialogTitle(Icons.Filled.Source, place?.takeIf { step == 2 && it.repo.isNotEmpty() }?.let { it.repo.substringAfter('/') + "/" + it.path }) },
         text = {
             Column {
-                error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, textAlign = dev.nguekwang.vnitas.ui.common.alignFor(it)) }
                 if (step == 1) {
                     // Step 1: where the document goes.
-                    LazyColumn(Modifier.heightIn(max = 360.dp)) {
-                        item {
-                            ChoiceRow(Icons.Filled.PhoneAndroid, null) { repo = null; step = 2 }
-                        }
-                        val list = repos
-                        if (list == null && error == null) item { Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(24.dp)) } }
-                        items(list.orEmpty(), key = { it.fullName }) { r ->
-                            ChoiceRow(if (r.private) Icons.Filled.Lock else Icons.Filled.Source, r.fullName) {
-                                repo = r; path = ""; error = null; step = 2
-                            }
-                        }
-                    }
+                    FolderRow("", { place = null; step = 2 }, Icons.Filled.PhoneAndroid)
+                    PlaceList(Place.Git(), Place.Git(), contents!!, { place = it as Place.Git; step = 2 }, Modifier.heightIn(max = 360.dp))
                 } else {
                     // Step 2: the folder (for a repository), the name and the kind.
-                    val r = repo
-                    if (r != null) {
-                        LazyColumn(Modifier.heightIn(max = 240.dp)) {
-                            if (path.isNotEmpty()) item {
-                                ChoiceRow(Icons.Filled.ArrowUpward, "..") { path = path.substringBeforeLast('/', "") }
-                            }
-                            val list = entries
-                            if (list == null && error == null) item { Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(24.dp)) } }
-                            items(list.orEmpty(), key = { it.path }) { e ->
-                                if (e.dir) ChoiceRow(Icons.Filled.Folder, e.name) { path = e.path }
-                                else ChoiceRow(DocLang.of(e.name).icon(), e.name) { if (!busy) openExisting(r, e) }
-                            }
-                        }
+                    val r = place?.takeIf { it.repo.isNotEmpty() }
+                    if (r != null && contents != null) {
+                        PlaceList(r, r.copy(path = ""), contents, { place = it as Place.Git }, Modifier.heightIn(max = 240.dp)) { openExisting(r, it.path) }
                         dev.nguekwang.vnitas.ui.common.SectionDivider()
                     }
                     OutlinedTextField(
@@ -165,7 +125,7 @@ fun NewDocDialog(a: Actions, store: DocStore, links: DocLinks, onDismiss: () -> 
         confirmButton = { if (step == 2) OkButton(enabled = name.isNotBlank() && !busy, onClick = ::create) },
         dismissButton = {
             Row {
-                if (step == 2 && hasToken) IconButton(onClick = { step = 1; error = null }) { Icon(Icons.Filled.ArrowUpward, "Back") }
+                if (step == 2 && hasToken) IconButton(onClick = { place = Place.Git(); step = 1 }) { Icon(Icons.Filled.ArrowUpward, "Back") }
                 CancelButton(onDismiss)
             }
         },
@@ -189,18 +149,6 @@ suspend fun takeGitHubDoc(gh: GitHub, store: DocStore, links: DocLinks, repo: St
         if (!store.create(n, f.text)) throw GitHubMissing()
         links.set(n, DocLink(repo, path, branch, known = listOf(f.sha)))
         n
-    }
-}
-
-@Composable
-private fun ChoiceRow(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String?, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 10.dp, horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon, label, tint = MaterialTheme.colorScheme.onSurface)
-        if (label != null) Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 12.dp),
-            color = MaterialTheme.colorScheme.onSurface)
     }
 }
 

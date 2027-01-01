@@ -37,6 +37,7 @@ import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
 import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.CheckBox
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.ContentCopy
@@ -84,6 +85,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.nguekwang.vnitas.Outputs
 import dev.nguekwang.vnitas.core.Format
+import dev.nguekwang.vnitas.core.MediaKind
+import dev.nguekwang.vnitas.core.UserError
+import dev.nguekwang.vnitas.ui.files.FilePickerDialog
+import dev.nguekwang.vnitas.ui.files.Place
 import dev.nguekwang.vnitas.ui.Actions
 import dev.nguekwang.vnitas.ui.common.EmptyState
 import dev.nguekwang.vnitas.ui.theme.DarkGray
@@ -258,7 +263,8 @@ fun DocEditorScreen(a: Actions, name: String) {
     val context = LocalContext.current
     val store = remember { DocStore(context) }
     val links = remember { DocLinks(context) }
-    val linked = remember(name) { links.get(name) != null }
+    val link = remember(name) { links.get(name) }
+    val linked = link != null
     // A document that goes to GitHub first takes GitHub's newer copy, when the phone's is unchanged.
     var initial by remember(name) { mutableStateOf<String?>(null) }
     var loaded by remember(name) { mutableStateOf(false) }
@@ -283,24 +289,40 @@ fun DocEditorScreen(a: Actions, name: String) {
         return
     }
     val sender = if (linked) rememberDocSender(a, store, links) else null
-    DocEditor(a, store, name, text, sender)
+    DocEditor(a, store, name, text, sender, link)
+}
+
+/** What an open document keeps while one of its pictures is shown in the viewer. */
+class DocSession : androidx.lifecycle.ViewModel() {
+    val undos = mutableStateListOf<TextFieldValue>()
+    val redos = mutableStateListOf<TextFieldValue>()
+    /** The text when the document was opened, to tell on leaving whether there is something to send. */
+    var opened: String? = null
+    var preview by mutableStateOf(false)
 }
 
 /**
  * Editing one document, with highlighting for its language. Markdown, HTML and SVG switch to a
  * preview with the eye symbol. Changes are saved a moment after typing stops and on leaving.
  * Markdown gets a row of symbols that write its marks (heading, bold, italic, list, task, quote,
- * code, link) at the cursor.
+ * code, link) at the cursor. The picture symbol puts in a picture or video from B2, this phone or
+ * GitHub, by its address ([MediaAddress]).
  */
 @Composable
-private fun DocEditor(a: Actions, store: DocStore, name: String, initial: String, sender: DocSender?) {
+private fun DocEditor(a: Actions, store: DocStore, name: String, initial: String, sender: DocSender?, link: DocLink?) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val lang = remember(name) { DocLang.of(name) }
     var value by remember { mutableStateOf(TextFieldValue(initial)) }
     var saved by remember { mutableStateOf(initial) }
-    var preview by remember { mutableStateOf(false) }
-    val undos = remember { mutableStateListOf<TextFieldValue>() }
-    val redos = remember { mutableStateListOf<TextFieldValue>() }
+    val session = androidx.lifecycle.viewmodel.compose.viewModel(key = name) { DocSession() }
+    val opened = remember { session.opened ?: initial.also { session.opened = it } }
+    val preview = session.preview
+    val undos = session.undos
+    val redos = session.redos
+    val media = remember { DocMedia(context.applicationContext, a.c, link) }
+    var picking by remember { mutableStateOf(false) }
+    var place by remember { mutableStateOf<Place>(Place.Top) }
     var lastPush by remember { mutableStateOf(0L) }
     val transformation = remember(lang) { HighlightTransformation(lang) }
 
@@ -338,7 +360,7 @@ private fun DocEditor(a: Actions, store: DocStore, name: String, initial: String
     }
     // Leaving a changed document that goes to GitHub also sends it (a commit on the edits branch).
     fun leave() = save {
-        if (sender != null && value.text != initial) sender.send(name)
+        if (sender != null && value.text != opened) sender.send(name)
         a.nav.popBackStack()
     }
     BackHandler { leave() }
@@ -360,6 +382,15 @@ private fun DocEditor(a: Actions, store: DocStore, name: String, initial: String
         change(next)
     }
 
+    if (picking) {
+        // A picture made of SVG can hold pictures, not videos.
+        val kinds = remember { if (lang == DocLang.SVG) setOf(MediaKind.IMAGE) else MediaAddress.KINDS }
+        FilePickerDialog(a, place, kinds, onPlace = { place = it }, onDismiss = { picking = false }) { from, row ->
+            picking = false
+            insert(MediaAddress.snippet(lang, MediaAddress.of(from, row.path, link), row.name))
+        }
+    }
+
     Column(Modifier.fillMaxSize().background(Ground).imePadding()) {
         EditorBar(
             canUndo = undos.isNotEmpty() && !preview,
@@ -368,10 +399,12 @@ private fun DocEditor(a: Actions, store: DocStore, name: String, initial: String
             onRedo = { undos.add(value); value = redos.removeAt(redos.size - 1); lastPush = 0 },
         ) {
             if (lang.preview) {
-                IconButton(onClick = { preview = !preview }) {
+                IconButton(onClick = { session.preview = !preview }) {
                     Icon(if (preview) Icons.Filled.Edit else Icons.Filled.Visibility, if (preview) "Edit" else "Preview")
                 }
             }
+            // The languages with a preview are the ones that can show a picture.
+            if (lang.preview) ShownIconButton(onClick = { picking = true }, enabled = !preview) { Icon(Icons.Filled.AddPhotoAlternate, "Picture or video") }
             // Send to GitHub (a pull request), after saving what is on the screen.
             if (sender != null) SendButton(sender, name, before = { go -> save(go) })
             Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis, color = LightGray, modifier = Modifier.padding(horizontal = 8.dp))
@@ -390,7 +423,10 @@ private fun DocEditor(a: Actions, store: DocStore, name: String, initial: String
         }
         dev.nguekwang.vnitas.ui.common.SectionDivider()
         if (preview) {
-            DocPreview(value.text, lang, Modifier.fillMaxSize())
+            DocPreview(value.text, lang, media, modifier = Modifier.fillMaxSize(), onOpen = { address ->
+                // The viewer takes this screen's place: what is typed is saved first.
+                save { if (value.text == saved) a.run { a.open(media.file(address) ?: throw UserError("File not found"), null, -1) } }
+            })
         } else {
             BasicTextField(
                 value = value,
