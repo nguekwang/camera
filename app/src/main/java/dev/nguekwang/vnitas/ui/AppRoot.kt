@@ -1,6 +1,8 @@
 package dev.nguekwang.vnitas.ui
 
 import dev.nguekwang.vnitas.ui.common.NoticeSnackbar
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
@@ -126,7 +128,14 @@ fun AppRoot(
                 }
             },
         ) { padding ->
-            NavHost(nav, startDestination = start, modifier = Modifier.padding(padding)) {
+            // Going back shows the screen before at once: no shrinking, no fading, also during the back gesture.
+            NavHost(
+                nav, startDestination = start, modifier = Modifier.padding(padding),
+                popEnterTransition = { EnterTransition.None },
+                popExitTransition = { ExitTransition.None },
+                predictivePopEnterTransition = { EnterTransition.None },
+                predictivePopExitTransition = { ExitTransition.None },
+            ) {
                 composable("horrea") { HorreaScreen(actions) }
                 composable("studio") { dev.nguekwang.vnitas.studio.StudioScreen(actions) }
                 composable("studio/image/{id}") { e -> dev.nguekwang.vnitas.studio.ImageEditorScreen(actions, e.arguments?.getString("id") ?: "") }
