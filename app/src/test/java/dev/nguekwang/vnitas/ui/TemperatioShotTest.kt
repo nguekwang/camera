@@ -61,10 +61,10 @@ class TemperatioShotTest {
         NavHost(nav, startDestination = "s") { composable("s") { TemperatioScreen(actions) } }
     }
 
-    /** The whole temperatio tab, with the camera's two folder rows. */
+    /** The whole temperatio tab, with the row of the local:// root. */
     @Config(qualifiers = "w400dp-h2400dp-xhdpi")
     @Test fun settingsWithCameraFolders() {
-        // No folder chosen yet: both rows show a dash.
+        // No folder chosen yet: local:// is the whole storage.
         settingsShot("settings-camera-folders")
     }
 

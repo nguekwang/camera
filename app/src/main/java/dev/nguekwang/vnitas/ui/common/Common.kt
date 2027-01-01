@@ -45,6 +45,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
+import dev.nguekwang.vnitas.dialogHost
 import dev.nguekwang.vnitas.core.Format
 import dev.nguekwang.vnitas.core.MediaKind
 import dev.nguekwang.vnitas.data.db.MediaFile
@@ -529,6 +530,11 @@ fun AppAlertDialog(
     text: (@Composable () -> Unit)? = null,
     properties: androidx.compose.ui.window.DialogProperties = androidx.compose.ui.window.DialogProperties(),
 ) {
+    val host = androidx.compose.ui.platform.LocalContext.current.dialogHost()
+    androidx.compose.runtime.DisposableEffect(host) {
+        host?.onDialog(true)
+        onDispose { host?.onDialog(false) }
+    }
     // Centered, across and down (AGENTS.md): Material puts the title and text at the start and the
     // buttons at the end, so each slot is laid out centered here, and cancel and OK go in one
     // centered row in the confirm slot.
