@@ -2,7 +2,9 @@ package dev.nguekwang.vnitas.ui.common
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -57,4 +59,32 @@ fun SwipeToDelete(onSwipe: (() -> Unit)?, content: @Composable () -> Unit) {
                 },
         ) { content() }
     }
+}
+
+/**
+ * A full screen that goes away when it is swiped down (owner, 2027-01-01). It follows the finger;
+ * let go past the limit and [onSwipe] runs, with the screen left where the finger let go so that
+ * its exit slide starts there. Otherwise it goes back up.
+ */
+@Composable
+fun SwipeDownToClose(onSwipe: () -> Unit, content: @Composable () -> Unit) {
+    val swiped by rememberUpdatedState(onSwipe)
+    var dy by remember { mutableFloatStateOf(0f) }
+    val limit = with(LocalDensity.current) { 96.dp.toPx() }
+    Box(
+        Modifier
+            .fillMaxSize()
+            // Outside the offset, so the finger's moves are not measured against the moving screen.
+            .pointerInput(Unit) {
+                detectVerticalDragGestures(
+                    onDragEnd = { if (dy >= limit) swiped() else dy = 0f },
+                    onDragCancel = { dy = 0f },
+                ) { change, amount ->
+                    change.consume()
+                    dy = (dy + amount).coerceAtLeast(0f)
+                }
+            }
+            .offset { IntOffset(0, dy.roundToInt()) }
+            .background(MaterialTheme.colorScheme.background),
+    ) { content() }
 }
