@@ -2,7 +2,6 @@
 
 Reply in one short sentence by default, with the answer first.
 
-- Example: "Does tapping the version really check for a new APK?" → "Yes, it really checks GitHub."
 - Leave out file names, mechanisms, edge cases and steps taken, unless the user asks.
 - Add a sentence only for a failure, something not done or not checked, a risk, or a decision the user must make.
 - After a change, say only what changed.
