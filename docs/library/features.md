@@ -19,7 +19,7 @@ What was built for each chapter of the specification, and where it lives. For ch
 - No server: the app talks to the B2 native API (v3) directly (`data/api/B2Direct.kt`)
 - Fingerprint or face lock every time the app comes to the front (`ui/lock/AppLock.kt`); the screen lock PIN or pattern only when no biometric is set up (Android 11+). The recent-apps preview is hidden (Android 13+)
 - The B2 key (keyID and applicationKey) is stored encrypted with AES-256-GCM under an Android Keystore key, excluded from backups and device transfer, never shown again after saving, and can be deleted from the phone in temperatio. No key, token or URL is embedded in the APK
-- Only a key limited to one bucket is accepted; the master key, all-bucket keys and keys that can manage keys or buckets are refused. A key limited to a folder keeps the app inside that folder. Write actions need `writeFiles` and `deleteFiles`, otherwise the app is read only
+- Only a key limited to one bucket is accepted; the master key, all-bucket keys and keys that can manage keys or delete buckets are refused. A key limited to a folder keeps the app inside that folder. Write actions need `writeFiles` and `deleteFiles`, otherwise the app is read only
 - Players, thumbnails and downloads use a time-limited (1 hour), folder-scoped download token, never the key
 - Tokens are never put in URLs; they are sent only in the Authorization header (so they do not end up in cache keys or logs)
 - Any traffic other than HTTPS is blocked by the OS setting (network_security_config), and every address B2 answers with must be https
@@ -29,7 +29,7 @@ What was built for each chapter of the specification, and where it lives. For ch
 ## 3. Home screen
 
 - Eight categories (videos, music, photos, folders)
-- Bottom tabs on the one screen, switching in place (`TopTabs.kt`, `MainActivity.kt`): fons (the camera screen), officina (the studio), horrea (storage) and temperatio (the settings). horrea has a row of symbols at the top for videos, music, photos and files (`ui/horrea/HorreaScreen.kt`). Manual sync and the last sync time are at the top of Settings (`ui/home/HomeScreen.kt` HomePanel)
+- Bottom tabs on the one screen, switching in place (`Tabs.kt`, `MainActivity.kt`): fons (the camera screen), officina (the studio), horrea (storage) and temperatio (the settings). horrea has a row of symbols at the top for videos, music, photos and files (`ui/horrea/HorreaScreen.kt`). Manual sync and the last sync time are at the top of Settings (`ui/home/HomeScreen.kt` HomePanel)
 - Thumbnail rows for recently played and recently added. Sync status and failures are shown
 - Dark theme only. There is no light theme and no setting to switch
 - The UI language is English only, whatever the device language
@@ -43,7 +43,7 @@ List (thumbnail grid, sorting), full screen, play/pause, seek bar, 10 seconds ba
 
 | Feature | Location |
 | --- | --- |
-| Songs, albums, artists and playlists, switched with the symbol at the top right (no row of tabs); album art; title and artist (file name when missing) | `ui/music/MusicScreen.kt`; song information is read from B2 by `MetadataWorker` |
+| Songs, albums, artists and playlists, switched with the symbol at the top right (no row of sub tabs); album art; title and artist (file name when missing) | `ui/music/MusicScreen.kt`; song information is read from B2 by `MetadataWorker` |
 | Play/pause, previous/next, seek, shuffle, repeat, play history, saving the playback position | `ui/music/Player.kt`, `PlaybackService.kt` |
 | Background, screen off, lock screen, notification shade | Media3 `MediaLibraryService` (foreground service, type mediaPlayback) and the default media notification (art, title, artist, play/pause, previous, next) |
 | Bluetooth earphone controls | No vendor-specific SDKs. Earphone buttons arrive through AVRCP at the MediaSession as standard Android media commands (play, pause, play/pause, previous, next), and Media3 turns them into Player actions |
@@ -69,7 +69,7 @@ Grid (lazy loading), all or by folder, full view, pinch zoom (1x to 5x), draggin
 ## 7. Search and file management (in the style of Google Files)
 
 - Search: words (several words are ANDed) + filters for type, format, modified time and size + sorting (name, newest, oldest, size)
-- Files tab: B2 usage with a breakdown by type, on-device download and cache sizes, cleanup (duplicate files, large files, downloaded files, cache), categories, folders
+- Documents sub tab (formerly the Files tab): B2 usage with a breakdown by type, on-device download and cache sizes, cleanup (duplicate files, large files, downloaded files, cache), categories, folders
 - Duplicate files: files with the same SHA-1 recorded by B2 and the same size are grouped; "Keep the oldest one and select the rest" deletes them in bulk
 - Folders start at three pseudo URL schemes, shown as three rows at the bottom of the temperatio tab's storage part: `git://` (GitHub, the branch mark from Octicons, MIT), `remote://` (B2, the cloud mark) and `local://` (all of this device's storage, see 7-2; the storage mark, since local is not only a phone). Inside, the app handles them the same way; only the scheme splits them. The row of symbols shows where you are, such as `git://owner/repo/docs`, `remote://transaction/...` or `local://DCIM` (`ui/roots/RootScreens.kt`)
 - Folder view: the B2 hierarchy as is, under `remote://`. Long press for multiple selection

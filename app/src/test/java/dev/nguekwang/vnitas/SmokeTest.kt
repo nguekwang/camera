@@ -39,8 +39,8 @@ class SmokeTest {
             android.content.ComponentName(app, PlaybackService::class.java), android.os.Binder(),
         )
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
-        val show = MainActivity::class.java.getDeclaredMethod("showTab", TopTab::class.java).apply { isAccessible = true }
-        for (tab in listOf(TopTab.TEMPERATIO, TopTab.HORREA, TopTab.OFFICINA, TopTab.FONS, TopTab.TEMPERATIO)) {
+        val show = MainActivity::class.java.getDeclaredMethod("showTab", Tab::class.java).apply { isAccessible = true }
+        for (tab in listOf(Tab.TEMPERATIO, Tab.HORREA, Tab.OFFICINA, Tab.FONS, Tab.TEMPERATIO)) {
             show.invoke(controller.get(), tab)
             shadowOf(Looper.getMainLooper()).idle()
             controller.get().window.decorView.let { it.measure(android.view.View.MeasureSpec.makeMeasureSpec(1080, android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec(2400, android.view.View.MeasureSpec.EXACTLY)); it.layout(0, 0, 1080, 2400) }

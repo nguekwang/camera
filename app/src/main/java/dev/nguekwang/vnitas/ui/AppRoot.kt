@@ -37,8 +37,8 @@ import dev.nguekwang.vnitas.ui.search.SearchScreen
 import dev.nguekwang.vnitas.ui.temperatio.TemperatioScreen
 import dev.nguekwang.vnitas.ui.theme.VNITASTheme
 import dev.nguekwang.vnitas.ui.horrea.HorreaScreen
-import dev.nguekwang.vnitas.TopTab
-import dev.nguekwang.vnitas.TopTabsBar
+import dev.nguekwang.vnitas.Tab
+import dev.nguekwang.vnitas.TabsBar
 import kotlinx.coroutines.flow.MutableStateFlow
 
 @UnstableApi
@@ -49,6 +49,7 @@ fun AppRoot(
     openPlayer: MutableStateFlow<Boolean>,
     playFromSearch: MutableStateFlow<String?>,
     openTab: MutableStateFlow<String?> = MutableStateFlow(null),
+    openSnaps: MutableStateFlow<Boolean> = MutableStateFlow(false),
     onFons: () -> Unit = {},
     start: String = "horrea",
 ) {
@@ -82,9 +83,17 @@ fun AppRoot(
         // before that throws (0.35.0 to 0.36.1 closed when temperatio was the first tab opened).
         LaunchedEffect(wantTab, route != null) {
             if (route == null) return@LaunchedEffect
-            val tab = wantTab?.let { name -> TopTab.entries.firstOrNull { it.name == name } } ?: return@LaunchedEffect
+            val tab = wantTab?.let { name -> Tab.entries.firstOrNull { it.name == name } } ?: return@LaunchedEffect
             openTab.value = null
             tab.route?.let { actions.openTab(it) }
+        }
+
+        val wantSnaps by openSnaps.collectAsState()
+        // The fons tab's snaps, in the same viewer place as horrea's photos and videos.
+        LaunchedEffect(wantSnaps, route != null) {
+            if (!wantSnaps || route == null) return@LaunchedEffect
+            openSnaps.value = false
+            nav.navigate("snaps") { launchSingleTop = true }
         }
 
         LaunchedEffect(Unit) { container.notices.messages.collect { snackbar.showSnackbar(it) } }
@@ -97,17 +106,17 @@ fun AppRoot(
 
         // The bar is there from the first frame (route is still null then), so nothing jumps.
         val r = route ?: start
-        val showBars = !r.startsWith("photo/") && r != "nowplaying" && !r.startsWith("studio/")
+        val showBars = !r.startsWith("photo/") && r != "nowplaying" && r != "snaps" && !r.startsWith("studio/")
         Scaffold(
             snackbarHost = { SnackbarHost(snackbar) { NoticeSnackbar(it) } },
             bottomBar = {
                 if (showBars) Column {
                     if (now.mediaId != null) MiniPlayer(now, player, onOpen = { nav.navigate("nowplaying") { launchSingleTop = true } })
-                    TopTabsBar(
+                    TabsBar(
                         selected = when {
-                            r.startsWith("studio") -> TopTab.OFFICINA
-                            r == "temperatio" -> TopTab.TEMPERATIO
-                            else -> TopTab.HORREA
+                            r.startsWith("studio") -> Tab.OFFICINA
+                            r == "temperatio" -> Tab.TEMPERATIO
+                            else -> Tab.HORREA
                         },
                         onSelect = { t ->
                             val r = t.route
@@ -127,6 +136,12 @@ fun AppRoot(
                 composable("search") { SearchScreen(actions) }
                 composable("temperatio") { TemperatioScreen(actions) }
                 composable("nowplaying") { NowPlayingScreen(actions) }
+                composable("snaps") {
+                    dev.nguekwang.vnitas.ui.snaps.SnapsScreen(container) {
+                        nav.popBackStack()
+                        onFons()
+                    }
+                }
                 composable("downloads") { DownloadsScreen(actions) }
                 composable("local") { LocalScreen(actions) }
                 composable(

@@ -26,7 +26,6 @@ import android.os.Looper
 import android.service.quicksettings.TileService
 import android.util.DisplayMetrics
 import android.view.WindowManager
-import android.widget.Toast
 
 /** The "Screenshot" button in Quick Settings: opens [ScreenshotActivity]. */
 class ScreenshotTile : TileService() {
@@ -118,7 +117,7 @@ class ScreenshotService : Service() {
             val problem = save(bitmap)
             main.post {
                 // Silent when it worked: only a failure is told.
-                if (problem != null) Toast.makeText(this, problem, Toast.LENGTH_SHORT).show()
+                if (problem != null) Projection.failure(this, problem)
                 finish()
             }
         }, Handler(worker.looper))

@@ -55,6 +55,7 @@
                 android:layout_height="wrap_content"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_mode_photo" />
+            <!-- The owner's wording (2027-01-01): "Allow {object} access". -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -205,9 +206,9 @@
             android:layout_height="0dp"
             android:layout_weight="1" />
     </LinearLayout>
-    <!-- The app's four bottom tabs (TopTabs.kt), the same bar as on the other tabs. -->
+    <!-- The app's four bottom tabs (Tabs.kt), the same bar as on the other tabs. -->
     <androidx.compose.ui.platform.ComposeView
-        android:id="@+id/top_tabs"
+        android:id="@+id/tabs"
         android:layout_width="match_parent"
         android:layout_height="wrap_content" />
 </LinearLayout>
@@ -237,4 +238,20 @@
         android:visibility="gone"
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
+    <!-- A failure, drawn by the app in its three colors (no Android Toast): the warning sign and
+         the reason, in the middle of the screen for a few seconds. Sentences, so left-aligned. -->
+    <TextView
+        android:id="@+id/notice"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:layout_marginHorizontal="32dp"
+        android:background="@drawable/notice_frame"
+        android:drawableStart="@drawable/ic_warning"
+        android:drawablePadding="10dp"
+        android:gravity="start|center_vertical"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="12dp"
+        android:textColor="@color/gray_light"
+        android:visibility="gone" />
 </FrameLayout>

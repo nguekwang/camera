@@ -67,6 +67,8 @@ fun AppFab(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Composa
     FloatingActionButton(
         onClick = onClick,
         modifier = modifier,
+        // A full circle (owner, 2027-01-01), not Material's rounded square.
+        shape = RoundedCornerShape(50),
         elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
         content = content,
     )

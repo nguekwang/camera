@@ -1,5 +1,9 @@
 package dev.nguekwang.vnitas.ui.music
 
+import dev.nguekwang.vnitas.ui.files.rememberSelection
+import dev.nguekwang.vnitas.ui.files.SelectionBar
+import dev.nguekwang.vnitas.ui.files.FileStart
+import androidx.compose.foundation.combinedClickable
 import dev.nguekwang.vnitas.ui.common.HorreaActions
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -84,7 +88,7 @@ class MusicGroupsViewModel(c: AppContainer) : ViewModel() {
 @UnstableApi
 @Composable
 fun MusicScreen(a: Actions, header: HorreaHeader = { ToolRow(actions = it) }) {
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var shown by rememberSaveable { mutableIntStateOf(0) }
     var sort by rememberSaveable { mutableStateOf(SortOrder.NAME) }
     var viewMenu by remember { mutableStateOf(false) }
     val views = listOf(
@@ -97,13 +101,13 @@ fun MusicScreen(a: Actions, header: HorreaHeader = { ToolRow(actions = it) }) {
             HorreaActions(
                 onSearch = { a.nav.navigate("search") },
                 // Only the track list has an order to pick; albums, artists and playlists keep theirs.
-                sort = if (tab == 0) ({ SortMenu(sort) { sort = it } }) else null,
+                sort = if (shown == 0) ({ SortMenu(sort) { sort = it } }) else null,
                 view = {
                     Box {
-                        IconButton(onClick = { viewMenu = true }) { Icon(views[tab].first, views[tab].second) }
+                        IconButton(onClick = { viewMenu = true }) { Icon(views[shown].first, views[shown].second) }
                         AppDropdownMenu(expanded = viewMenu, onDismissRequest = { viewMenu = false }) {
                             views.forEachIndexed { i, (icon, label) ->
-                                AppMenuItem(onClick = { tab = i; viewMenu = false }, selected = i == tab) { Icon(icon, label) }
+                                AppMenuItem(onClick = { shown = i; viewMenu = false }, selected = i == shown) { Icon(icon, label) }
                             }
                         }
                     }
@@ -116,51 +120,56 @@ fun MusicScreen(a: Actions, header: HorreaHeader = { ToolRow(actions = it) }) {
                 Text("  $pending", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        when (tab) {
-            0 -> SongsTab(a, sort)
-            1 -> AlbumsTab(a)
-            2 -> ArtistsTab(a)
-            else -> PlaylistsTab(a)
+        when (shown) {
+            0 -> SongsList(a, sort)
+            1 -> AlbumsList(a)
+            2 -> ArtistsList(a)
+            else -> PlaylistsList(a)
         }
     }
 }
 
 @UnstableApi
 @Composable
-private fun SongsTab(a: Actions, sort: SortOrder) {
+private fun SongsList(a: Actions, sort: SortOrder) {
     val query = FileQuery(kinds = setOf(MediaKind.AUDIO), sort = sort)
     val vm: QueryViewModel = viewModel(key = query.toString()) { QueryViewModel(a.c, query) }
     val marks: MarksViewModel = viewModel { MarksViewModel(a.c) }
     val dls by marks.downloaded.collectAsState()
     val progress by marks.progress.collectAsState()
     val items = vm.items.collectAsLazyPagingItems()
-    var menuFor by remember { mutableStateOf<String?>(null) }
+    val selection = rememberSelection()
+    var deleting by remember { mutableStateOf<String?>(null) }
     val now by a.player.state.collectAsState()
     // No second row: playing all is a tap on the first track, shuffle is in the player.
     if (items.itemCount == 0) {
         EmptyState(Icons.Filled.MusicOff)
         return
     }
+    SelectionBar(a, selection)
     LazyColumn {
         items(items.itemCount) { i ->
             val f = items[i] ?: return@items
             FileRow(
                 f,
-                onClick = { a.playMusic(query, i, f) },
-                onLongClick = { menuFor = f.path },
+                onClick = { selection.tap(f.path) { a.playMusic(query, i, f) } },
+                onLongClick = { selection.toggle(f.path) },
+                checked = selection.checked(f.path),
+                onSwipe = { deleting = f.path },
                 selected = now.mediaId == f.path,
                 downloaded = f.path in dls,
                 progress = progress[f.path],
-                subtitle = listOfNotNull(f.artist?.takeIf { it.isNotBlank() }, f.album?.takeIf { it.isNotBlank() } ?: f.albumKey, f.durationMs?.let { Format.duration(it) }).joinToString("  "),
+                // Title, then the length alone under it: no artist or album (owner, 2027-01-01).
+                subtitle = f.durationMs?.let { Format.duration(it) } ?: "",
             )
         }
     }
-    menuFor?.let { FileActionsSheet(a, listOf(it), onDismiss = { menuFor = null }) }
+    deleting?.let { FileActionsSheet(a, listOf(it), onDismiss = { deleting = null }, start = FileStart.DELETE) }
 }
 
 @UnstableApi
 @Composable
-private fun AlbumsTab(a: Actions) {
+private fun AlbumsList(a: Actions) {
     val vm: MusicGroupsViewModel = viewModel { MusicGroupsViewModel(a.c) }
     val albums = vm.albums.collectAsLazyPagingItems()
     if (albums.itemCount == 0) return EmptyState(Icons.Filled.Album)
@@ -179,7 +188,7 @@ private fun AlbumsTab(a: Actions) {
 
 @UnstableApi
 @Composable
-private fun ArtistsTab(a: Actions) {
+private fun ArtistsList(a: Actions) {
     val vm: MusicGroupsViewModel = viewModel { MusicGroupsViewModel(a.c) }
     val artists = vm.artists.collectAsLazyPagingItems()
     if (artists.itemCount == 0) return EmptyState(Icons.Filled.Person)
@@ -205,27 +214,31 @@ private fun ArtistsTab(a: Actions) {
 
 @UnstableApi
 @Composable
-private fun PlaylistsTab(a: Actions) {
+private fun PlaylistsList(a: Actions) {
     val lists by a.c.repository.playlists().collectAsState(initial = emptyList())
     var creating by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<Long?>(null) }
     LazyColumn {
         item {
-            ListItem(
-                modifier = Modifier.clickable { creating = true },
-                leadingContent = { Icon(Icons.AutoMirrored.Filled.PlaylistAdd, "New playlist") },
-                headlineContent = { Icon(Icons.Filled.Add, null) },
-            )
+            // An action, not a record: centered (AGENTS.md).
+            Box(Modifier.fillMaxWidth().clickable { creating = true }.padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
+                Icon(Icons.AutoMirrored.Filled.PlaylistAdd, "New playlist")
+            }
         }
         items(lists.size) { i ->
             val p = lists[i]
-            ListItem(
-                modifier = Modifier.clickable { a.nav.navigate("tracks/playlist/${p.id}") },
+            // A left swipe asks to delete, the same as the file lists (owner, 2027-01-01).
+            dev.nguekwang.vnitas.ui.common.SwipeToDelete({ deleting = p.id }) { ListItem(
+                // Delete is asked on a long press, like the other lists: no delete symbol kept on
+                // every row (AGENTS.md: a control only when it is needed).
+                modifier = Modifier.combinedClickable(
+                    onClick = { a.nav.navigate("tracks/playlist/${p.id}") },
+                    onLongClick = { deleting = p.id },
+                ),
                 leadingContent = { Icon(Icons.AutoMirrored.Filled.QueueMusic, null) },
                 headlineContent = { Text(p.name) },
                 supportingContent = { Text("${p.count}") },
-                trailingContent = { IconButton(onClick = { deleting = p.id }) { Icon(Icons.Filled.Delete, "Delete") } },
-            )
+            ) }
         }
     }
     if (creating) NameDialog(Icons.AutoMirrored.Filled.PlaylistAdd, "", onDismiss = { creating = false }) { name ->

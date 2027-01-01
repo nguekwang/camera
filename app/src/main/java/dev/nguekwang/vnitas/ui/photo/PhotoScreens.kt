@@ -1,5 +1,7 @@
 package dev.nguekwang.vnitas.ui.photo
 
+import dev.nguekwang.vnitas.ui.files.rememberSelection
+import dev.nguekwang.vnitas.ui.files.SelectionBar
 import dev.nguekwang.vnitas.ui.common.ViewerBar
 import dev.nguekwang.vnitas.ui.common.HorreaActions
 import dev.nguekwang.vnitas.ui.common.HorreaHeader
@@ -149,8 +151,9 @@ fun PhotoGridScreen(a: Actions, header: HorreaHeader = { ToolRow(actions = it) }
 fun PhotoGrid(a: Actions, query: FileQuery) {
     val vm: QueryViewModel = viewModel(key = query.toString()) { QueryViewModel(a.c, query) }
     val items = vm.items.collectAsLazyPagingItems()
-    var menuFor by remember { mutableStateOf<String?>(null) }
+    val selection = rememberSelection()
     if (items.itemCount == 0) return EmptyState(Icons.Filled.HideImage)
+    SelectionBar(a, selection)
     LazyVerticalGrid(
         columns = GridCells.Adaptive(110.dp),
         contentPadding = PaddingValues(2.dp),
@@ -161,15 +164,18 @@ fun PhotoGrid(a: Actions, query: FileQuery) {
             val f = items[i]
             // Round corners on every tile (AGENTS.md), the same as Thumbnail's.
             if (f == null) Box(Modifier.aspectRatio(1f).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceVariant))
-            else Thumbnail(
-                f,
-                modifier = Modifier.fillMaxWidth().aspectRatio(1f)
-                    .combinedClickable(onClick = { a.open(f, query, i) }, onLongClick = { menuFor = f.path }),
-                size = androidx.compose.ui.unit.Dp.Unspecified,
-            )
+            else Box {
+                Thumbnail(
+                    f,
+                    modifier = Modifier.fillMaxWidth().aspectRatio(1f)
+                        .combinedClickable(onClick = { selection.tap(f.path) { a.open(f, query, i) } }, onLongClick = { selection.toggle(f.path) }),
+                    size = androidx.compose.ui.unit.Dp.Unspecified,
+                )
+                // While a selection is open, every tile shows its check box (owner, 2027-01-01).
+                selection.checked(f.path)?.let { c -> androidx.compose.material3.Checkbox(c, onCheckedChange = { selection.toggle(f.path) }, Modifier.align(Alignment.TopStart)) }
+            }
         }
     }
-    menuFor?.let { FileActionsSheet(a, listOf(it), onDismiss = { menuFor = null }) }
 }
 
 @UnstableApi

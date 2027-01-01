@@ -108,8 +108,9 @@ object Guides {
         laterTimes = listOf(
             GuideStep(
                 "On a device where the first time is done, show the key and paste account " +
-                    "into keyID and key into applicationKey.",
+                    "into keyID and key into applicationKey. The key itself is on Application Keys.",
                 cmd("rclone config show b2"),
+                link = "Application Keys" to B2_KEYS_URL,
             ),
         ),
     )

@@ -37,7 +37,6 @@ import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import android.util.DisplayMetrics
 import android.view.WindowManager
-import android.widget.Toast
 
 /**
  * Screen recording (video of the screen, with the sound the phone plays when Android allows it)
@@ -96,7 +95,7 @@ class CaptureActivity : Activity() {
         super.onCreate(savedInstanceState)
         kind = runCatching { CaptureKind.valueOf(intent.getStringExtra(KIND) ?: "") }.getOrDefault(CaptureKind.SCREEN)
         if (kind == CaptureKind.AUDIO && Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-            Toast.makeText(this, R.string.capture_audio_unsupported, Toast.LENGTH_SHORT).show()
+            Projection.failure(this, getString(R.string.capture_audio_unsupported))
             return close()
         }
         val wantsMic = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
@@ -111,7 +110,7 @@ class CaptureActivity : Activity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         val granted = grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED
         if (!granted && kind == CaptureKind.AUDIO) {
-            Toast.makeText(this, R.string.audio_needs_mic, Toast.LENGTH_SHORT).show()
+            Projection.failure(this, getString(R.string.audio_needs_mic))
             return close()
         }
         // A screen recording without the microphone permission is saved without sound.
@@ -173,7 +172,7 @@ class CaptureService : Service() {
         }, main)
         val problem = begin(kind, proj)
         if (problem != null) {
-            Toast.makeText(this, problem, Toast.LENGTH_SHORT).show()
+            Projection.failure(this, problem)
             cleanUp(deleteOutput = true)
             quit()
             return START_NOT_STICKY
@@ -218,7 +217,7 @@ class CaptureService : Service() {
         Thread {
             val ok = rec.stop()
             main.post {
-                if (!ok) Toast.makeText(this, getString(R.string.save_failed, ""), Toast.LENGTH_SHORT).show()
+                if (!ok) Projection.failure(this, getString(R.string.save_failed, ""))
                 cleanUp(deleteOutput = !ok)
                 quit()
             }

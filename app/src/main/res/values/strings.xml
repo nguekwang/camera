@@ -3,7 +3,7 @@
     <string name="copy_label">Copy</string>
     <string name="app_name">VNITAS</string>
     <string name="audio_denied">\u26A0 mic</string>
-    <string name="camera_allow">Allow camera</string>
+    <string name="camera_allow">Allow camera access</string>
     <string name="camera_denied">\u26A0 camera</string>
     <string name="cancel">\u2715</string>
     <string name="close">\u2715</string>

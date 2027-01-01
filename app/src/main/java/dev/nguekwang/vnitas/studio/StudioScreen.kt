@@ -1,5 +1,12 @@
 package dev.nguekwang.vnitas.studio
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.filled.AddPhotoAlternate
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import dev.nguekwang.vnitas.ui.common.AppAlertDialog
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -85,7 +92,7 @@ enum class Shape(val width: Int, val height: Int, val icon: ImageVector, val lab
 }
 
 /**
- * The studio: works made from scratch. One tab each for images, songs, movies and documents; each lists its
+ * The studio: works made from scratch. One sub tab each for images, songs, movies and documents; each lists its
  * works (newest first). Tap opens one, long press renames, copies or deletes it, + makes a new one.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
@@ -93,10 +100,10 @@ enum class Shape(val width: Int, val height: Int, val icon: ImageVector, val lab
 @Composable
 fun StudioScreen(a: Actions) {
     val context = LocalContext.current
-    var tab by rememberSaveable { mutableIntStateOf(0) }
-    // The last tab is documents (DocsPane), which are plain files rather than works.
-    val docs = tab == StudioKind.entries.size
-    val kind = StudioKind.entries[if (docs) 0 else tab]
+    var sub by rememberSaveable { mutableIntStateOf(0) }
+    // The last sub tab is documents (DocsPane), which are plain files rather than works.
+    val docs = sub == StudioKind.entries.size
+    val kind = StudioKind.entries[if (docs) 0 else sub]
     val store = remember(kind) { ProjectStore(context, kind) }
     var version by remember { mutableIntStateOf(0) }
     val projects = remember(kind, version) { store.list() }
@@ -122,7 +129,7 @@ fun StudioScreen(a: Actions) {
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            SubTabs(tab, StudioKind.entries.map { it.icon() to it.dir } + (Icons.Filled.EditNote to "doc"), { tab = it })
+            SubTabs(sub, StudioKind.entries.map { it.icon() to it.dir } + (Icons.Filled.EditNote to "doc"), { sub = it })
             if (docs) {
                 DocsPane(a)
             } else if (projects.isEmpty()) {
@@ -195,25 +202,48 @@ fun StudioScreen(a: Actions) {
     }
 
     if (creating) {
+        // What is made is shown by its shape (owner, 2027-01-01, option B): the title is the kind's
+        // symbol and +, each choice is a frame of the work's own width and height with the kind's
+        // symbol inside, and starting from a photo stands apart after a line. No text.
         AppAlertDialog(
             onDismissRequest = { creating = false },
-            title = { DialogTitle(Icons.Filled.Add) },
+            title = {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                    Icon(kind.icon(), null)
+                    Spacer(Modifier.width(8.dp))
+                    Icon(Icons.Filled.Add, null)
+                }
+            },
             text = {
-                Row(horizontalArrangement = Arrangement.SpaceEvenly, modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    Modifier.fillMaxWidth().height(80.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Shape.entries.forEach { s ->
-                        IconButton(onClick = {
-                            creating = false
-                            val p = store.create(ProjectStore.defaultName())
-                            if (kind == StudioKind.IMAGE) ImageDocIo.createBlank(p, s.width, s.height)
-                            else MovieIo.save(p, Movie(width = s.width, height = s.height))
-                            openNew(p)
-                        }) { Icon(s.icon, s.label, modifier = Modifier.size(32.dp)) }
+                        // The longer side is 64dp, the other one follows the work's ratio.
+                        val w = if (s.width >= s.height) 64.dp else 64.dp * s.width / s.height
+                        val h = if (s.height >= s.width) 64.dp else 64.dp * s.height / s.width
+                        Box(
+                            Modifier.size(w, h)
+                                .border(2.dp, MaterialTheme.colorScheme.onSurface, RoundedCornerShape(6.dp))
+                                .clickable {
+                                    creating = false
+                                    val p = store.create(ProjectStore.defaultName())
+                                    if (kind == StudioKind.IMAGE) ImageDocIo.createBlank(p, s.width, s.height)
+                                    else MovieIo.save(p, Movie(width = s.width, height = s.height))
+                                    openNew(p)
+                                }
+                                .semantics { contentDescription = s.label },
+                            contentAlignment = Alignment.Center,
+                        ) { Icon(kind.icon(), null, Modifier.size(16.dp)) }
                     }
                     if (kind == StudioKind.IMAGE) {
+                        Box(Modifier.width(1.dp).fillMaxHeight().background(MaterialTheme.colorScheme.outline))
                         IconButton(onClick = {
                             creating = false
                             pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                        }) { Icon(Icons.Filled.Photo, "From a photo", modifier = Modifier.size(32.dp)) }
+                        }) { Icon(Icons.Filled.AddPhotoAlternate, "From a photo", modifier = Modifier.size(32.dp)) }
                     }
                 }
             },

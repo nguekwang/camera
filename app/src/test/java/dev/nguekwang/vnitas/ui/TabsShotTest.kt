@@ -19,12 +19,12 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
-/** Draws the whole app with the bottom bar: the media tab on each kind, and the temperatio tab. Images go to build/screens/. */
+/** Draws the whole app with the bottom bar: the horrea tab on each sub tab, and the temperatio tab. Images go to build/screens/. */
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w400dp-h860dp-xhdpi", application = dev.nguekwang.vnitas.App::class)
-class TopTabsShotTest {
+class TabsShotTest {
 
     private fun shoot(name: String, start: String, row: Int = 0) {
         horreaRow.intValue = row
