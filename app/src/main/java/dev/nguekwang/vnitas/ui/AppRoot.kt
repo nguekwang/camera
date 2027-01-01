@@ -49,6 +49,7 @@ fun AppRoot(
     openPlayer: MutableStateFlow<Boolean>,
     playFromSearch: MutableStateFlow<String?>,
     openTab: MutableStateFlow<String?> = MutableStateFlow(null),
+    openSnaps: MutableStateFlow<Boolean> = MutableStateFlow(false),
     onFons: () -> Unit = {},
     start: String = "horrea",
 ) {
@@ -87,6 +88,14 @@ fun AppRoot(
             tab.route?.let { actions.openTab(it) }
         }
 
+        val wantSnaps by openSnaps.collectAsState()
+        // The fons tab's snaps, in the same viewer place as horrea's photos and videos.
+        LaunchedEffect(wantSnaps, route != null) {
+            if (!wantSnaps || route == null) return@LaunchedEffect
+            openSnaps.value = false
+            nav.navigate("snaps") { launchSingleTop = true }
+        }
+
         LaunchedEffect(Unit) { container.notices.messages.collect { snackbar.showSnackbar(it) } }
         LaunchedEffect(wantPlayer) {
             if (wantPlayer) {
@@ -97,7 +106,7 @@ fun AppRoot(
 
         // The bar is there from the first frame (route is still null then), so nothing jumps.
         val r = route ?: start
-        val showBars = !r.startsWith("photo/") && r != "nowplaying" && !r.startsWith("studio/")
+        val showBars = !r.startsWith("photo/") && r != "nowplaying" && r != "snaps" && !r.startsWith("studio/")
         Scaffold(
             snackbarHost = { SnackbarHost(snackbar) { NoticeSnackbar(it) } },
             bottomBar = {
@@ -127,6 +136,12 @@ fun AppRoot(
                 composable("search") { SearchScreen(actions) }
                 composable("temperatio") { TemperatioScreen(actions) }
                 composable("nowplaying") { NowPlayingScreen(actions) }
+                composable("snaps") {
+                    dev.nguekwang.vnitas.ui.snaps.SnapsScreen(container) {
+                        nav.popBackStack()
+                        onFons()
+                    }
+                }
                 composable("downloads") { DownloadsScreen(actions) }
                 composable("local") { LocalScreen(actions) }
                 composable(

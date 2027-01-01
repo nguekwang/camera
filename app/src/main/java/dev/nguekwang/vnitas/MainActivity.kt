@@ -135,6 +135,8 @@ class MainActivity : AppCompatActivity() {
     private val playFromSearch = MutableStateFlow<String?>(null)
     /** The tab for the Compose screens to show (Tab name), taken once. */
     private val openTab = MutableStateFlow<String?>(null)
+    /** Set when the fons tab asks to show its snaps (in horrea's viewer), taken once. */
+    private val openSnaps = MutableStateFlow(false)
     private var mode = Mode.PHOTO
 
     /** Snap (kept in the app for 7 days) instead of saving to the folder or the event. */
@@ -293,7 +295,11 @@ class MainActivity : AppCompatActivity() {
         // The save folder is chosen when the first event starts, and changed on the settings
         // tab (the camera's rows).
         snapsButton.setOnClickListener {
-            unlocked { startActivity(Intent(this, SnapViewerActivity::class.java)) }
+            // The snaps open in horrea's viewer: the bottom tab switches to horrea, and back returns here.
+            unlocked {
+                openSnaps.value = true
+                showTab(Tab.HORREA)
+            }
         }
         snapping = getPreferences(MODE_PRIVATE).getBoolean(PREF_SNAP, false)
         saveToggle.set(snapping)
@@ -429,7 +435,7 @@ class MainActivity : AppCompatActivity() {
             library.setContent {
                 AppRoot(
                     container = container, player = player, openPlayer = openPlayerRequest,
-                    playFromSearch = playFromSearch, openTab = openTab,
+                    playFromSearch = playFromSearch, openTab = openTab, openSnaps = openSnaps,
                     onFons = { showTab(Tab.FONS) },
                     // The first tab asked for is the start screen, so nothing navigates before the graph is set.
                     start = next.route ?: "horrea",

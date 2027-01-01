@@ -85,10 +85,6 @@
             android:excludeFromRecents="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <activity
-            android:name=".SnapViewerActivity"
-            android:exported="false"
-            android:screenOrientation="portrait" />
-        <activity
             android:name=".ScreenshotActivity"
             android:excludeFromRecents="true"
             android:exported="false"
