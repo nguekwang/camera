@@ -44,6 +44,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.DriveFileRenameOutline
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.FormatBold
 import androidx.compose.material.icons.filled.FormatItalic
@@ -132,7 +133,7 @@ fun DocsPane(a: Actions) {
 
     Box(Modifier.fillMaxSize()) {
         if (files.isEmpty()) {
-            EmptyState(Icons.Filled.Description)
+            EmptyState(Icons.Filled.EditNote)
         } else {
             LazyColumn(Modifier.fillMaxSize()) {
                 items(files, key = { it.name }) { f ->
