@@ -2,6 +2,8 @@ package dev.nguekwang.vnitas.playback
 
 import android.app.PendingIntent
 import android.content.Intent
+import android.os.Binder
+import android.os.IBinder
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -15,6 +17,7 @@ import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
 import com.google.common.collect.ImmutableList
+import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import dev.nguekwang.vnitas.App
 import dev.nguekwang.vnitas.MainActivity
@@ -36,7 +39,8 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
- * Music playback in the background: a foreground media service with a
+ * Playback in the background. The music's player lives here; the players of the video and snap
+ * screens are hosted through [ScreenPlayback]. A foreground media service with a
  * MediaSession, so the notification, lock screen, Bluetooth buttons
  * (AVRCP media keys arrive as standard session commands) and Android Auto
  * all control the same player.
@@ -64,6 +68,7 @@ class PlaybackService : MediaLibraryService() {
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
+        Playing.watch(exo)
 
         exo.addListener(object : Player.Listener {
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
@@ -79,12 +84,7 @@ class PlaybackService : MediaLibraryService() {
             }
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
-                playing = isPlaying
-                if (!isPlaying) {
-                    savePosition()
-                    // A paused player no longer holds back a waiting app update.
-                    dev.nguekwang.vnitas.SelfUpdate.idle()
-                }
+                if (!isPlaying) savePosition()
             }
 
             override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
@@ -194,6 +194,34 @@ class PlaybackService : MediaLibraryService() {
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? = session
 
+    /** Hands this service to [ScreenPlayback]. Only this app's own process can use the binder. */
+    inner class ScreenBinder : Binder() {
+        val service: PlaybackService get() = this@PlaybackService
+    }
+
+    override fun onBind(intent: Intent?): IBinder? {
+        val binder = super.onBind(intent)
+        return if (intent?.action == ACTION_SCREEN) ScreenBinder() else binder
+    }
+
+    /** The session that played last: the one the notification shows. Null: the music's. */
+    private var front: MediaSession? = null
+
+    /**
+     * Media3 has one notification for all sessions, and the last update wins. Updates of the
+     * sessions that are not in [front] are dropped, so a paused one neither covers nor removes
+     * the notification (and with it the foreground state) of the one that plays.
+     */
+    override fun onUpdateNotificationAsync(
+        session: MediaSession, startInForegroundRequired: Boolean,
+    ): ListenableFuture<Void?> {
+        val added = isSessionAdded(session)
+        if (added && session.player.isUnderWay) front = session
+        if (session !== (front ?: this.session)) return Futures.immediateFuture(null)
+        if (!added) front = null
+        return super.onUpdateNotificationAsync(session, startInForegroundRequired)
+    }
+
     override fun onTaskRemoved(rootIntent: Intent?) {
         savePosition()
         if (!exo.playWhenReady || exo.mediaItemCount == 0) stopSelf()
@@ -208,8 +236,6 @@ class PlaybackService : MediaLibraryService() {
         scope.cancel()
         super.onDestroy()
         running = false
-        playing = false
-        dev.nguekwang.vnitas.SelfUpdate.idle()
     }
 
     private inner class LibraryCallback : MediaLibrarySession.Callback {
@@ -281,11 +307,7 @@ class PlaybackService : MediaLibraryService() {
         @Volatile var running = false
             private set
 
-        /**
-         * True while music is actually playing. App updates wait only for this: the service is
-         * bound as soon as the app opens, so waiting for it to be gone held every update back.
-         */
-        @Volatile var playing = false
-            private set
+        /** Binds the service for [ScreenPlayback]. */
+        const val ACTION_SCREEN = "dev.nguekwang.vnitas.playback.SCREEN"
     }
 }

@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.nguekwang.vnitas.R
+import dev.nguekwang.vnitas.playback.Playing
 import dev.nguekwang.vnitas.ui.common.TimeText
 import dev.nguekwang.vnitas.ui.theme.VNITASTheme
 import kotlinx.coroutines.delay
@@ -39,7 +40,6 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.RepeatModeUtil
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.ui.DefaultTimeBar
 import androidx.media3.ui.PlayerView
@@ -55,12 +55,6 @@ object AppPlayer {
     /** The speeds offered by [SpeedButton]. */
     val SPEEDS = listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f)
 
-    /** The players built here that are playing now (read by [dev.nguekwang.vnitas.SelfUpdate]). */
-    private val playing = java.util.Collections.newSetFromMap(java.util.concurrent.ConcurrentHashMap<Player, Boolean>())
-
-    /** True while a video or snap plays. */
-    val anyPlaying: Boolean get() = playing.isNotEmpty()
-
     /** A player that skips 10 seconds back and forward and pauses when headphones come out. */
     fun build(context: Context, sources: MediaSource.Factory? = null): ExoPlayer =
         ExoPlayer.Builder(context)
@@ -71,18 +65,7 @@ object AppPlayer {
             .setSeekForwardIncrementMs(10_000)
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
-            .also { p ->
-                p.addListener(object : Player.Listener {
-                    override fun onIsPlayingChanged(isPlaying: Boolean) {
-                        if (isPlaying) playing.add(p) else playing.remove(p)
-                    }
-                })
-                p.addAnalyticsListener(object : AnalyticsListener {
-                    override fun onPlayerReleased(eventTime: AnalyticsListener.EventTime) {
-                        playing.remove(p)
-                    }
-                })
-            }
+            .also(Playing::watch)
 
     /**
      * The player's controls: previous, 10 s back, play, 10 s forward, next, then shuffle and

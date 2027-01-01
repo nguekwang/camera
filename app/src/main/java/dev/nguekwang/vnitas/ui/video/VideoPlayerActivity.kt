@@ -52,6 +52,7 @@ import androidx.media3.ui.PlayerView
 import dev.nguekwang.vnitas.App
 import dev.nguekwang.vnitas.core.ErrorText
 import dev.nguekwang.vnitas.playback.MediaItems
+import dev.nguekwang.vnitas.playback.ScreenPlayback
 import dev.nguekwang.vnitas.ui.theme.VNITASTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -63,7 +64,8 @@ import dev.nguekwang.vnitas.ui.theme.LightGray
  * Full-screen video player. Streams from B2 with Range requests through the
  * shared media cache, so seeking fetches only the needed bytes. Survives
  * rotation (configChanges in the manifest) without rebuffering. The player and its controls
- * come from [AppPlayer], the same as the snaps opened from the fons tab.
+ * come from [AppPlayer], the same as the snaps opened from the fons tab. With another app in
+ * front or the screen off the sound plays on ([ScreenPlayback]); going back stops it.
  */
 @UnstableApi
 class VideoPlayerActivity : ComponentActivity() {
@@ -71,6 +73,7 @@ class VideoPlayerActivity : ComponentActivity() {
 
     private val c get() = (application as App).container
     private lateinit var player: ExoPlayer
+    private var playback: ScreenPlayback? = null
     private var error by mutableStateOf<String?>(null)
     private var title by mutableStateOf("")
     private var controlsVisible by mutableStateOf(true)
@@ -83,11 +86,17 @@ class VideoPlayerActivity : ComponentActivity() {
         val path = intent.getStringExtra(EXTRA_PATH) ?: return finish()
 
         player = AppPlayer.build(this, DefaultMediaSourceFactory(c.mediaDataSourceFactory))
+        playback = ScreenPlayback(this, player, VideoPlayerActivity::class.java)
         player.addListener(object : Player.Listener {
             // The speed set here is also the speed the next video starts at (owner, 2026-12-31: set in the player, not in temperatio).
             override fun onPlaybackParametersChanged(playbackParameters: androidx.media3.common.PlaybackParameters) {
                 speed = playbackParameters.speed
                 lifecycleScope.launch { c.settings.setVideoSpeed(playbackParameters.speed) }
+            }
+
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                // Paused from the notification or by another app, maybe with this screen not in front.
+                if (!isPlaying) savePosition()
             }
 
             override fun onPlayerError(e: PlaybackException) {
@@ -190,12 +199,16 @@ class VideoPlayerActivity : ComponentActivity() {
 
     override fun onStop() {
         savePosition()
-        player.pause()
+        if (isFinishing) player.pause()
         super.onStop()
     }
 
     override fun onDestroy() {
-        player.release()
+        playback?.let {
+            savePosition()
+            it.close()
+            player.release()
+        }
         super.onDestroy()
     }
 
