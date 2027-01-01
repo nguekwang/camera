@@ -11,12 +11,12 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -47,7 +47,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -140,6 +140,7 @@ object Guides {
 /**
  * The two buttons under a key's fields: Connect (save and test) and Guide, side by side, the same
  * width and color, together as wide as the fields. Shared by the B2 key and the GitHub token.
+ * Symbols only, with no text label on them (AGENTS.md).
  */
 @Composable
 fun KeyButtons(guide: Guide, testing: Boolean, connectDescription: String, onConnect: () -> Unit) {
@@ -149,46 +150,50 @@ fun KeyButtons(guide: Guide, testing: Boolean, connectDescription: String, onCon
         FillButton(onClick = { if (!testing) onConnect() }, modifier = Modifier.weight(1f)) {
             if (testing) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
             else Icon(Icons.Filled.CloudSync, connectDescription, Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-            Text("Connect")
         }
         FillButton(onClick = { open = true }, modifier = Modifier.weight(1f)) {
-            Icon(Icons.AutoMirrored.Filled.MenuBook, null, Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-            Text("Guide")
+            Icon(Icons.AutoMirrored.Filled.MenuBook, "Guide", Modifier.size(18.dp))
         }
     }
     if (open) GuidePage(guide) { open = false }
 }
 
-/** The guide page, full screen. The device's back gesture closes it. */
+/**
+ * The guide page, full screen. The device's back gesture closes it. No headings (AGENTS.md): the
+ * first-time steps and the later-time steps are two groups split by the shared divider, centered
+ * down. The steps are sentences, left-aligned.
+ */
 @Composable
 fun GuidePage(guide: Guide, onClose: () -> Unit) {
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             dev.nguekwang.vnitas.ui.common.NoDimBehind()
-            Column(
-                Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Text(guide.title, style = MaterialTheme.typography.titleLarge)
-                Section("First time", guide.firstTime)
-                Section("From the second time", guide.laterTimes)
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                val screen = maxHeight
+                Column(
+                    Modifier.verticalScroll(rememberScrollState()).heightIn(min = screen).padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Steps(guide.firstTime)
+                    dev.nguekwang.vnitas.ui.common.SectionDivider()
+                    Steps(guide.laterTimes)
+                }
             }
         }
     }
 }
 
 @Composable
-private fun Section(heading: String, steps: List<GuideStep>) {
-    Text(heading, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
+private fun Steps(steps: List<GuideStep>) {
     steps.forEachIndexed { i, step ->
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(stepText("${i + 1}. ", step), style = MaterialTheme.typography.bodyMedium)
+        // A step is a sentence, so it is left-aligned (AGENTS.md); where it runs is a name, centered.
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(stepText("${i + 1}. ", step), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.fillMaxWidth())
             step.commands.forEach { c ->
                 if (c.label == null) CommandBlock(c.text)
-                else Column(Modifier.padding(start = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("\u2022 ${c.label}", style = MaterialTheme.typography.bodyMedium)
+                else Column(verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(c.label, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
                     CommandBlock(c.text)
                 }
             }

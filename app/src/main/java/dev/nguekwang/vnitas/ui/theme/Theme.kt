@@ -1,6 +1,8 @@
 package dev.nguekwang.vnitas.ui.theme
 
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
@@ -9,6 +11,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 
 // The app uses these three colors and no other (owner, 2026-12-31, Google Sheets palette):
@@ -77,11 +82,25 @@ private val Round = Shapes(
 
 private val Selection = TextSelectionColors(handleColor = LightGray, backgroundColor = DarkGray)
 
-/** Dark only: there is no light scheme and no setting to switch. */
+/** Silent (AGENTS.md): a long press or a drag never vibrates. */
+private object NoHaptics : HapticFeedback {
+    override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) = Unit
+}
+
+/**
+ * Dark only: there is no light scheme and no setting to switch. Silent on every screen
+ * (AGENTS.md): no press ripple and no vibration.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VNITASTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = Dark, shapes = Round) {
-        // Selected text sits on #666666, not on Material's see-through primary.
-        CompositionLocalProvider(LocalTextSelectionColors provides Selection, content = content)
+        CompositionLocalProvider(
+            // Selected text sits on #666666, not on Material's see-through primary.
+            LocalTextSelectionColors provides Selection,
+            LocalRippleConfiguration provides null,
+            LocalHapticFeedback provides NoHaptics,
+            content = content,
+        )
     }
 }
