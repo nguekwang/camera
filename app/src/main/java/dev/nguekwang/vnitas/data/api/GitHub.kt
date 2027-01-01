@@ -1,6 +1,7 @@
 package dev.nguekwang.vnitas.data.api
 
 import java.util.Base64
+import dev.nguekwang.vnitas.core.ErrorText
 import dev.nguekwang.vnitas.core.UserError
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -19,6 +20,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.IOException
 
 /** A repository the token can reach. */
 data class GhRepo(val fullName: String, val defaultBranch: String, val private: Boolean, val canPush: Boolean)
@@ -181,15 +183,18 @@ class GitHub(
         exec(request(u).method(method, body.toString().toRequestBody(JSON)).build(), false)
 
     private suspend fun exec(req: Request, allow404: Boolean): String? = withContext(Dispatchers.IO) {
-        http.newCall(req).execute().use { r ->
-            val text = r.body.string()
-            if (r.code == 404 && allow404) return@use null
-            if (!r.isSuccessful) {
-                val msg = runCatching { ApiJson.parseToJsonElement(text).jsonObject.s("message") }.getOrNull()
-                throw GitHubException(r.code, msg ?: "HTTP ${r.code}")
-            }
-            text
+        val (code, text) = try {
+            http.newCall(req).execute().use { it.code to it.body.string() }
+        } catch (e: IOException) {
+            // Named here: further up, a broken connection is taken for one to B2.
+            throw UserError(ErrorText.network(e, "GitHub"), e)
         }
+        if (code == 404 && allow404) return@withContext null
+        if (code !in 200..299) {
+            val msg = runCatching { ApiJson.parseToJsonElement(text).jsonObject.s("message") }.getOrNull()
+            throw GitHubException(code, msg ?: "HTTP $code")
+        }
+        text
     }
 
     private fun obj(text: String?): JsonObject? = text?.let { ApiJson.parseToJsonElement(it).jsonObject }

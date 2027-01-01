@@ -58,9 +58,9 @@ fun GitHubSettings(a: Actions) {
                 }
                 testing = true
                 scope.launch {
-                    if (token != TOKEN_MASK) withContext(Dispatchers.IO) { a.c.ghToken.set(token) }
-                    token = TOKEN_MASK
                     result = try {
+                        if (token != TOKEN_MASK) withContext(Dispatchers.IO) { a.c.ghToken.set(token) }
+                        token = TOKEN_MASK
                         true to a.c.github.login()
                     } catch (e: Exception) {
                         false to ErrorText.of(e)
