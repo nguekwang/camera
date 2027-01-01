@@ -79,7 +79,12 @@ class PlaybackService : MediaLibraryService() {
             }
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
-                if (!isPlaying) savePosition()
+                playing = isPlaying
+                if (!isPlaying) {
+                    savePosition()
+                    // A paused player no longer holds back a waiting app update.
+                    dev.nguekwang.vnitas.SelfUpdate.idle()
+                }
             }
 
             override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
@@ -203,6 +208,7 @@ class PlaybackService : MediaLibraryService() {
         scope.cancel()
         super.onDestroy()
         running = false
+        playing = false
         dev.nguekwang.vnitas.SelfUpdate.idle()
     }
 
@@ -271,8 +277,15 @@ class PlaybackService : MediaLibraryService() {
         const val NODE_RECENT = "node:recent"
         const val NODE_ALL = "node:all"
 
-        /** True while the service exists; app updates wait until it is gone. */
+        /** True while the service exists. */
         @Volatile var running = false
+            private set
+
+        /**
+         * True while music is actually playing. App updates wait only for this: the service is
+         * bound as soon as the app opens, so waiting for it to be gone held every update back.
+         */
+        @Volatile var playing = false
             private set
     }
 }
