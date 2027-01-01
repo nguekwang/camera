@@ -19,6 +19,7 @@ These rules apply to every screen of the app. When a rule cannot be met, tell th
 - Put values that rarely change in the settings tab, and nowhere else. Values the user changes while using a screen stay on that screen.
 - English only and dark theme only. Do not offer settings to change the language or theme.
 - Show date and time as YYYY-MM-DD HH:MM:SS (24-hour, one half-width space).
+- Name files YYYYMMDD_HHMMSS and folders YYYYMMDD_{name}.
 
 ## Shape and layout
 
