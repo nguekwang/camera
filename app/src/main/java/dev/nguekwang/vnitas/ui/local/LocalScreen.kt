@@ -23,6 +23,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -277,8 +278,11 @@ private fun Browser(a: Actions, context: Context, initialPath: String?, initialS
         bottomBar = {
             val clip = clipboard
             if (clip != null) BottomAppBar(windowInsets = WindowInsets(0)) {
-                Icon(if (clip.move) Icons.AutoMirrored.Filled.DriveFileMove else Icons.Filled.ContentCopy, null, Modifier.padding(start = 16.dp))
-                Text("${clip.files.size}", Modifier.padding(start = 8.dp).weight(1f))
+                // What is on the clipboard and how many, centered (not a sentence, AGENTS.md).
+                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                    Icon(if (clip.move) Icons.AutoMirrored.Filled.DriveFileMove else Icons.Filled.ContentCopy, null)
+                    Text("${clip.files.size}", Modifier.padding(start = 8.dp))
+                }
                 IconButton(onClick = { clipboard = null }) { Icon(Icons.Filled.Close, "Cancel") }
                 ShownIconButton(enabled = dir != null && busy == null, onClick = {
                     val target = dir ?: return@ShownIconButton

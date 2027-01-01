@@ -157,7 +157,7 @@ class VideoPlayerActivity : ComponentActivity() {
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             Icon(Icons.Filled.Warning, null, tint = LightGray)
-                            Text(msg, color = LightGray)
+                            Text(msg, color = LightGray, textAlign = dev.nguekwang.vnitas.ui.common.alignFor(msg))
                             FillButton(onClick = {
                                 error = null
                                 player.prepare()

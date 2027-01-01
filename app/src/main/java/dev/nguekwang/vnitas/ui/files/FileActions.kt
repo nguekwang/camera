@@ -288,5 +288,5 @@ fun uploadAll(a: Actions, context: android.content.Context, uris: List<android.n
 @Composable
 fun B2DeleteDialog(count: Int, onDismiss: () -> Unit, onOk: () -> Unit) {
     // Kept as text: deleting from B2 cannot be undone.
-    ConfirmDialog(Icons.Filled.CloudOff, "$count", onDismiss, danger = true, text = { Text("This cannot be undone") }, onOk = onOk)
+    ConfirmDialog(Icons.Filled.CloudOff, "$count", onDismiss, danger = true, text = { Text("This cannot be undone", textAlign = androidx.compose.ui.text.style.TextAlign.Center) }, onOk = onOk)
 }

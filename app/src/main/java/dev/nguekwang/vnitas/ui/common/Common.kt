@@ -194,7 +194,9 @@ fun FolderRow(name: String, onClick: () -> Unit, icon: ImageVector = Icons.Fille
 /** The folder shown on the left of a [ToolRow]: its path from the top ("/remote/b2/..."), cut at the start when long. */
 @Composable
 fun PathTitle(path: String) {
-    Text(path, maxLines = 1, overflow = TextOverflow.StartEllipsis, style = MaterialTheme.typography.bodyMedium)
+    // A name, so centered (AGENTS.md).
+    Text(path, maxLines = 1, overflow = TextOverflow.StartEllipsis, style = MaterialTheme.typography.bodyMedium,
+        textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth())
 }
 
 /** An empty screen: one large icon, and an optional icon button under it. */
@@ -294,6 +296,14 @@ fun ProgressLine(fraction: Float, modifier: Modifier = Modifier) {
     }
 }
 
+/**
+ * Where a text goes across (AGENTS.md): a sentence (it ends with a full stop, question or
+ * exclamation mark) starts at the left; anything else, such as a name or a short reason, is centered.
+ */
+fun alignFor(text: String): androidx.compose.ui.text.style.TextAlign =
+    if (dev.nguekwang.vnitas.isSentence(text)) androidx.compose.ui.text.style.TextAlign.Start
+    else androidx.compose.ui.text.style.TextAlign.Center
+
 @Composable
 fun ErrorBanner(message: String, onRetry: (() -> Unit)? = null) {
     Row(
@@ -304,7 +314,7 @@ fun ErrorBanner(message: String, onRetry: (() -> Unit)? = null) {
         // The reason stays as text: the warning sign alone would not say how to fix it.
         Icon(Icons.Filled.Warning, null, tint = MaterialTheme.colorScheme.onErrorContainer)
         Spacer(Modifier.width(10.dp))
-        Text(message, color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        Text(message, color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.bodyMedium, textAlign = alignFor(message), modifier = Modifier.weight(1f))
         if (onRetry != null) OutlinedButton(onClick = onRetry) { Icon(Icons.Filled.Refresh, "Retry") }
     }
 }
@@ -394,7 +404,7 @@ fun InfoLine(icon: ImageVector, value: String, label: String, color: androidx.co
 fun ToolRow(title: (@Composable () -> Unit)? = null, actions: @Composable RowScope.() -> Unit) {
     // Always as tall as a symbol button, so a row with only a path sits where the others do.
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.weight(1f)) { title?.invoke() }
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { title?.invoke() }
         actions()
     }
 }

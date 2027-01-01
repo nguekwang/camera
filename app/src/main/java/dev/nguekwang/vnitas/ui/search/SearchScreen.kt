@@ -124,7 +124,7 @@ fun SearchScreen(a: Actions) {
             EmptyState(Icons.Filled.Search)
             return@Column
         }
-        Text("${items.itemCount}", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+        Text("${items.itemCount}", style = MaterialTheme.typography.bodySmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
         LazyColumn {
             items(items.itemCount) { i ->
                 val f = items[i] ?: return@items

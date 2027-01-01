@@ -115,7 +115,7 @@ fun NewDocDialog(a: Actions, store: DocStore, links: DocLinks, onDismiss: () -> 
         title = { DialogTitle(Icons.Filled.Source, if (step == 2 && repo != null) repo!!.fullName.substringAfter('/') + "/" + path else null) },
         text = {
             Column {
-                error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, textAlign = dev.nguekwang.vnitas.ui.common.alignFor(it)) }
                 if (step == 1) {
                     // Step 1: where the document goes.
                     LazyColumn(Modifier.heightIn(max = 360.dp)) {
