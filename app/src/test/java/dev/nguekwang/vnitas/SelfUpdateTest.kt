@@ -1,5 +1,7 @@
 package dev.nguekwang.vnitas
 
+import dev.nguekwang.vnitas.ui.temperatio.updateText
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -18,5 +20,13 @@ class SelfUpdateTest {
         assertFalse(SelfUpdate.isNewer("1.0", "1.0.0"))
         assertFalse(SelfUpdate.isNewer("0.18.0", "1.0.0"))
         assertFalse(SelfUpdate.isNewer("1.0.0", "1.0.0-debug"))
+    }
+
+    @Test
+    fun theVersionLineSaysHowFarTheUpdateIs() {
+        assertEquals("", updateText(null))
+        assertEquals(" latest", updateText(SelfUpdate.Step.Latest))
+        assertEquals(" \u2192 v0.81.0 42%", updateText(SelfUpdate.Step.Downloading("0.81.0", 42)))
+        assertEquals("", updateText(SelfUpdate.Step.Failed("No connection")))
     }
 }

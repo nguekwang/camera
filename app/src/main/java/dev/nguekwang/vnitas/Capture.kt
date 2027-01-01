@@ -238,6 +238,7 @@ class CaptureService : Service() {
         CaptureTile.refresh(this)
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
+        SelfUpdate.idle()
     }
 
     override fun onDestroy() {
