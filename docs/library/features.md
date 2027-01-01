@@ -46,7 +46,7 @@ List (thumbnail grid, sorting), full screen, play/pause, seek bar, 10 seconds ba
 | Songs, albums, artists and playlists, switched with the symbol at the top right (no row of sub tabs); album art; title and artist (file name when missing) | `ui/music/MusicScreen.kt`; song information is read from B2 by `MetadataWorker` |
 | Play/pause, previous/next, seek, shuffle, repeat, play history, saving the playback position | `ui/music/Player.kt`, `PlaybackService.kt` |
 | Background, screen off, lock screen, notification shade | Media3 `MediaLibraryService` (foreground service, type mediaPlayback) and the default media notification (art, title, artist, play/pause, previous, next) |
-| Bluetooth earphone controls | No vendor-specific SDKs. Earphone buttons arrive through AVRCP at the MediaSession as standard Android media commands (play, pause, play/pause, previous, next), and Media3 turns them into Player actions |
+| Bluetooth earphone controls | No vendor-specific SDKs. Earphone buttons arrive through AVRCP at the MediaSession as standard Android media commands (play, pause, play/pause, previous, next), and Media3 turns them into Player actions. A play button that starts the app puts the service in the foreground at once, before anything plays; Android ends the app otherwise. If nothing plays within 10 seconds, it leaves the foreground |
 | Android Auto and similar | MediaLibraryService browse tree (recent, all songs), voice search (MEDIA_PLAY_FROM_SEARCH) |
 | Mini player | Above the bottom navigation. Play/pause, previous, next |
 
