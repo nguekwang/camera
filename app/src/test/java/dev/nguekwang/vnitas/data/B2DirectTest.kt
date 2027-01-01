@@ -41,6 +41,8 @@ private class FakeB2(val base: () -> String) : Dispatcher() {
     var lastUploadBody: ByteArray? = null
     var lastUploadHeaders: okhttp3.Headers? = null
     var authorizeCount = 0
+    /** When set, b2_authorize_account answers with this body as it is. */
+    var authorizeBody: String? = null
 
     private fun json(code: Int, body: String) = MockResponse.Builder().code(code).addHeader("Content-Type", "application/json").body(body).build()
     private fun file(name: String) = files.getValue(name).let { (id, size) ->
@@ -61,6 +63,7 @@ private class FakeB2(val base: () -> String) : Dispatcher() {
         }
         if (op == "b2_authorize_account") {
             authorizeCount++
+            authorizeBody?.let { return json(200, it.replace("BASE", base())) }
             val prefix = namePrefix?.let { "\"$it\"" } ?: "null"
             val caps = capabilities.joinToString(",") { "\"$it\"" }
             return json(200, """{"accountId":"$accountId","authorizationToken":"acc$authorizeCount","apiInfo":{"storageApi":{"apiUrl":"${base()}","downloadUrl":"${base()}","allowed":{"buckets":$buckets,"capabilities":[$caps],"namePrefix":$prefix}}}}""")
@@ -135,6 +138,21 @@ class B2DirectTest {
         expectError(401) { client().info() }
         fake.buckets = """[{"id":"x","name":"other"}]"""
         expectError(401) { client().info() }
+    }
+
+    @Test fun saysWhenTheKeyHasNoStorageAccess() = runTest {
+        fake.authorizeBody = """{"accountId":"acct","authorizationToken":"t","apiInfo":{"groupsApi":{}}}"""
+        val e = expectError(401) { client().info() }
+        assertTrue(e.message, e.message!!.contains("no access to B2 storage"))
+    }
+
+    @Test fun readsAnAnswerWithoutAllowed() = runTest {
+        // Limits straight in storageApi, as older answers had them.
+        fake.authorizeBody = """{"accountId":"acct","authorizationToken":"t","apiInfo":{"storageApi":{"apiUrl":"BASE","downloadUrl":"BASE",""" +
+            """"bucketId":"bk1","bucketName":"media","namePrefix":null,"capabilities":["listFiles","readFiles","shareFiles"]}}}"""
+        val info = client().info()
+        assertEquals("media", info.bucket)
+        assertEquals("read", info.role)
     }
 
     @Test fun refusesMasterKeyAndAdminCapabilities() = runTest {
