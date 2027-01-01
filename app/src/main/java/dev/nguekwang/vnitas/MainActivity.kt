@@ -83,7 +83,7 @@ import java.util.concurrent.Executors
  * phone's lock screen asks for the phone's unlock before leaving fons.
  */
 @UnstableApi
-class MainActivity : AppCompatActivity() {
+class MainActivity : AppCompatActivity(), DialogHost {
     override fun attachBaseContext(base: Context) = super.attachBaseContext(Fixed.wrap(base))
 
     private enum class Mode { PHOTO, VIDEO, AUDIO, DOCUMENT }
@@ -1224,12 +1224,36 @@ class MainActivity : AppCompatActivity() {
         notice.removeCallbacks(hideNotice)
         notice.text = text
         notice.visibility = View.VISIBLE
-        notice.postDelayed(hideNotice, 3000)
+        // Hidden while a dialog is open: its time starts when the dialog closes (onDialog).
+        if (openDialogs == 0) notice.postDelayed(hideNotice, NOTICE_MS)
+    }
+
+    private var openDialogs = 0
+
+    /**
+     * While a dialog is open only the preview stays behind it. By alpha, all or nothing: the
+     * visibility of these views belongs to the mode, and may change while the dialog is open.
+     */
+    override fun onDialog(open: Boolean) {
+        openDialogs += if (open) 1 else -1
+        val alpha = if (openDialogs > 0) 0f else 1f
+        BEHIND_DIALOG.forEach { findViewById<View>(it).alpha = alpha }
+        val notice = findViewById<View>(R.id.notice)
+        notice.removeCallbacks(hideNotice)
+        if (openDialogs == 0) notice.postDelayed(hideNotice, NOTICE_MS)
     }
 
     private val hideNotice = Runnable { findViewById<TextView>(R.id.notice)?.visibility = View.GONE }
 
     companion object {
+        private const val NOTICE_MS = 3000L
+
+        /** Everything of fons but the preview: hidden while a dialog is open (onDialog). */
+        private val BEHIND_DIALOG = intArrayOf(
+            R.id.header, R.id.ratio_button, R.id.zoom_label, R.id.camera_allow, R.id.audio_panel,
+            R.id.controls_area, R.id.shutter_row, R.id.tabs, R.id.notice,
+        )
+
         /** Extra on the intent that opens the player (the playback notification). */
         const val EXTRA_OPEN_PLAYER = "open_player"
 
