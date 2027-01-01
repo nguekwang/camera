@@ -26,7 +26,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.nguekwang.vnitas.core.ErrorText
 import dev.nguekwang.vnitas.data.api.GitHub
-import dev.nguekwang.vnitas.data.local.ConnectionEntry
+import dev.nguekwang.vnitas.data.local.AppHistory
+import dev.nguekwang.vnitas.data.local.HistoryEntry
 import dev.nguekwang.vnitas.ui.Actions
 import dev.nguekwang.vnitas.ui.common.InfoLine
 import kotlinx.coroutines.Dispatchers
@@ -68,10 +69,10 @@ fun GitHubSettings(a: Actions) {
                         false to ErrorText.of(e)
                     }
                     result = ok to text
-                    a.c.connections.add(ConnectionEntry("GitHub", "connect", ok, account = text.takeIf { ok }, error = text.takeIf { !ok }))
+                    a.c.history.add(HistoryEntry(AppHistory.GITHUB, "connect", ok, account = text.takeIf { ok }, error = text.takeIf { !ok }))
                     testing = false
                 }
-        })
+        }, trailing = { HistoryButton(a.c.history, AppHistory.GITHUB) })
         when (val r = result) {
             null -> {}
             else -> if (r.first) InfoLine(Icons.Filled.CheckCircle, r.second, "Connected. GitHub user")

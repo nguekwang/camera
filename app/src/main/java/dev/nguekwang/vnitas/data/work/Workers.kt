@@ -1,6 +1,7 @@
 package dev.nguekwang.vnitas.data.work
 
-import dev.nguekwang.vnitas.data.local.ConnectionEntry
+import dev.nguekwang.vnitas.data.local.AppHistory
+import dev.nguekwang.vnitas.data.local.HistoryEntry
 import dev.nguekwang.vnitas.data.local.DownloadPlace
 import dev.nguekwang.vnitas.data.settings.SYNC_INTERVAL_HOURS
 import android.app.NotificationChannel
@@ -149,14 +150,14 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
             val gen = System.currentTimeMillis()
             val r = engine.run(gen) { n -> setProgress(workDataOf("files" to n)) }
             c.settings.setSyncResult(System.currentTimeMillis(), "")
-            c.connections.add(ConnectionEntry("B2", "sync", ok = true, account = bucket, files = r.files, removed = r.removed))
+            c.history.add(HistoryEntry(AppHistory.B2, "sync", ok = true, account = bucket, files = r.files, removed = r.removed))
             WorkScheduler.readMetadata(applicationContext)
             Result.success()
         } catch (e: Exception) {
             c.settings.setSyncResult(System.currentTimeMillis(), ErrorText.sync(e))
             // Before a key is set there is nothing to connect to, so nothing to keep.
             if (e !is dev.nguekwang.vnitas.core.NotConfiguredException) {
-                c.connections.add(ConnectionEntry("B2", "sync", ok = false, account = bucket, error = ErrorText.of(e)))
+                c.history.add(HistoryEntry(AppHistory.B2, "sync", ok = false, account = bucket, error = ErrorText.of(e)))
             }
             // Worth another try: a broken connection, and B2 being busy. Any other answer of B2 stays the same.
             val passing = if (e is dev.nguekwang.vnitas.core.ApiException) e.status == 503 else e is java.io.IOException

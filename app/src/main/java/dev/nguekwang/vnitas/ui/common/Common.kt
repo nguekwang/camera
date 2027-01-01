@@ -402,6 +402,19 @@ fun DialogTitle(icon: ImageVector, text: String? = null) {
     }
 }
 
+/** A page over the whole screen, opened from a symbol. The device's back gesture closes it. */
+@Composable
+fun FullPage(onClose: () -> Unit, content: @Composable () -> Unit) {
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = onClose, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        androidx.compose.material3.Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            NoDimBehind()
+            content()
+        }
+    }
+}
+
 /** A detail line: an icon in place of the field name, then the value. */
 @Composable
 fun InfoLine(icon: ImageVector, value: String, label: String, color: androidx.compose.ui.graphics.Color? = null) {

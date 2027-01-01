@@ -29,7 +29,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -49,8 +48,6 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 
 /**
  * Step-by-step guides for getting a key onto a device's terminal (Termux on the phone, or the
@@ -141,12 +138,12 @@ object Guides {
 /**
  * The two buttons under a key's fields: Connect (save and test) and Guide, side by side, the same
  * width and color, together as wide as the fields. Shared by the B2 key and the GitHub token.
- * Symbols only, with no text label on them (AGENTS.md).
+ * [trailing] follows them (GitHub's history). Symbols only, with no text label on them (AGENTS.md).
  */
 @Composable
-fun KeyButtons(guide: Guide, testing: Boolean, connectDescription: String, onConnect: () -> Unit) {
+fun KeyButtons(guide: Guide, testing: Boolean, connectDescription: String, onConnect: () -> Unit, trailing: @Composable () -> Unit = {}) {
     var open by remember { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         // Not disabled while testing (Material would make it see-through): a second tap does nothing.
         FillButton(onClick = { if (!testing) onConnect() }, modifier = Modifier.weight(1f)) {
             if (testing) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
@@ -155,6 +152,7 @@ fun KeyButtons(guide: Guide, testing: Boolean, connectDescription: String, onCon
         FillButton(onClick = { open = true }, modifier = Modifier.weight(1f)) {
             Icon(Icons.AutoMirrored.Filled.MenuBook, "Guide", Modifier.size(18.dp))
         }
+        trailing()
     }
     if (open) GuidePage(guide) { open = false }
 }
@@ -166,20 +164,17 @@ fun KeyButtons(guide: Guide, testing: Boolean, connectDescription: String, onCon
  */
 @Composable
 fun GuidePage(guide: Guide, onClose: () -> Unit) {
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            dev.nguekwang.vnitas.ui.common.NoDimBehind()
-            BoxWithConstraints(Modifier.fillMaxSize()) {
-                val screen = maxHeight
-                Column(
-                    Modifier.verticalScroll(rememberScrollState()).heightIn(min = screen).padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Steps(guide.firstTime)
-                    dev.nguekwang.vnitas.ui.common.SectionDivider()
-                    Steps(guide.laterTimes)
-                }
+    dev.nguekwang.vnitas.ui.common.FullPage(onClose) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val screen = maxHeight
+            Column(
+                Modifier.verticalScroll(rememberScrollState()).heightIn(min = screen).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Steps(guide.firstTime)
+                dev.nguekwang.vnitas.ui.common.SectionDivider()
+                Steps(guide.laterTimes)
             }
         }
     }

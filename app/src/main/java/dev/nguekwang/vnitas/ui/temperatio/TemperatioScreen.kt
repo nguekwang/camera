@@ -50,7 +50,8 @@ import dev.nguekwang.vnitas.SaveFolder
 import dev.nguekwang.vnitas.SelfUpdate
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.nguekwang.vnitas.core.ErrorText
-import dev.nguekwang.vnitas.data.local.ConnectionEntry
+import dev.nguekwang.vnitas.data.local.AppHistory
+import dev.nguekwang.vnitas.data.local.HistoryEntry
 import dev.nguekwang.vnitas.data.settings.AppSettings
 import dev.nguekwang.vnitas.data.settings.B2Secret
 import dev.nguekwang.vnitas.ui.Actions
@@ -116,7 +117,7 @@ fun TemperatioScreen(a: Actions) {
                                 TestResult.Failed(ErrorText.of(e))
                             }
                             testResult = result
-                            a.c.connections.add(ConnectionEntry("B2", "connect", result is TestResult.Ok, bucket, error = (result as? TestResult.Failed)?.reason))
+                            a.c.history.add(HistoryEntry(AppHistory.B2, "connect", result is TestResult.Ok, bucket, error = (result as? TestResult.Failed)?.reason))
                             testing = false
                         }
                     })
@@ -150,13 +151,16 @@ fun TemperatioScreen(a: Actions) {
 
             SectionDivider()
             val update by SelfUpdate.step.collectAsState()
-            UpdateArea(update, SelfUpdate::updateNow)
+            Row(Modifier.padding(end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) { UpdateArea(update, SelfUpdate::updateNow) }
+                HistoryButton(a.c.history, AppHistory.APP)
+            }
         }
     }
 }
 
 /**
- * The app's version in a frame as wide as the fields above. A tap anywhere in it checks for an
+ * The app's version in a frame, with the history of updates beside it. A tap anywhere in it checks for an
  * update and installs it: a turning mark while that goes on, then "latest" or why it failed.
  */
 @Composable

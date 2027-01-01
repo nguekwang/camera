@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -29,13 +28,14 @@ import androidx.media3.common.util.UnstableApi
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import dev.nguekwang.vnitas.core.ErrorText
-import dev.nguekwang.vnitas.core.Format
+import dev.nguekwang.vnitas.data.local.AppHistory
 import dev.nguekwang.vnitas.data.settings.AppSettings
 import dev.nguekwang.vnitas.ui.Actions
 import dev.nguekwang.vnitas.ui.common.ErrorBanner
+import dev.nguekwang.vnitas.ui.temperatio.HistoryButton
 
 /**
- * The top of the temperatio tab: manual sync of the B2 list with the time of the last sync,
+ * The top of the temperatio tab: manual sync of the B2 list, the history of B2,
  * and why the last sync failed (owner, 2026-12-31).
  */
 @UnstableApi
@@ -51,18 +51,19 @@ fun HomePanel(a: Actions) {
 
     Column {
         Row(
-            Modifier.fillMaxWidth().clickable(enabled = !syncing) { a.syncNow() }.padding(horizontal = 16.dp, vertical = 12.dp),
+            Modifier.fillMaxWidth().clickable(enabled = !syncing) { a.syncNow() }.padding(horizontal = 16.dp),
             // Not a sentence, so centered (AGENTS.md).
-            horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            // Takes as much as the history symbol's side, so the words stay in the middle.
+            Spacer(Modifier.weight(1f))
             Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
                 if (syncing) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                 else Icon(Icons.Filled.Refresh, null, tint = MaterialTheme.colorScheme.onSurface)
             }
             Spacer(Modifier.width(12.dp))
-            val last = if (settings.lastSyncAt > 0) Format.date(settings.lastSyncAt) else "\u2014"
-            Text("manual sync [last-synced: $last]", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+            Text("manual sync", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { HistoryButton(a.c.history, AppHistory.B2) }
         }
         if (settings.lastSyncError.isNotEmpty()) {
             val (cause, next) = ErrorText.lines(settings.lastSyncError)

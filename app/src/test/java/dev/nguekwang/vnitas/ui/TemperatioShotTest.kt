@@ -81,6 +81,18 @@ class TemperatioShotTest {
         }
     }
 
+    /** The history of a service: what worked, what failed and why; and with nothing in it yet. */
+    @Test fun historyPage() = shoot("settings-history") {
+        androidx.compose.material3.Surface {
+            dev.nguekwang.vnitas.ui.temperatio.HistoryList(listOf(
+                dev.nguekwang.vnitas.data.local.HistoryEntry("B2", "sync", false, "media", error = "Cannot connect to B2. Check the network", time = "2027-01-01 21:00:00"),
+                dev.nguekwang.vnitas.data.local.HistoryEntry("B2", "sync", true, "media", files = 1234, removed = 2, time = "2027-01-01 20:00:00"),
+                dev.nguekwang.vnitas.data.local.HistoryEntry("B2", "connect", true, "media", time = "2027-01-01 19:00:00"),
+                dev.nguekwang.vnitas.data.local.HistoryEntry("App", "update", true, "v0.84.0 (95)", time = "2027-01-01 18:00:00"),
+            ))
+        }
+    }
+
     /** The banner for a failed sync: what went wrong, then what to do, and no retry button. */
     @Test fun syncFailureBanner() = shoot("settings-sync-failure") {
         androidx.compose.material3.Surface {
