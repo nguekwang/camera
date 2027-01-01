@@ -70,7 +70,6 @@ import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -86,7 +85,11 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import dev.nguekwang.vnitas.playback.HostPlayback
+import dev.nguekwang.vnitas.playback.isUnderWay
+import dev.nguekwang.vnitas.ui.video.AppPlayer
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.CompositionPlayer
 import androidx.media3.transformer.ExportException
@@ -100,7 +103,6 @@ import dev.nguekwang.vnitas.ui.theme.DarkGray
 import dev.nguekwang.vnitas.ui.theme.Ground
 import dev.nguekwang.vnitas.ui.theme.LightGray
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -144,9 +146,14 @@ private fun MovieEditor(a: Actions, project: Project, store: ProjectStore, initi
     var choosing by remember { mutableStateOf<StudioKind?>(null) }
     var captioning by remember { mutableStateOf(false) }
     val frames = remember { mutableStateMapOf<String, Bitmap?>() }
-    val player = remember { CompositionPlayer.Builder(context).build() }
+    val player = remember { CompositionPlayer.Builder(context).setAudioAttributes(AppPlayer.SOUND, true).build() }
 
-    DisposableEffect(Unit) { onDispose { player.release() } }
+    HostPlayback(player, remember {
+        object : Player.Listener {
+            // Also paused and played from the notification.
+            override fun onEvents(p: Player, events: Player.Events) { playing = p.isUnderWay }
+        }
+    })
 
     fun edit(next: Movie) {
         if (next == movie) return
@@ -155,10 +162,8 @@ private fun MovieEditor(a: Actions, project: Project, store: ProjectStore, initi
         redos.clear()
         movie = next
         changed = true
-        if (playing) {
-            playing = false
-            player.stop()
-        }
+        // Also when paused from the notification: what it would resume is no longer this movie.
+        player.stop()
     }
 
     fun save(after: () -> Unit = {}) {
@@ -201,14 +206,6 @@ private fun MovieEditor(a: Actions, project: Project, store: ProjectStore, initi
         edit(movie.copy(music = MusicBed(uri.toString())))
     }
 
-    LaunchedEffect(playing) {
-        if (!playing) return@LaunchedEffect
-        while (playing) {
-            delay(250)
-            if (player.playbackState == androidx.media3.common.Player.STATE_ENDED) playing = false
-        }
-    }
-
     Column(Modifier.fillMaxSize().background(Ground)) {
         EditorBar(
             canUndo = undos.isNotEmpty(),
@@ -218,14 +215,12 @@ private fun MovieEditor(a: Actions, project: Project, store: ProjectStore, initi
         ) {
             ShownIconButton(enabled = movie.clips.isNotEmpty(), onClick = {
                 if (playing) {
-                    playing = false
                     player.stop()
                 } else {
                     val comp = MovieIo.composition(project, movie) ?: return@ShownIconButton
                     player.setComposition(comp)
                     player.prepare()
                     player.play()
-                    playing = true
                 }
             }) { PlayIcon(playing) }
             IconButton(onClick = { pickClips.launch(arrayOf("image/*", "video/*")) }) { Icon(Icons.Filled.AddPhotoAlternate, "Add videos and pictures") }

@@ -35,6 +35,7 @@ class BackgroundPlaybackTest {
 
     @Test fun waitingForTheNetworkCountsAsUnderWay() {
         val player = AppPlayer.build(app)
+        Playing.watch(player)
         player.setMediaSource(SilenceMediaSource(60_000_000))
         player.prepare()
         player.play()
@@ -48,8 +49,8 @@ class BackgroundPlaybackTest {
         player.play()
         idle()
         assertTrue(Playing.any)
+        Playing.forget(player)
         player.release()
-        idle()
         assertFalse(Playing.any)
     }
 

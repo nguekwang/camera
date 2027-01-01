@@ -39,8 +39,8 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
- * Playback in the background. The music's player lives here; the players of the video and snap
- * screens are hosted through [ScreenPlayback]. A foreground media service with a
+ * Playback in the background. The music's player lives here; the players of the other
+ * screens (videos, snaps, the studio's songs and movies) are hosted through [ScreenPlayback]. A foreground media service with a
  * MediaSession, so the notification, lock screen, Bluetooth buttons
  * (AVRCP media keys arrive as standard session commands) and Android Auto
  * all control the same player.
@@ -102,10 +102,9 @@ class PlaybackService : MediaLibraryService() {
         })
 
         monitor.onBecomingNoisy = {
-            if (exo.playWhenReady) {
-                exo.pause()
-                savePosition()
-            }
+            // Every player here, also those that do not watch for this themselves.
+            sessions.forEach { if (it.player.playWhenReady) it.player.pause() }
+            savePosition()
         }
 
         // Output changes: pause at once when media audio leaves Bluetooth. Play again plays on.
@@ -232,6 +231,7 @@ class PlaybackService : MediaLibraryService() {
         monitor.stop()
         session?.release()
         session = null
+        Playing.forget(exo)
         exo.release()
         scope.cancel()
         super.onDestroy()

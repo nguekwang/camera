@@ -2,8 +2,6 @@ package dev.nguekwang.vnitas.playback
 
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.analytics.AnalyticsListener
 import dev.nguekwang.vnitas.SelfUpdate
 import java.util.concurrent.ConcurrentHashMap
 
@@ -15,7 +13,7 @@ val Player.isUnderWay: Boolean
     get() = playWhenReady && (playbackState == Player.STATE_READY || playbackState == Player.STATE_BUFFERING)
 
 /**
- * The app's players (music, videos, snaps) that are under way. App updates wait for all of them:
+ * The app's players (music, videos, snaps, the studio's songs and movies) that are under way. App updates wait for all of them:
  * an update ends the app, and the playback with it.
  */
 @UnstableApi
@@ -24,21 +22,20 @@ object Playing {
 
     val any: Boolean get() = players.isNotEmpty()
 
-    fun watch(player: ExoPlayer) {
+    /** Counts [player] while it is under way, until [forget]. */
+    fun watch(player: Player) {
+        if (player.isUnderWay) players.add(player)
         player.addListener(object : Player.Listener {
             override fun onEvents(p: Player, events: Player.Events) {
                 if (events.containsAny(Player.EVENT_PLAY_WHEN_READY_CHANGED, Player.EVENT_PLAYBACK_STATE_CHANGED)) {
-                    if (player.isUnderWay) players.add(player) else over(player)
+                    if (player.isUnderWay) players.add(player) else forget(player)
                 }
             }
         })
-        player.addAnalyticsListener(object : AnalyticsListener {
-            override fun onPlayerReleased(eventTime: AnalyticsListener.EventTime) = over(player)
-        })
     }
 
-    /** A player that stopped no longer holds back a waiting app update. */
-    private fun over(player: Player) {
+    /** A player that stopped or is about to be released no longer holds back a waiting app update. */
+    fun forget(player: Player) {
         if (players.remove(player)) SelfUpdate.idle()
     }
 }

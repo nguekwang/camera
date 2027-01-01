@@ -6,9 +6,17 @@ import dev.nguekwang.vnitas.ui.common.EditorBar
 import dev.nguekwang.vnitas.ui.common.ToggleSymbol
 import dev.nguekwang.vnitas.ui.common.ShownIconButton
 import android.graphics.Bitmap
-import android.media.AudioAttributes
-import android.media.AudioFormat
-import android.media.AudioTrack
+import android.content.Context
+import android.net.Uri
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+import dev.nguekwang.vnitas.playback.HostPlayback
+import dev.nguekwang.vnitas.ui.video.AppPlayer
+import java.io.File
+import kotlinx.coroutines.Job
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -56,7 +64,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -100,40 +107,37 @@ fun Instrument.icon(): ImageVector = when (this) {
     Instrument.DRUMS -> Icons.Filled.TripOrigin
 }
 
-/** Plays a rendered song over and over until stopped. */
-class SongPlayer {
-    private var track: AudioTrack? = null
-    private var frames = 0
+/** Plays a rendered song over and over until stopped, with the app's one player. */
+@UnstableApi
+class SongPlayer(context: Context) {
+    val player: ExoPlayer = AppPlayer.build(context).apply { repeatMode = Player.REPEAT_MODE_ONE }
+    private val dir = File(context.cacheDir, "song").apply { deleteRecursively() }
 
-    fun play(pcm: ShortArray) {
-        stop()
-        frames = pcm.size / 2
-        if (frames == 0) return
-        val t = AudioTrack.Builder()
-            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
-            .setAudioFormat(
-                AudioFormat.Builder().setSampleRate(Synth.RATE).setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                    .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).build()
-            )
-            .setTransferMode(AudioTrack.MODE_STATIC)
-            .setBufferSizeInBytes(pcm.size * 2)
-            .build()
-        t.write(pcm, 0, pcm.size)
-        t.setLoopPoints(0, frames, -1)
-        t.play()
-        track = t
+    /** Writes [song] as a sound file the player can read. Blocks. */
+    fun render(song: Song): File {
+        dir.mkdirs()
+        return File.createTempFile("song", ".wav", dir).also { f ->
+            f.outputStream().use { Synth.writeWav(Synth.toPcm16(Synth.render(song, tail = 0.0)), it) }
+        }
     }
 
-    /** Where playback is, in seconds from the start of the loop, or null when stopped. */
-    fun position(): Double? {
-        val t = track ?: return null
-        if (frames == 0) return null
-        return (t.playbackHeadPosition % frames).toDouble() / Synth.RATE
+    /** Plays [sound]. [name] is what the playback notification shows. */
+    fun play(sound: File, name: String) {
+        player.setMediaItem(
+            MediaItem.Builder().setUri(Uri.fromFile(sound))
+                .setMediaMetadata(MediaMetadata.Builder().setTitle(name).build()).build()
+        )
+        player.prepare()
+        player.play()
+        dir.listFiles()?.forEach { if (it != sound) it.delete() }
     }
+
+    /** Where playback is, in seconds from the start of the loop. */
+    fun position(): Double = player.currentPosition / 1000.0
 
     fun stop() {
-        track?.let { runCatching { it.stop() }; it.release() }
-        track = null
+        player.stop()
+        player.clearMediaItems()
     }
 }
 
@@ -178,16 +182,28 @@ private fun MusicEditor(a: Actions, project: Project, store: ProjectStore, initi
     var playhead by remember { mutableStateOf<Double?>(null) }
     var adding by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
-    val player = remember { SongPlayer() }
+    val player = remember { SongPlayer(context) }
     var changed by remember { mutableStateOf(false) }
+    var rendering by remember { mutableStateOf<Job?>(null) }
 
-    DisposableEffect(Unit) { onDispose { player.stop() } }
+    HostPlayback(player.player, remember {
+        object : Player.Listener {
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) { playing = playWhenReady }
+            override fun onPlayerError(error: PlaybackException) {
+                playing = false
+                player.stop()
+                a.message("\u26A0")
+            }
+        }
+    })
 
     fun restartIfPlaying(s: Song) {
-        if (!playing) return
-        scope.launch {
-            val pcm = withContext(Dispatchers.Default) { Synth.toPcm16(Synth.render(s, tail = 0.0)) }
-            if (playing) player.play(pcm)
+        // Paused from the notification: what it would resume is no longer this song.
+        if (!playing) return player.stop()
+        rendering?.cancel()
+        rendering = scope.launch {
+            val sound = withContext(Dispatchers.Default) { player.render(s) }
+            if (playing) player.play(sound, project.meta.name)
         }
     }
 

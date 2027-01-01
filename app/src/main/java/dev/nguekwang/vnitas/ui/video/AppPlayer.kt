@@ -18,7 +18,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.nguekwang.vnitas.R
-import dev.nguekwang.vnitas.playback.Playing
 import dev.nguekwang.vnitas.ui.common.TimeText
 import dev.nguekwang.vnitas.ui.theme.VNITASTheme
 import kotlinx.coroutines.delay
@@ -55,17 +54,20 @@ object AppPlayer {
     /** The speeds offered by [SpeedButton]. */
     val SPEEDS = listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f)
 
+    /** What is played: with this Android pauses it when another app starts to play. */
+    val SOUND: AudioAttributes =
+        AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build()
+
     /** A player that skips 10 seconds back and forward and pauses when headphones come out. */
     fun build(context: Context, sources: MediaSource.Factory? = null): ExoPlayer =
         ExoPlayer.Builder(context)
             .apply { if (sources != null) setMediaSourceFactory(sources) }
-            .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)
+            .setAudioAttributes(SOUND, true)
             .setHandleAudioBecomingNoisy(true)
             .setSeekBackIncrementMs(10_000)
             .setSeekForwardIncrementMs(10_000)
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
-            .also(Playing::watch)
 
     /**
      * The player's controls: previous, 10 s back, play, 10 s forward, next, then shuffle and

@@ -15,7 +15,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -42,11 +41,10 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
-import dev.nguekwang.vnitas.MainActivity
 import dev.nguekwang.vnitas.R
 import dev.nguekwang.vnitas.Snaps
 import dev.nguekwang.vnitas.AppContainer
-import dev.nguekwang.vnitas.playback.ScreenPlayback
+import dev.nguekwang.vnitas.playback.HostPlayback
 import dev.nguekwang.vnitas.ui.common.StepBar
 import dev.nguekwang.vnitas.ui.common.ViewerBar
 import dev.nguekwang.vnitas.ui.photo.ZoomableImage
@@ -73,28 +71,19 @@ fun SnapsScreen(c: AppContainer, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val state = remember { SnapsState(context) }
     val player = state.player
-    DisposableEffect(Unit) {
-        // With another app in front or the screen off, the sound plays on.
-        val playback = ScreenPlayback(context, player, MainActivity::class.java)
-        val listener = object : Player.Listener {
-            override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
-                state.speed = playbackParameters.speed
-                scope.launch { c.settings.setVideoSpeed(playbackParameters.speed) }
-            }
+    // With another app in front or the screen off, the sound plays on.
+    HostPlayback(player, remember { object : Player.Listener {
+        override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
+            state.speed = playbackParameters.speed
+            scope.launch { c.settings.setVideoSpeed(playbackParameters.speed) }
+        }
 
-            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-                val path = mediaItem?.mediaId ?: return
-                val at = state.snaps.indexOfFirst { it.path == path }
-                if (at >= 0 && at != state.index) state.show(at)
-            }
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            val path = mediaItem?.mediaId ?: return
+            val at = state.snaps.indexOfFirst { it.path == path }
+            if (at >= 0 && at != state.index) state.show(at)
         }
-        player.addListener(listener)
-        onDispose {
-            player.removeListener(listener)
-            playback.close()
-            player.release()
-        }
-    }
+    } })
     LaunchedEffect(Unit) {
         state.speed = c.settings.current().videoSpeed
         player.setPlaybackSpeed(state.speed)
