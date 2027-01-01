@@ -204,10 +204,11 @@ class MainActivity : AppCompatActivity() {
         val next = afterFolderPick
         afterFolderPick = null
         if (tree != null) {
-            root.set(tree)
+            if (!(application as App).chooseRoot(tree)) {
+                toast(getString(R.string.shot_no_folder))
+                return@registerForActivityResult
+            }
             showLabels()
-            // The screenshot folder (Shots) is chosen in the settings tab only (AGENTS.md: rarely
-            // changed values live there), so nothing more is asked here.
             next?.invoke()
         }
     }
@@ -233,7 +234,7 @@ class MainActivity : AppCompatActivity() {
             // The playback notification (and its controls) needs this on Android 13+.
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
-        root = SaveFolder(this, SaveFolder.ROOT)
+        root = SaveFolder(this)
         events = EventStore(this)
         analysisExecutor = Executors.newSingleThreadExecutor()
         preview = findViewById(R.id.preview)
@@ -292,7 +293,7 @@ class MainActivity : AppCompatActivity() {
         eventButton.setOnClickListener {
             if (events.current == null) startEvent(null) else completeEvent()
         }
-        // The save folder is chosen when the first event starts, and changed on the settings
+        // The local:// root is chosen when the first event starts, and changed on the settings
         // tab (the camera's rows).
         snapsButton.setOnClickListener {
             // The snaps open in horrea's viewer: the bottom tab switches to horrea, and back returns here.
@@ -461,7 +462,7 @@ class MainActivity : AppCompatActivity() {
     // Events
 
     /**
-     * Asks for the save folder and the event name before anything is taken, when files would go
+     * Asks for the local:// root and the event name before anything is taken, when files would go
      * into an event and none is running: on opening fons, and on turning to a mode that saves.
      * A snap or a document needs no event. On the lock screen the folder picker would ask to
      * unlock first, so it waits there for the shutter.
@@ -1090,7 +1091,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun showLabels() {
         val event = events.current
-        // One line: the folder the files go into, from the save folder down to the event.
+        // One line: the folder the files go into, from the local:// root down to the event.
         eventLabel.text = event?.let { e ->
             root.uri?.let { "${SaveFolder.label(it)}/${e.folderName}" } ?: e.folderName
         }

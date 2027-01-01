@@ -2,6 +2,7 @@ package dev.nguekwang.vnitas
 
 import android.app.Application
 import android.content.Context
+import android.net.Uri
 import androidx.media3.common.util.UnstableApi
 import androidx.work.Configuration
 import coil3.ImageLoader
@@ -33,10 +34,7 @@ class App : Application(), SingletonImageLoader.Factory, Configuration.Provider 
         Snaps.purge(this)
         Screenshots.schedule(this)
         WorkScheduler.ensureChannel(this)
-        container.appScope.launch {
-            // Downloads belong in local://remote; bring older ones there and forget deleted ones.
-            runCatching { dev.nguekwang.vnitas.data.local.DownloadPlace.sync(this@App, container) }
-        }
+        placeDownloads()
         container.appScope.launch {
             WorkScheduler.schedulePeriodic(this@App)
             // The library is always the whole bucket now: a cache made for a folder would answer for the wrong files.
@@ -55,6 +53,16 @@ class App : Application(), SingletonImageLoader.Factory, Configuration.Provider 
         SelfUpdate.playing = { dev.nguekwang.vnitas.playback.Playing.any }
         SelfUpdate.start(this)
     }
+
+    /** Downloads belong in local://remote; brings others there and forgets deleted ones. */
+    private fun placeDownloads() {
+        container.appScope.launch {
+            runCatching { dev.nguekwang.vnitas.data.local.DownloadPlace.sync(this@App, container) }
+        }
+    }
+
+    /** Makes [tree] the local:// root and moves the downloads there. False when it is not a folder on this device. */
+    fun chooseRoot(tree: Uri): Boolean = SaveFolder(this).set(tree).also { if (it) placeDownloads() }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader = Images.newLoader(this, container)
 }

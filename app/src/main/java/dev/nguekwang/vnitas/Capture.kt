@@ -42,7 +42,7 @@ import android.view.WindowManager
  * Screen recording (video of the screen, with the sound the phone plays when Android allows it)
  * and audio capture (only the sound the phone plays), each started and stopped from its own
  * Quick Settings button. Files go where screenshots go: the event folder while an event runs,
- * otherwise the screenshot folder, otherwise the save folder.
+ * otherwise local://screenshots.
  */
 enum class CaptureKind { SCREEN, AUDIO }
 

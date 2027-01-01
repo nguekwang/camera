@@ -244,7 +244,7 @@ private fun mimeOf(lang: DocLang): String = when (lang) {
     else -> "text/plain"
 }
 
-/** Writes the document out into the event folder or the save folder, like the other works. */
+/** Writes the document out into the event folder or the local:// root, like the other works. */
 private fun exportDoc(context: android.content.Context, file: java.io.File): Boolean {
     val ext = file.extension.ifEmpty { "txt" }
     val uri = runCatching { Outputs.create(context, "doc", mimeOf(DocLang.of(file.name)), ext) }.getOrNull() ?: return false

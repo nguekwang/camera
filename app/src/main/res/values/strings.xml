@@ -25,8 +25,7 @@
     <string name="prev">Prev</string>
     <string name="record">Rec</string>
     <string name="save_failed">\u26A0 %1$s</string>
-    <string name="screenshots">Shots</string>
-    <string name="save_folder">Save folder</string>
+    <string name="local_root">local:// root</string>
     <string name="search">Search</string>
     <string name="shutter">Shoot</string>
     <string name="snap_shutter">Snap</string>
