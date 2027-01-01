@@ -109,8 +109,8 @@ object AppPlayer {
 
     /**
      * Media3's symbols and time bar are pure white in its own files. Pure white is not used in
-     * the app (owner, 2026-12-31), so every symbol is tinted light gray 3 (#F3F3F3), keeping each
-     * symbol's own see-through (shuffle and repeat when off), and the time bar is light gray on
+     * the app (owner, 2026-12-31), so every symbol is tinted light gray 3 (#F3F3F3) (shuffle and
+     * repeat use the app's own solid symbols, res/drawable/exo_styled_controls_*), and the time bar is light gray on
      * dark gray (#666666). The text comes from res/values/media3_colors.xml.
      */
     private fun noPureWhite(view: View) {
