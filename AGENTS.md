@@ -19,10 +19,11 @@ These rules apply to every screen of the app. When a rule cannot be met, tell th
 - Put values that rarely change in the settings tab, and nowhere else. Values the user changes while using a screen stay on that screen.
 - English only and dark theme only. Do not offer settings to change the language or theme.
 - Show date and time as YYYY-MM-DD HH:MM:SS (24-hour, one half-width space).
+- Name files YYYYMMDD_HHMMSS and folders YYYYMMDD_{name}.
 
 ## Shape and layout
 
-- Center content both vertically and horizontally, always.
+- When content is a sentence or a record, left-align it. Otherwise, center it both vertically and horizontally.
 - No fixed top bar. Put screen actions in a thin row; going back uses the device's back gesture.
 - No heading areas anywhere in the app. Separate groups with the shared divider component.
 - Round the corners of every rectangular frame.

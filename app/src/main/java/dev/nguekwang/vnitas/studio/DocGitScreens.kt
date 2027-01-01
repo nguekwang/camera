@@ -25,7 +25,6 @@ import androidx.compose.material.icons.filled.Source
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -51,7 +50,6 @@ import dev.nguekwang.vnitas.ui.Actions
 import dev.nguekwang.vnitas.ui.common.CancelButton
 import dev.nguekwang.vnitas.ui.common.DialogTitle
 import dev.nguekwang.vnitas.ui.common.OkButton
-import dev.nguekwang.vnitas.ui.theme.DarkGray
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -117,7 +115,7 @@ fun NewDocDialog(a: Actions, store: DocStore, links: DocLinks, onDismiss: () -> 
         title = { DialogTitle(Icons.Filled.Source, if (step == 2 && repo != null) repo!!.fullName.substringAfter('/') + "/" + path else null) },
         text = {
             Column {
-                error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, textAlign = dev.nguekwang.vnitas.ui.common.alignFor(it)) }
                 if (step == 1) {
                     // Step 1: where the document goes.
                     LazyColumn(Modifier.heightIn(max = 360.dp)) {
@@ -147,7 +145,7 @@ fun NewDocDialog(a: Actions, store: DocStore, links: DocLinks, onDismiss: () -> 
                                 else ChoiceRow(DocLang.of(e.name).icon(), e.name) { if (!busy) openExisting(r, e) }
                             }
                         }
-                        HorizontalDivider(color = DarkGray, modifier = Modifier.padding(vertical = 8.dp))
+                        dev.nguekwang.vnitas.ui.common.SectionDivider()
                     }
                     OutlinedTextField(
                         value = name, onValueChange = { name = it.replace("/", "") }, singleLine = true,
@@ -158,7 +156,7 @@ fun NewDocDialog(a: Actions, store: DocStore, links: DocLinks, onDismiss: () -> 
                     // The extension is the one place words are needed: it is what the file is.
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         DocLang.NEW.forEach { e ->
-                            FilterChip(selected = ext == e, onClick = { ext = e }, label = { Text(".$e", fontFamily = FontFamily.Monospace) })
+                            FilterChip(selected = ext == e, onClick = { ext = e }, label = { Text(".$e", fontFamily = FontFamily.Monospace) }, shape = androidx.compose.foundation.shape.RoundedCornerShape(percent = 50))
                         }
                     }
                 }
@@ -230,7 +228,8 @@ class DocSender(private val a: Actions, private val git: DocGit, private val sto
             try {
                 val text = withContext(Dispatchers.IO) { store.read(name) } ?: return@run a.message("\u26A0")
                 when (val r = git.send(name, text, overwrite)) {
-                    is SendResult.Sent -> a.message(if (r.pull > 0) "\u2713 #${r.pull}" else "\u2713")
+                    // Sent: nothing is shown (AGENTS.md: report only failures).
+                    is SendResult.Sent -> Unit
                     is SendResult.Changed -> changed = name to r.theirs
                 }
             } finally {
