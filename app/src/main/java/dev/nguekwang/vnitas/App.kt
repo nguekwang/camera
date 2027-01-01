@@ -52,7 +52,7 @@ class App : Application(), SingletonImageLoader.Factory, Configuration.Provider 
             }
         }
         // Nothing of the update (the install, Android's questions) while music or a video plays.
-        SelfUpdate.playing = { PlaybackService.playing || dev.nguekwang.vnitas.ui.video.AppPlayer.anyPlaying }
+        SelfUpdate.playing = { dev.nguekwang.vnitas.playback.Playing.any }
         SelfUpdate.start(this)
     }
 

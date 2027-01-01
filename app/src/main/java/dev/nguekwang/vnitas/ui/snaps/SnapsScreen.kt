@@ -15,7 +15,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -35,9 +34,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.compose.LifecycleEventEffect
-import androidx.lifecycle.Lifecycle
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -46,6 +44,7 @@ import androidx.media3.ui.PlayerView
 import dev.nguekwang.vnitas.R
 import dev.nguekwang.vnitas.Snaps
 import dev.nguekwang.vnitas.AppContainer
+import dev.nguekwang.vnitas.playback.HostPlayback
 import dev.nguekwang.vnitas.ui.common.StepBar
 import dev.nguekwang.vnitas.ui.common.ViewerBar
 import dev.nguekwang.vnitas.ui.photo.ZoomableImage
@@ -72,30 +71,23 @@ fun SnapsScreen(c: AppContainer, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val state = remember { SnapsState(context) }
     val player = state.player
-    DisposableEffect(Unit) {
-        val listener = object : Player.Listener {
-            override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
-                state.speed = playbackParameters.speed
-                scope.launch { c.settings.setVideoSpeed(playbackParameters.speed) }
-            }
+    // With another app in front or the screen off, the sound plays on.
+    HostPlayback(player, remember { object : Player.Listener {
+        override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
+            state.speed = playbackParameters.speed
+            scope.launch { c.settings.setVideoSpeed(playbackParameters.speed) }
+        }
 
-            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-                val path = mediaItem?.mediaId ?: return
-                val at = state.snaps.indexOfFirst { it.path == path }
-                if (at >= 0 && at != state.index) state.show(at)
-            }
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            val path = mediaItem?.mediaId ?: return
+            val at = state.snaps.indexOfFirst { it.path == path }
+            if (at >= 0 && at != state.index) state.show(at)
         }
-        player.addListener(listener)
-        onDispose {
-            player.removeListener(listener)
-            player.release()
-        }
-    }
+    } })
     LaunchedEffect(Unit) {
         state.speed = c.settings.current().videoSpeed
         player.setPlaybackSpeed(state.speed)
     }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { player.pause() }
     BackHandler(onBack = onBack)
 
     Box(Modifier.fillMaxSize().background(Ground).swipe(enabled = !state.zoomed) { state.show(state.index + it) }) {
@@ -152,7 +144,14 @@ private class SnapsState(private val context: android.content.Context) {
     fun reload(at: Int) {
         snaps = Snaps.list(context)
         playable = snaps.filterNot { Snaps.isPhoto(it) }
-        player.setMediaItems(playable.map { MediaItem.Builder().setUri(Uri.fromFile(it)).setMediaId(it.path).build() })
+        player.setMediaItems(
+            playable.map {
+                MediaItem.Builder().setUri(Uri.fromFile(it)).setMediaId(it.path)
+                    // The name the playback notification shows.
+                    .setMediaMetadata(MediaMetadata.Builder().setTitle(it.name).build())
+                    .build()
+            }
+        )
         player.prepare()
         index = -1
         show(at.coerceIn(0, (snaps.size - 1).coerceAtLeast(0)))

@@ -39,7 +39,6 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.RepeatModeUtil
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.ui.DefaultTimeBar
 import androidx.media3.ui.PlayerView
@@ -55,34 +54,20 @@ object AppPlayer {
     /** The speeds offered by [SpeedButton]. */
     val SPEEDS = listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f)
 
-    /** The players built here that are playing now (read by [dev.nguekwang.vnitas.SelfUpdate]). */
-    private val playing = java.util.Collections.newSetFromMap(java.util.concurrent.ConcurrentHashMap<Player, Boolean>())
-
-    /** True while a video or snap plays. */
-    val anyPlaying: Boolean get() = playing.isNotEmpty()
+    /** What is played: with this Android pauses it when another app starts to play. */
+    val SOUND: AudioAttributes =
+        AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build()
 
     /** A player that skips 10 seconds back and forward and pauses when headphones come out. */
     fun build(context: Context, sources: MediaSource.Factory? = null): ExoPlayer =
         ExoPlayer.Builder(context)
             .apply { if (sources != null) setMediaSourceFactory(sources) }
-            .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)
+            .setAudioAttributes(SOUND, true)
             .setHandleAudioBecomingNoisy(true)
             .setSeekBackIncrementMs(10_000)
             .setSeekForwardIncrementMs(10_000)
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
-            .also { p ->
-                p.addListener(object : Player.Listener {
-                    override fun onIsPlayingChanged(isPlaying: Boolean) {
-                        if (isPlaying) playing.add(p) else playing.remove(p)
-                    }
-                })
-                p.addAnalyticsListener(object : AnalyticsListener {
-                    override fun onPlayerReleased(eventTime: AnalyticsListener.EventTime) {
-                        playing.remove(p)
-                    }
-                })
-            }
 
     /**
      * The player's controls: previous, 10 s back, play, 10 s forward, next, then shuffle and
