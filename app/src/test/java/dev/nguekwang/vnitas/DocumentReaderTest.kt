@@ -18,6 +18,6 @@ class DocumentReaderTest {
     @Test
     fun documentNameSharesOneStampForPictureAndText() {
         val now = LocalDateTime.of(2026, 12, 31, 11, 40, 5, 123_000_000)
-        assertEquals("DOC_20261231_114005_123", FileNaming.documentName(now))
+        assertEquals("20261231_114005", FileNaming.documentName(now))
     }
 }

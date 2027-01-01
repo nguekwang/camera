@@ -51,8 +51,8 @@ class App : Application(), SingletonImageLoader.Factory, Configuration.Provider 
                 container.mediaCacheEvictor.setMaxBytes(it.toLong() * 1024 * 1024)
             }
         }
-        // Install updates only while nothing plays in the background.
-        SelfUpdate.mayInstall = { !PlaybackService.running }
+        // Nothing of the update (the install, Android's questions) while music or a video plays.
+        SelfUpdate.playing = { PlaybackService.running || dev.nguekwang.vnitas.ui.video.AppPlayer.anyPlaying }
         SelfUpdate.start(this)
     }
 
