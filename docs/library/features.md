@@ -19,7 +19,7 @@ What was built for each chapter of the specification, and where it lives. For ch
 - No server: the app talks to the B2 native API (v3) directly (`data/api/B2Direct.kt`)
 - Fingerprint or face lock every time the app comes to the front (`ui/lock/AppLock.kt`); the screen lock PIN or pattern only when no biometric is set up (Android 11+). The recent-apps preview is hidden (Android 13+)
 - The B2 key (keyID and applicationKey) is stored encrypted with AES-256-GCM under an Android Keystore key, excluded from backups and device transfer, never shown again after saving, and can be deleted from the phone in temperatio. No key, token or URL is embedded in the APK
-- Only a key limited to one bucket is accepted; the master key, all-bucket keys and keys that can manage keys or buckets are refused. A key limited to a folder keeps the app inside that folder. Write actions need `writeFiles` and `deleteFiles`, otherwise the app is read only
+- Only a key limited to one bucket is accepted; the master key, all-bucket keys and keys that can manage keys or delete buckets are refused. A key limited to a folder keeps the app inside that folder. Write actions need `writeFiles` and `deleteFiles`, otherwise the app is read only
 - Players, thumbnails and downloads use a time-limited (1 hour), folder-scoped download token, never the key
 - Tokens are never put in URLs; they are sent only in the Authorization header (so they do not end up in cache keys or logs)
 - Any traffic other than HTTPS is blocked by the OS setting (network_security_config), and every address B2 answers with must be https

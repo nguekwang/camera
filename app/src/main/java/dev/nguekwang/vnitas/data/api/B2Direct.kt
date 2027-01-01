@@ -117,7 +117,7 @@ class B2Direct(
         }
         val dangerous = caps intersect DANGEROUS_CAPS
         if (dangerous.isNotEmpty()) {
-            throw badKey("The key can manage keys or buckets (${dangerous.sorted().joinToString()}). Create a key limited to the bucket")
+            throw badKey("The key can manage keys or delete buckets (${dangerous.sorted().joinToString()}). Create a key limited to the bucket")
         }
         val buckets = (allowed["buckets"] as? JsonArray)?.map { it.jsonObject }.orEmpty()
         if (buckets.isEmpty()) {
@@ -583,11 +583,15 @@ class B2Direct(
         val READ_CAPS = setOf("listFiles", "readFiles", "shareFiles")
         val WRITE_CAPS = setOf("writeFiles", "deleteFiles")
 
-        /** Capabilities that only an all-buckets or admin key has; the app refuses such keys. */
+        /**
+         * Capabilities that manage keys or delete buckets; the app refuses such keys. A key made
+         * on the Application Keys page for one bucket with Read and Write also gets writeBuckets
+         * and bypassGovernance (owner's screen, 2027-01-01); limited to that one bucket they are
+         * accepted, since the page offers no key without them.
+         */
         val DANGEROUS_CAPS = setOf(
             "writeKeys", "deleteKeys", "listKeys",
-            "writeBuckets", "deleteBuckets",
-            "bypassGovernance",
+            "deleteBuckets",
         )
 
         /** Normalizes the folder from temperatio to "" or "a/b/". Returns null when it is not a valid folder. */
