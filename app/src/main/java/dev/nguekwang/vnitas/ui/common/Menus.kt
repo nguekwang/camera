@@ -5,8 +5,6 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
@@ -24,11 +22,7 @@ fun SortMenu(current: SortOrder, onChange: (SortOrder) -> Unit) {
         IconButton(onClick = { open = true }) { Icon(Icons.AutoMirrored.Filled.Sort, "Sort") }
         AppDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             SortOrder.entries.forEach { s ->
-                DropdownMenuItem(
-                    text = { Icon(s.icon, s.label) },
-                    onClick = { onChange(s); open = false },
-                    trailingIcon = { if (s == current) Icon(Icons.Filled.Check, null) },
-                )
+                AppMenuItem(onClick = { onChange(s); open = false }, selected = s == current) { Icon(s.icon, s.label) }
             }
         }
     }

@@ -1,11 +1,18 @@
 package dev.nguekwang.vnitas.ui.common
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.nguekwang.vnitas.ui.theme.DarkGray
@@ -29,6 +36,30 @@ fun AppDropdownMenu(
     shadowElevation = 0.dp,
     border = BorderStroke(1.dp, DarkGray),
     content = content,
+)
+
+/**
+ * The app's one menu entry: its symbol or value in the middle across and down (AGENTS.md: center
+ * content both ways). Material's leadingIcon and trailingIcon slots push content to an edge, so
+ * they are not used. The chosen entry wears the shared pill in #666666 instead of a check mark
+ * at the right edge, which would pull the entry off center.
+ */
+@Composable
+fun AppMenuItem(
+    onClick: () -> Unit,
+    selected: Boolean = false,
+    content: @Composable () -> Unit,
+) = DropdownMenuItem(
+    text = {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Box(
+                (if (selected) Modifier.background(DarkGray, RoundedCornerShape(50)) else Modifier)
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                contentAlignment = Alignment.Center,
+            ) { content() }
+        }
+    },
+    onClick = onClick,
 )
 
 @Composable

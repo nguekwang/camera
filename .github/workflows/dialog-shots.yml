@@ -24,7 +24,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Dialog tests
-        run: ./gradlew --no-daemon testDebugUnitTest --tests '*DialogCenterTest' --tests '*NoDimDialogTest'
+        run: ./gradlew --no-daemon testDebugUnitTest --tests '*DialogCenterTest' --tests '*NoDimDialogTest' --tests '*MenuCenterTest'
 
       - name: Keep the pictures
         if: always()
