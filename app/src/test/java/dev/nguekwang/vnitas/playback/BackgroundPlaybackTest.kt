@@ -6,6 +6,7 @@ import android.content.Intent
 import android.os.Looper
 import android.view.KeyEvent
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.source.SilenceMediaSource
@@ -67,11 +68,12 @@ class BackgroundPlaybackTest {
         player.setMediaItem(MediaItem.fromUri("file:///none.mp4"))
         val playback = ScreenPlayback(app, player, VideoPlayerActivity::class.java)
         idle()
-        assertTrue(service.sessions.any { it.player === player })
+        val screen = service.sessions.single { it.id.startsWith("screen-") }
+        assertEquals("file:///none.mp4", screen.player.currentMediaItem?.localConfiguration?.uri.toString())
         // Other apps and the app's music controls still get the music's session.
         val music = service.onGetSession(MediaSession.ControllerInfo.createTestOnlyControllerInfo(
             "test", 0, 0, 0, 0, false, android.os.Bundle.EMPTY, false))
-        assertFalse(music!!.player === player)
+        assertFalse(music === screen)
 
         // Playing makes the service a foreground service, which is what keeps it playing behind other apps.
         assertNull(shadowOf(service).lastForegroundNotification)
@@ -88,6 +90,27 @@ class BackgroundPlaybackTest {
         idle()
         assertTrue(service.sessions.none { it.id.startsWith("screen-") })
         controller.destroy()
+    }
+
+    /** The phone's media controls never get a missing artist, nor the word "null" from a tag. */
+    @Test fun theSessionShowsNoNullArtist() {
+        for ((tag, shown) in listOf(null to "", "null" to "", " " to "", "Björk" to "Björk")) {
+            val player = AppPlayer.build(app)
+            val session = SessionPlayer(player)
+            var told: String? = null
+            session.addListener(object : Player.Listener {
+                override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
+                    told = mediaMetadata.artist?.toString()
+                }
+            })
+            player.setMediaItem(MediaItem.Builder().setUri("file:///none.m4a")
+                .setMediaMetadata(MediaMetadata.Builder().setTitle("Song").setArtist(tag).build()).build())
+            idle()
+            assertEquals(shown, session.mediaMetadata.artist?.toString())
+            assertEquals(shown, told)
+            assertEquals("Song", session.mediaMetadata.title?.toString())
+            player.release()
+        }
     }
 
     /** Android ends the app when a service started by a media button does not go to the foreground. */
