@@ -42,9 +42,6 @@ import androidx.compose.material.icons.filled.CropPortrait
 import androidx.compose.material.icons.filled.CropSquare
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.EditNote
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.DriveFileRenameOutline
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Piano
@@ -106,10 +103,7 @@ fun StudioScreen(a: Actions) {
     var sub by rememberSaveable { mutableIntStateOf(0) }
     // The last sub tab is documents (DocsPane), which are plain files rather than works.
     val docs = sub == StudioKind.entries.size
-    // After documents: the ways into folders, git://, remote:// and local:// (owner, 2027-01-01:
-    // they belong in officina, not temperatio).
-    val roots = sub == StudioKind.entries.size + 1
-    val kind = StudioKind.entries[if (docs || roots) 0 else sub]
+    val kind = StudioKind.entries[if (docs) 0 else sub]
     val store = remember(kind) { ProjectStore(context, kind) }
     var version by remember { mutableIntStateOf(0) }
     val projects = remember(kind, version) { store.list() }
@@ -135,17 +129,14 @@ fun StudioScreen(a: Actions) {
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            SubTabs(
-                sub,
-                StudioKind.entries.map { it.icon() to it.dir } + (Icons.Filled.EditNote to "doc") + (Icons.Filled.Folder to "Folders"),
-                { sub = it },
-            )
-            if (roots) {
-                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                    dev.nguekwang.vnitas.ui.roots.RootEntries(a)
-                }
-            } else if (docs) {
-                DocsPane(a)
+            SubTabs(sub, StudioKind.entries.map { it.icon() to it.dir } + (Icons.Filled.EditNote to "doc"), { sub = it })
+            if (docs) {
+                // The documents sub tab starts with the places documents live: git:// (GitHub),
+                // remote:// (B2) and local:// (this phone) (owner, 2027-01-01: they belong in
+                // officina, not temperatio), then the documents on this phone.
+                dev.nguekwang.vnitas.ui.roots.RootEntries(a)
+                dev.nguekwang.vnitas.ui.common.SectionDivider()
+                Box(Modifier.weight(1f)) { DocsPane(a) }
             } else if (projects.isEmpty()) {
                 EmptyState(kind.icon())
             } else {
@@ -201,7 +192,7 @@ fun StudioScreen(a: Actions) {
                 }
             }
         }
-        if (!docs && !roots) Column(
+        if (!docs) Column(
             Modifier.align(Alignment.BottomEnd).padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
