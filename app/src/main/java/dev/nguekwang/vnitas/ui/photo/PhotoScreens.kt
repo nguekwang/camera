@@ -86,6 +86,7 @@ import dev.nguekwang.vnitas.core.Format
 import dev.nguekwang.vnitas.core.MediaKind
 import dev.nguekwang.vnitas.data.db.FileQuery
 import dev.nguekwang.vnitas.data.db.MediaFile
+import dev.nguekwang.vnitas.data.local.LocalMedia
 import dev.nguekwang.vnitas.data.db.SortOrder
 import dev.nguekwang.vnitas.image.Thumb
 import dev.nguekwang.vnitas.ui.Actions
@@ -183,7 +184,7 @@ class ViewerViewModel(c: AppContainer, query: FileQuery, start: Int) : ViewModel
     val items = Pager(
         PagingConfig(pageSize = 30, enablePlaceholders = true, initialLoadSize = 60),
         initialKey = (start - 30).coerceAtLeast(0),
-    ) { c.db.files().pagingRaw(query.toQuery()) }.flow.cachedIn(viewModelScope)
+    ) { c.repository.pagingSource(query) }.flow.cachedIn(viewModelScope)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -243,7 +244,8 @@ fun PhotoViewerScreen(a: Actions, queryId: Int, index: Int, path: String) {
                         Icon(if (slideshow) Icons.Filled.Pause else Icons.Filled.Slideshow, "Slideshow", tint = LightGray)
                     }
                     IconButton(onClick = { showInfo = !showInfo }) { Icon(Icons.Filled.Info, "Details", tint = LightGray) }
-                    IconButton(onClick = { menuFor = current.path }) { Icon(Icons.Filled.MoreVert, "Other", tint = LightGray) }
+                    // The menu's actions are B2's; a file of this phone is managed in local://.
+                    if (!LocalMedia.isLocal(current.path)) IconButton(onClick = { menuFor = current.path }) { Icon(Icons.Filled.MoreVert, "Other", tint = LightGray) }
             }
             if (showInfo) PhotoInfo(a, current, Modifier.align(Alignment.BottomCenter))
         }
@@ -261,7 +263,7 @@ private fun PhotoInfo(a: Actions, f: MediaFile, modifier: Modifier) {
         InfoLine(Icons.Filled.PhotoCamera, taken?.let { Format.date(it) } ?: "?", "Taken", LightGray)
         InfoLine(Icons.Filled.Update, Format.date(f.modified), "Modified", LightGray)
         InfoLine(Icons.Filled.Straighten, Format.size(f.size), "Size", LightGray)
-        InfoLine(Icons.Filled.Folder, "/" + f.parent, "Location", LightGray)
+        InfoLine(Icons.Filled.Folder, "/" + f.parent.trimStart('/'), "Location", LightGray)
     }
 }
 

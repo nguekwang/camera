@@ -65,6 +65,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -81,19 +82,25 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.media3.common.util.UnstableApi
 import dev.nguekwang.vnitas.core.ErrorText
 import dev.nguekwang.vnitas.core.Format
 import dev.nguekwang.vnitas.core.MediaKind
 import dev.nguekwang.vnitas.core.MediaTypes
+import dev.nguekwang.vnitas.data.db.FileQuery
 import dev.nguekwang.vnitas.data.db.SortOrder
 import dev.nguekwang.vnitas.data.local.LocalEntry
 import dev.nguekwang.vnitas.data.local.LocalFiles
+import dev.nguekwang.vnitas.data.local.LocalMedia
 import dev.nguekwang.vnitas.data.local.StorageAccess
 import dev.nguekwang.vnitas.data.local.DownloadPlace
 import dev.nguekwang.vnitas.data.local.Volume
 import dev.nguekwang.vnitas.data.work.WorkScheduler
 import dev.nguekwang.vnitas.ui.Actions
+import dev.nguekwang.vnitas.ui.MarksViewModel
+import dev.nguekwang.vnitas.ui.common.RowProgress
+import dev.nguekwang.vnitas.ui.files.ContinueRow
 import dev.nguekwang.vnitas.ui.common.EmptyState
 import dev.nguekwang.vnitas.ui.common.ErrorBanner
 import dev.nguekwang.vnitas.ui.common.SortMenu
@@ -231,6 +238,22 @@ private fun Browser(a: Actions, context: Context, initialPath: String?, initialS
         }
     }
 
+    val marks: MarksViewModel = viewModel { MarksViewModel(a.c) }
+    val progress by marks.progress.collectAsState()
+    val positions by remember { a.c.db.userData().positions() }.collectAsState(initial = emptyList())
+    // Continue from here: the file of this folder played last, and where it stopped.
+    val resume = remember(entries, positions) {
+        val byPath = entries.filter { !it.isDir }.associateBy { it.path }
+        positions.filter { it.path in byPath }.maxByOrNull { it.updatedAt }?.let { byPath.getValue(it.path) to it }
+    }
+
+    /** Videos, music and photos open in the app's own viewers, the same as B2's; anything else in the app the user picks. */
+    fun open(e: LocalEntry) {
+        if (e.kind == MediaKind.OTHER) return openOutside(context, e.file, a)
+        val file = LocalMedia.of(e.file)
+        a.open(file, FileQuery(parent = file.parent, kinds = setOf(e.kind), sort = sort, hideHelperFiles = !showHidden), -1)
+    }
+
     val picked = entries.filter { it.path in selected }.map { it.file }
 
     // The screen around this one already leaves room for the status and navigation bars.
@@ -304,15 +327,16 @@ private fun Browser(a: Actions, context: Context, initialPath: String?, initialS
                 loadError != null -> ErrorBanner(loadError!!) { reload++ }
                 entries.isEmpty() -> EmptyState(Icons.Filled.FolderOpen)
                 else -> LazyColumn(Modifier.fillMaxSize()) {
+                    if (resume != null && selected.isEmpty()) item { ContinueRow(resume.first.name, resume.second) { open(resume.first) } }
                     items(entries, key = { it.path }) { e ->
                         val isSel = e.path in selected
                         EntryRow(
-                            e, isSel,
+                            e, isSel, progress[e.path],
                             onClick = {
                                 when {
                                     selected.isNotEmpty() -> selected = if (isSel) selected - e.path else selected + e.path
                                     e.isDir -> dirPath = e.path
-                                    else -> openFile(context, e.file, a)
+                                    else -> open(e)
                                 }
                             },
                             onLongClick = { selected = if (isSel) selected - e.path else selected + e.path },
@@ -392,12 +416,15 @@ private fun Modifier.combinedClickableCompat(onClick: () -> Unit): Modifier =
     this.then(Modifier.combinedClickable(interactionSource = null, indication = null, onClick = onClick))
 
 @Composable
-private fun EntryRow(e: LocalEntry, selected: Boolean, onClick: () -> Unit, onLongClick: () -> Unit) {
+private fun EntryRow(e: LocalEntry, selected: Boolean, progress: Float?, onClick: () -> Unit, onLongClick: () -> Unit) {
     ListRow(
         title = e.name,
         subtitle = (if (e.isDir) (if (e.children >= 0) "${e.children}" else "") else Format.size(e.size)) + "  " + Format.date(e.modified),
         onClick = onClick, onLongClick = onLongClick, selected = selected, quiet = true,
-        leading = { EntryIcon(e, 48.dp) },
+        leading = {
+            EntryIcon(e, 48.dp)
+            RowProgress(progress)
+        },
     )
 }
 
@@ -410,9 +437,9 @@ private fun EntryIcon(e: LocalEntry, size: Dp) {
 private fun mimeOf(file: File): String =
     MimeTypeMap.getSingleton().getMimeTypeFromExtension(MediaTypes.extension(file.name)) ?: "*/*"
 
-/** Opens a file in the app the user picks. */
+/** Opens a file this app has no viewer for, in the app the user picks. */
 @UnstableApi
-private fun openFile(context: Context, file: File, a: Actions) {
+private fun openOutside(context: Context, file: File, a: Actions) {
     val uri = StorageAccess.uriFor(context, file)
     val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, mimeOf(file)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     try {

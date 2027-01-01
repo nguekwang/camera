@@ -5,6 +5,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
+import androidx.paging.PagingSource
 import dev.nguekwang.vnitas.AppContainer
 import dev.nguekwang.vnitas.core.MediaKind
 import dev.nguekwang.vnitas.core.MediaTypes
@@ -20,7 +21,11 @@ import dev.nguekwang.vnitas.data.db.PlayHistory
 import dev.nguekwang.vnitas.data.db.PlaybackPosition
 import dev.nguekwang.vnitas.data.db.Playlist
 import dev.nguekwang.vnitas.data.db.PlaylistEntry
+import dev.nguekwang.vnitas.data.local.LocalMedia
+import dev.nguekwang.vnitas.data.local.OnePageSource
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.withContext
 import java.io.File
 
 @UnstableApi
@@ -30,12 +35,26 @@ class LibraryRepository(private val context: Context, private val c: AppContaine
 
     fun paged(query: FileQuery): Flow<PagingData<MediaFile>> =
         Pager(PagingConfig(pageSize = 60, prefetchDistance = 120, enablePlaceholders = false, maxSize = 600)) {
-            files.pagingRaw(query.toQuery())
+            pagingSource(query)
         }.flow
 
-    suspend fun list(query: FileQuery): List<MediaFile> = files.listRaw(query.toQuery())
+    /** The list of [query], from B2's table or, when its folder is on this phone, from that folder. */
+    fun pagingSource(query: FileQuery): PagingSource<Int, MediaFile> =
+        if (isLocal(query)) OnePageSource { list(query) } else files.pagingRaw(query.toQuery())
 
-    suspend fun get(path: String): MediaFile? = files.get(path)
+    suspend fun list(query: FileQuery): List<MediaFile> =
+        if (isLocal(query)) withContext(Dispatchers.IO) { LocalMedia.list(query) } else files.listRaw(query.toQuery())
+
+    private fun isLocal(query: FileQuery) = query.parent?.let(LocalMedia::isLocal) == true
+
+    suspend fun get(path: String): MediaFile? =
+        if (LocalMedia.isLocal(path)) withContext(Dispatchers.IO) { LocalMedia.get(path) } else files.get(path)
+
+    /** The files at [paths] that are still there, on B2 or on this phone, in no fixed order. */
+    suspend fun getMany(paths: List<String>): List<MediaFile> {
+        val (local, b2) = paths.partition(LocalMedia::isLocal)
+        return files.getMany(b2) + withContext(Dispatchers.IO) { local.mapNotNull(LocalMedia::get) }
+    }
 
     fun observe(path: String) = files.observe(path)
 
@@ -53,13 +72,16 @@ class LibraryRepository(private val context: Context, private val c: AppContaine
         return user.position(path)?.positionMs ?: 0
     }
 
+    /** The list of files played last holds B2 files only. */
     suspend fun recordPlay(path: String) {
+        if (LocalMedia.isLocal(path)) return
         user.addHistory(PlayHistory(path = path, playedAt = System.currentTimeMillis()))
         user.trimHistory()
     }
 
-    /** Playable URI: the downloaded copy when there is one, else the B2 URL. */
+    /** Playable URI: the phone's own file, the downloaded copy when there is one, else the B2 URL. */
     suspend fun playableUri(file: MediaFile): String {
+        if (LocalMedia.isLocal(file.path)) return File(file.path).toURI().toString()
         val d = c.db.downloads().get(file.path)
         if (d != null && d.status == DownloadStatus.DONE && File(d.localPath).exists()) return File(d.localPath).toURI().toString()
         return c.downloadAuth.urlFor(c.mediaBaseUrl(), file.path)
@@ -85,11 +107,14 @@ class LibraryRepository(private val context: Context, private val c: AppContaine
     /** Same-name subtitle files next to a video: movie.mkv -> movie.srt, movie.ja.vtt, ... */
     suspend fun subtitlesFor(video: MediaFile): List<MediaFile> {
         val base = video.name.substringBeforeLast('.')
-        return files.filesWithExt(video.parent, MediaTypes.SUBTITLE_EXT.toList())
-            .filter { it.name.startsWith("$base.") }
+        val beside = if (LocalMedia.isLocal(video.path)) list(FileQuery(parent = video.parent)).filter { it.ext in MediaTypes.SUBTITLE_EXT }
+        else files.filesWithExt(video.parent, MediaTypes.SUBTITLE_EXT.toList())
+        return beside.filter { it.name.startsWith("$base.") }
     }
 
-    suspend fun siblings(file: MediaFile): List<MediaFile> = files.siblings(file.parent, file.kind)
+    suspend fun siblings(file: MediaFile): List<MediaFile> =
+        if (LocalMedia.isLocal(file.path)) list(FileQuery(parent = file.parent, kinds = setOf(file.mediaKind), hideHelperFiles = !file.name.startsWith(".")))
+        else files.siblings(file.parent, file.kind)
 
     // --- file management (needs a write token on the server) ---
 
