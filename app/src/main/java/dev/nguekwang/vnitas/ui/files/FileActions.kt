@@ -65,19 +65,31 @@ import java.io.File
 
 private enum class Dialog { NONE, INFO, RENAME, MOVE, DELETE, PLAYLIST }
 
+/** Where [FileActionsSheet] starts: the whole menu, or straight at one action of the selection bar. */
+enum class FileStart { MENU, MOVE, DELETE, DOWNLOAD }
+
 /** Long-press menu for one or more files: the file management actions. */
 @OptIn(ExperimentalMaterial3Api::class)
 @UnstableApi
 @Composable
-fun FileActionsSheet(a: Actions, paths: List<String>, onDismiss: () -> Unit, onChanged: () -> Unit = {}) {
+fun FileActionsSheet(a: Actions, paths: List<String>, onDismiss: () -> Unit, onChanged: () -> Unit = {}, start: FileStart = FileStart.MENU) {
     val files by produceState<List<MediaFile>>(emptyList(), paths) { value = a.c.db.files().getMany(paths) }
     val downloads by a.c.db.downloads().all().collectAsState(initial = emptyList())
-    var dialog by remember { mutableStateOf(Dialog.NONE) }
+    var dialog by remember { mutableStateOf(when (start) { FileStart.MOVE -> Dialog.MOVE; FileStart.DELETE -> Dialog.DELETE; else -> Dialog.NONE }) }
     val context = LocalContext.current
     if (files.isEmpty()) return
     val single = files.singleOrNull()
     val done = downloads.filter { it.status == DownloadStatus.DONE }.associateBy { it.path }
     val allDownloaded = files.all { it.path in done }
+    if (start == FileStart.DOWNLOAD) {
+        // Download to this phone straight from the selection bar: no menu.
+        androidx.compose.runtime.LaunchedEffect(files) {
+            a.download(files.filter { it.path !in done })
+            onChanged()
+            onDismiss()
+        }
+        return
+    }
 
     if (dialog == Dialog.NONE) {
         // No see-through shade behind the sheet (owner, 2026-12-31): a #666666 outline marks its edge.

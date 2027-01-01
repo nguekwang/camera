@@ -1,5 +1,8 @@
 package dev.nguekwang.vnitas.ui.music
 
+import dev.nguekwang.vnitas.ui.files.rememberSelection
+import dev.nguekwang.vnitas.ui.files.SelectionBar
+import dev.nguekwang.vnitas.ui.files.FileStart
 import androidx.compose.foundation.combinedClickable
 import dev.nguekwang.vnitas.ui.common.HorreaActions
 import androidx.compose.runtime.setValue
@@ -135,20 +138,24 @@ private fun SongsList(a: Actions, sort: SortOrder) {
     val dls by marks.downloaded.collectAsState()
     val progress by marks.progress.collectAsState()
     val items = vm.items.collectAsLazyPagingItems()
-    var menuFor by remember { mutableStateOf<String?>(null) }
+    val selection = rememberSelection()
+    var deleting by remember { mutableStateOf<String?>(null) }
     val now by a.player.state.collectAsState()
     // No second row: playing all is a tap on the first track, shuffle is in the player.
     if (items.itemCount == 0) {
         EmptyState(Icons.Filled.MusicOff)
         return
     }
+    SelectionBar(a, selection)
     LazyColumn {
         items(items.itemCount) { i ->
             val f = items[i] ?: return@items
             FileRow(
                 f,
-                onClick = { a.playMusic(query, i, f) },
-                onLongClick = { menuFor = f.path },
+                onClick = { selection.tap(f.path) { a.playMusic(query, i, f) } },
+                onLongClick = { selection.toggle(f.path) },
+                checked = selection.checked(f.path),
+                onSwipe = { deleting = f.path },
                 selected = now.mediaId == f.path,
                 downloaded = f.path in dls,
                 progress = progress[f.path],
@@ -157,7 +164,7 @@ private fun SongsList(a: Actions, sort: SortOrder) {
             )
         }
     }
-    menuFor?.let { FileActionsSheet(a, listOf(it), onDismiss = { menuFor = null }) }
+    deleting?.let { FileActionsSheet(a, listOf(it), onDismiss = { deleting = null }, start = FileStart.DELETE) }
 }
 
 @UnstableApi
@@ -220,7 +227,8 @@ private fun PlaylistsList(a: Actions) {
         }
         items(lists.size) { i ->
             val p = lists[i]
-            ListItem(
+            // A left swipe asks to delete, the same as the file lists (owner, 2027-01-01).
+            dev.nguekwang.vnitas.ui.common.SwipeToDelete({ deleting = p.id }) { ListItem(
                 // Delete is asked on a long press, like the other lists: no delete symbol kept on
                 // every row (AGENTS.md: a control only when it is needed).
                 modifier = Modifier.combinedClickable(
@@ -230,7 +238,7 @@ private fun PlaylistsList(a: Actions) {
                 leadingContent = { Icon(Icons.AutoMirrored.Filled.QueueMusic, null) },
                 headlineContent = { Text(p.name) },
                 supportingContent = { Text("${p.count}") },
-            )
+            ) }
         }
     }
     if (creating) NameDialog(Icons.AutoMirrored.Filled.PlaylistAdd, "", onDismiss = { creating = false }) { name ->

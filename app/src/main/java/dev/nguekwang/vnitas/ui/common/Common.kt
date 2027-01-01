@@ -94,6 +94,26 @@ fun FileRow(
     progress: Float? = null,
     subtitle: String? = null,
     trailing: @Composable (() -> Unit)? = null,
+    checked: Boolean? = null,
+    onSwipe: (() -> Unit)? = null,
+) = SwipeToDelete(onSwipe) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        // While a selection is open, every row shows its check box on the left (owner, 2027-01-01).
+        if (checked != null) androidx.compose.material3.Checkbox(checked, onCheckedChange = { onClick() }, Modifier.padding(start = 8.dp))
+        Box(Modifier.weight(1f)) { FileRowBody(file, onClick, onLongClick, selected, downloaded, progress, subtitle, trailing) }
+    }
+}
+
+@Composable
+private fun FileRowBody(
+    file: MediaFile,
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)?,
+    selected: Boolean,
+    downloaded: Boolean,
+    progress: Float?,
+    subtitle: String?,
+    trailing: @Composable (() -> Unit)?,
 ) {
     ListRow(
         title = file.displayTitle,

@@ -1,5 +1,8 @@
 package dev.nguekwang.vnitas.ui.music
 
+import dev.nguekwang.vnitas.ui.files.rememberSelection
+import dev.nguekwang.vnitas.ui.files.SelectionBar
+import dev.nguekwang.vnitas.ui.files.FileStart
 import dev.nguekwang.vnitas.ui.common.FillButton
 import androidx.compose.material.icons.filled.*
 import androidx.compose.foundation.layout.Column
@@ -55,7 +58,8 @@ fun TrackListScreen(a: Actions, type: String, key: String) {
             else -> key
         }
     }
-    var menuFor by remember { mutableStateOf<String?>(null) }
+    val selection = rememberSelection()
+    var deleting by remember { mutableStateOf<String?>(null) }
     val now by a.player.state.collectAsState()
     // How far each track was played, as in every other list (AGENTS.md).
     val marks: dev.nguekwang.vnitas.ui.MarksViewModel = androidx.lifecycle.viewmodel.compose.viewModel { dev.nguekwang.vnitas.ui.MarksViewModel(a.c) }
@@ -71,13 +75,16 @@ fun TrackListScreen(a: Actions, type: String, key: String) {
             FillButton(onClick = { a.playTracks(list, 0) }) { Icon(Icons.Filled.PlayArrow, "Play all") }
             OutlinedButton(onClick = { a.playTracks(list, 0, shuffle = true) }, modifier = Modifier.padding(start = 8.dp)) { Icon(Icons.Filled.Shuffle, "Shuffle") }
         }
+        SelectionBar(a, selection)
         LazyColumn {
             items(list.size) { i ->
                 val f = list[i]
                 FileRow(
                     f,
-                    onClick = { a.playTracks(list, i) },
-                    onLongClick = { menuFor = f.path },
+                    onClick = { selection.tap(f.path) { a.playTracks(list, i) } },
+                    onLongClick = { selection.toggle(f.path) },
+                    checked = selection.checked(f.path),
+                    onSwipe = { deleting = f.path },
                     selected = now.mediaId == f.path,
                     progress = progress[f.path],
                     // Title, then the length alone under it, the same as the track list (owner, 2027-01-01).
@@ -91,5 +98,5 @@ fun TrackListScreen(a: Actions, type: String, key: String) {
             }
         }
     }
-    menuFor?.let { FileActionsSheet(a, listOf(it), onDismiss = { menuFor = null }) }
+    deleting?.let { FileActionsSheet(a, listOf(it), onDismiss = { deleting = null; reload++ }, start = FileStart.DELETE) }
 }

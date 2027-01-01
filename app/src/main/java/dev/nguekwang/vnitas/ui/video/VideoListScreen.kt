@@ -1,5 +1,7 @@
 package dev.nguekwang.vnitas.ui.video
 
+import dev.nguekwang.vnitas.ui.files.rememberSelection
+import dev.nguekwang.vnitas.ui.files.SelectionBar
 import dev.nguekwang.vnitas.ui.common.HorreaActions
 import dev.nguekwang.vnitas.ui.common.HorreaHeader
 import dev.nguekwang.vnitas.ui.common.ToolRow
@@ -55,7 +57,7 @@ fun VideoListScreen(a: Actions, header: HorreaHeader = { ToolRow(actions = it) }
     val query = FileQuery(kinds = setOf(MediaKind.VIDEO), sort = sort)
     val vm: QueryViewModel = viewModel(key = query.toString()) { QueryViewModel(a.c, query) }
     val items = vm.items.collectAsLazyPagingItems()
-    var menuFor by rememberSaveable { mutableStateOf<String?>(null) }
+    val selection = rememberSelection()
     val marks: dev.nguekwang.vnitas.ui.MarksViewModel = viewModel { dev.nguekwang.vnitas.ui.MarksViewModel(a.c) }
     val progress by marks.progress.collectAsState()
 
@@ -65,6 +67,7 @@ fun VideoListScreen(a: Actions, header: HorreaHeader = { ToolRow(actions = it) }
             EmptyState(Icons.Filled.VideocamOff)
             return@Column
         }
+        SelectionBar(a, selection)
         LazyVerticalGrid(
             columns = GridCells.Adaptive(170.dp),
             contentPadding = PaddingValues(12.dp),
@@ -73,9 +76,11 @@ fun VideoListScreen(a: Actions, header: HorreaHeader = { ToolRow(actions = it) }
         ) {
             items(items.itemCount) { i ->
                 val f = items[i] ?: return@items
-                Column(Modifier.combinedClickable(onClick = { a.openVideo(f) }, onLongClick = { menuFor = f.path })) {
+                Column(Modifier.combinedClickable(onClick = { selection.tap(f.path) { a.openVideo(f) } }, onLongClick = { selection.toggle(f.path) })) {
                     Box {
                         Thumbnail(f, modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f), size = androidx.compose.ui.unit.Dp.Unspecified, corner = 10.dp)
+                        // While a selection is open, every tile shows its check box (owner, 2027-01-01).
+                        selection.checked(f.path)?.let { c -> androidx.compose.material3.Checkbox(c, onCheckedChange = { selection.toggle(f.path) }, Modifier.align(Alignment.TopStart)) }
                         progress[f.path]?.let { dev.nguekwang.vnitas.ui.common.ProgressLine(it, Modifier.align(Alignment.BottomCenter).padding(horizontal = 8.dp, vertical = 6.dp)) }
                     }
                     Text(f.name, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
@@ -84,5 +89,4 @@ fun VideoListScreen(a: Actions, header: HorreaHeader = { ToolRow(actions = it) }
             }
         }
     }
-    menuFor?.let { path -> FileActionsSheet(a, listOf(path), onDismiss = { menuFor = null }) }
 }

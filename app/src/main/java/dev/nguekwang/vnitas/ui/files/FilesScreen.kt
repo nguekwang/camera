@@ -104,21 +104,29 @@ fun FilesScreen(a: Actions, header: HorreaHeader = { ToolRow(actions = it) }) {
     val query = FileQuery(kinds = setOf(MediaKind.OTHER), sort = sort)
     val vm: QueryViewModel = viewModel(key = query.toString()) { QueryViewModel(a.c, query) }
     val items = vm.items.collectAsLazyPagingItems()
-    var menu by remember { mutableStateOf<String?>(null) }
+    val selection = rememberSelection()
+    var deleting by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxSize()) {
         header { HorreaActions(onSearch = { a.nav.navigate("search") }, sort = { SortMenu(sort) { sort = it } }) }
         if (items.itemCount == 0) {
             EmptyState(Icons.Filled.Description)
         } else {
+            SelectionBar(a, selection)
             LazyColumn {
                 items(items.itemCount) { i ->
                     val f = items[i] ?: return@items
-                    FileRow(f, onClick = { a.open(f, null, -1) }, onLongClick = { menu = f.path })
+                    FileRow(
+                        f,
+                        onClick = { selection.tap(f.path) { a.open(f, null, -1) } },
+                        onLongClick = { selection.toggle(f.path) },
+                        checked = selection.checked(f.path),
+                        onSwipe = { deleting = f.path },
+                    )
                 }
             }
         }
     }
-    menu?.let { FileActionsSheet(a, listOf(it), onDismiss = { menu = null }) }
+    deleting?.let { FileActionsSheet(a, listOf(it), onDismiss = { deleting = null }, start = FileStart.DELETE) }
 }
 
 /**
@@ -192,8 +200,8 @@ fun BrowseScreen(a: Actions, path: String) {
     val progress by marks.progress.collectAsState()
     val last by a.c.db.userData().lastInFolder(path).collectAsState(initial = null)
     val lastFile by produceState<MediaFile?>(null, last?.path) { value = last?.path?.let { a.c.repository.get(it) } }
-    var selected by remember { mutableStateOf(setOf<String>()) }
-    var menu by remember { mutableStateOf<List<String>?>(null) }
+    val selection = rememberSelection()
+    var deleting by remember { mutableStateOf<String?>(null) }
     var newFolder by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
@@ -202,24 +210,17 @@ fun BrowseScreen(a: Actions, path: String) {
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            // Back clears the selection first (the phone's back gesture; there is no top bar).
-            androidx.activity.compose.BackHandler(enabled = selected.isNotEmpty()) { selected = emptySet() }
-            ToolRow(title = {
-                PathTitle(if (selected.isNotEmpty()) "${selected.size}" else Roots.path(Roots.REMOTE, path))
-            }) {
-                if (selected.isNotEmpty()) {
-                    IconButton(onClick = { selected = emptySet() }) { Icon(Icons.Filled.Close, "Clear selection") }
-                    IconButton(onClick = { menu = selected.toList() }) { Icon(Icons.Filled.MoreVert, "Actions") }
-                } else {
-                    IconButton(onClick = { newFolder = true }) { Icon(Icons.Filled.CreateNewFolder, "New folder") }
-                    SortMenu(sort) { sort = it }
-                }
+            // While files are picked, the shared selection row takes the place of this row.
+            if (selection.active) SelectionBar(a, selection)
+            else ToolRow(title = { PathTitle(Roots.path(Roots.REMOTE, path)) }) {
+                IconButton(onClick = { newFolder = true }) { Icon(Icons.Filled.CreateNewFolder, "New folder") }
+                SortMenu(sort) { sort = it }
             }
             LazyColumn(Modifier.fillMaxSize()) {
                 // Continue from here: the file of this folder played last, and where it stopped.
                 val resume = lastFile
                 val at = last
-                if (resume != null && at != null && selected.isEmpty()) item {
+                if (resume != null && at != null && !selection.active) item {
                     ListItem(
                         modifier = Modifier.clickable { a.open(resume, FileQuery(parent = path, kinds = setOf(resume.mediaKind), sort = sort), -1) },
                         leadingContent = { Icon(Icons.Filled.Restore, "Continue", tint = MaterialTheme.colorScheme.onSurface) },
@@ -240,11 +241,13 @@ fun BrowseScreen(a: Actions, path: String) {
                     FileRow(
                         f,
                         onClick = {
-                            if (selected.isNotEmpty()) selected = if (f.path in selected) selected - f.path else selected + f.path
-                            else a.open(f, if (f.mediaKind == MediaKind.OTHER) null else FileQuery(parent = path, kinds = setOf(f.mediaKind), sort = sort), -1)
+                            selection.tap(f.path) {
+                                a.open(f, if (f.mediaKind == MediaKind.OTHER) null else FileQuery(parent = path, kinds = setOf(f.mediaKind), sort = sort), -1)
+                            }
                         },
-                        onLongClick = { selected = selected + f.path },
-                        selected = f.path in selected,
+                        onLongClick = { selection.toggle(f.path) },
+                        checked = selection.checked(f.path),
+                        onSwipe = { deleting = f.path },
                         downloaded = f.path in dls,
                         progress = progress[f.path],
                     )
@@ -252,12 +255,12 @@ fun BrowseScreen(a: Actions, path: String) {
                 if (folders.isEmpty() && items.itemCount == 0) item { EmptyState(Icons.Filled.FolderOpen) }
             }
         }
-        if (selected.isEmpty()) AppFab(
+        if (!selection.active) AppFab(
             onClick = { picker.launch(arrayOf("*/*")) },
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
         ) { Icon(Icons.Filled.Upload, "Upload") }
     }
-    menu?.let { FileActionsSheet(a, it, onDismiss = { menu = null }, onChanged = { selected = emptySet() }) }
+    deleting?.let { FileActionsSheet(a, listOf(it), onDismiss = { deleting = null }, start = FileStart.DELETE) }
     if (newFolder) NameDialog(Icons.Filled.CreateNewFolder, "", onDismiss = { newFolder = false }) { name ->
         newFolder = false
         a.run { a.c.repository.makeFolder(path, name) }
