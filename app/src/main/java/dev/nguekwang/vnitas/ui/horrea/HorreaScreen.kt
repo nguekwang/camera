@@ -10,6 +10,8 @@ import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.media3.common.util.UnstableApi
 import dev.nguekwang.vnitas.ui.Actions
 import dev.nguekwang.vnitas.ui.files.FilesScreen
@@ -33,19 +35,10 @@ private val HORREA_SUB_TABS = listOf(
 @Composable
 fun HorreaScreen(a: Actions) {
     val sub by a.horreaSub
-    val header: HorreaHeader = { actions ->
-        SubTabs(sub, HORREA_SUB_TABS, { a.horreaSub.intValue = it }, actions)
-        // Every sub tab starts with the three top folders, remote:// (B2), local:// (this phone)
-        // and git:// (GitHub) (owner, 2027-01-01).
-        androidx.compose.foundation.layout.Column {
-            dev.nguekwang.vnitas.ui.roots.RootEntries(a)
-            dev.nguekwang.vnitas.ui.common.SectionDivider()
-        }
-    }
-    when (sub) {
-        0 -> VideoListScreen(a, header)
-        1 -> MusicScreen(a, header)
-        2 -> PhotoGridScreen(a, header)
-        else -> FilesScreen(a, header)
+    // Every sub tab shows only the three top folders, remote:// (B2), local:// (this phone) and
+    // git:// (GitHub), and nothing else (owner, 2027-01-01); files are reached through them.
+    androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) {
+        SubTabs(sub, HORREA_SUB_TABS, { a.horreaSub.intValue = it })
+        dev.nguekwang.vnitas.ui.roots.RootEntries(a)
     }
 }
