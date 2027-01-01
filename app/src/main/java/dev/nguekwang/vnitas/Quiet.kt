@@ -1,5 +1,7 @@
 package dev.nguekwang.vnitas
 
+import android.content.Context
+import android.content.ContextWrapper
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -20,9 +22,37 @@ fun View.quiet() {
     if (this is ViewGroup) for (i in 0 until childCount) getChildAt(i).quiet()
 }
 
-/** Shows the dialog with its buttons made [quiet] and its contents [centered]. */
+/**
+ * A screen that hides its controls while a dialog is over it. Nothing shades the screen behind a
+ * dialog, so controls of other shapes would stick out around its edge.
+ */
+interface DialogHost {
+    /** Called with true when a dialog opens and with false when it closes, once each per dialog. */
+    fun onDialog(open: Boolean)
+}
+
+/** The [DialogHost] this context belongs to, if any. */
+fun Context.dialogHost(): DialogHost? =
+    generateSequence(this) { (it as? ContextWrapper)?.baseContext }.firstNotNullOfOrNull { it as? DialogHost }
+
+/** Shows the dialog with its buttons made [quiet] and its contents [centered], and tells the [DialogHost]. */
 fun AlertDialog.Builder.showQuietly(): AlertDialog =
-    show().also { it.window?.decorView?.quiet(); it.centered() }
+    show().also {
+        it.window?.decorView?.run {
+            quiet()
+            context.dialogHost()?.let(::tellWhileAttached)
+        }
+        it.centered()
+    }
+
+/** Follows the window itself, so the dialog's one dismiss listener stays free for the caller. */
+private fun View.tellWhileAttached(host: DialogHost) {
+    if (isAttachedToWindow) host.onDialog(true)
+    addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+        override fun onViewAttachedToWindow(v: View) = host.onDialog(true)
+        override fun onViewDetachedFromWindow(v: View) = host.onDialog(false)
+    })
+}
 
 /**
  * Everything centered, across and down (AGENTS.md). The platform dialog puts the symbol and title

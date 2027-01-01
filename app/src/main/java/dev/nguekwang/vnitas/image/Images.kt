@@ -49,7 +49,7 @@ object Images {
             .memoryCache { MemoryCache.Builder().maxSizePercent(context, 0.20).build() }
             .diskCache {
                 DiskCache.Builder()
-                    .directory(c.imageCacheDir)
+                    .directory(File(context.cacheDir, "image_cache"))
                     .maxSizeBytes(diskMb.toLong() * 1024 * 1024)
                     .build()
             }
@@ -104,7 +104,11 @@ class ThumbFetcher(
     private suspend fun videoFrame(f: MediaFile): File = withContext(Dispatchers.IO) {
         val name = Hash.sha1Hex("${f.fileId}:${f.path}") + ".jpg"
         val out = File(c.videoThumbDir, name)
-        if (out.exists()) return@withContext out
+        if (out.exists()) {
+            // Marks it as just used, so that the limit below removes it last.
+            out.setLastModified(System.currentTimeMillis())
+            return@withContext out
+        }
         val r = c.repository.openRetriever(f)
         try {
             val durMs = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0
@@ -120,6 +124,7 @@ class ThumbFetcher(
             val tmp = File(out.path + ".tmp")
             FileOutputStream(tmp).use { bmp.compress(Bitmap.CompressFormat.JPEG, 85, it) }
             tmp.renameTo(out)
+            trimOldest(c.videoThumbDir, VIDEO_THUMBS_MAX_BYTES)
             out
         } finally {
             runCatching { r.release() }
@@ -129,6 +134,20 @@ class ThumbFetcher(
     class Factory(private val c: AppContainer) : Fetcher.Factory<Thumb> {
         override fun create(data: Thumb, options: Options, imageLoader: ImageLoader): Fetcher =
             ThumbFetcher(data, options, imageLoader, c)
+    }
+}
+
+/** Limit of the saved video thumbnails; a removed one is made again when it is shown next. */
+private const val VIDEO_THUMBS_MAX_BYTES = 100L * 1024 * 1024
+
+/** Deletes the JPEGs in [dir] that were used longest ago until the rest fit in [maxBytes]. */
+internal fun trimOldest(dir: File, maxBytes: Long) {
+    val files = dir.listFiles { f -> f.extension == "jpg" }.orEmpty().map { Triple(it, it.lastModified(), it.length()) }
+    var total = files.sumOf { it.third }
+    if (total <= maxBytes) return
+    for ((file, _, size) in files.sortedBy { it.second }) {
+        if (total <= maxBytes) return
+        if (file.delete()) total -= size
     }
 }
 

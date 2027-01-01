@@ -60,7 +60,7 @@ class ScreenshotActivity : Activity() {
 
 /**
  * Takes one screenshot with MediaProjection and saves it as PNG: into the event folder
- * while an event runs, otherwise into the screenshot folder (Shots), otherwise the save folder.
+ * while an event runs, otherwise into local://screenshots.
  */
 class ScreenshotService : Service() {
     private val main = Handler(Looper.getMainLooper())

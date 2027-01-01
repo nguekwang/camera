@@ -74,8 +74,6 @@ import dev.nguekwang.vnitas.data.db.FileQuery
 import dev.nguekwang.vnitas.data.db.SortOrder
 import dev.nguekwang.vnitas.data.work.WorkScheduler
 import dev.nguekwang.vnitas.ui.Actions
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import dev.nguekwang.vnitas.ui.MarksViewModel
 import dev.nguekwang.vnitas.ui.QueryViewModel
 import dev.nguekwang.vnitas.ui.common.EmptyState
@@ -141,7 +139,6 @@ fun FilesScreen(a: Actions, header: HorreaHeader = { ToolRow(actions = it) }) {
 fun StoragePanel(a: Actions) {
     val usage by a.c.db.files().usage().collectAsState(initial = emptyList())
     val dlBytes by a.c.db.downloads().doneBytes().collectAsState(initial = 0L)
-    val cacheBytes by produceState(0L, usage) { value = withContext(Dispatchers.IO) { a.c.cacheBytes() } }
     val total = usage.sumOf { it.bytes }
     // A plain column inside the temperatio tab's scrolling column.
     Column {
@@ -177,9 +174,7 @@ fun StoragePanel(a: Actions) {
                     Icon(Icons.Filled.PhoneAndroid, "This device", tint = tint, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(8.dp))
                     Icon(Icons.Filled.Download, "Downloads", tint = tint, modifier = Modifier.size(16.dp))
-                    Text(" ${Format.size(dlBytes)}   ", style = MaterialTheme.typography.bodySmall, color = tint)
-                    Icon(Icons.Filled.Cached, "Cache", tint = tint, modifier = Modifier.size(16.dp))
-                    Text(" ${Format.size(cacheBytes)}", style = MaterialTheme.typography.bodySmall, color = tint)
+                    Text(" ${Format.size(dlBytes)}", style = MaterialTheme.typography.bodySmall, color = tint)
                 }
             }
         }

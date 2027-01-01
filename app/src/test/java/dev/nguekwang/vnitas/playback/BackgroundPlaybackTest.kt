@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.ComponentName
 import android.content.Intent
 import android.os.Looper
+import android.view.KeyEvent
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -24,6 +25,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.time.Duration
 
 /** Videos and snaps play on in the background, and an update does not cut playback that waits. */
 @UnstableApi
@@ -87,4 +89,33 @@ class BackgroundPlaybackTest {
         assertTrue(service.sessions.none { it.id.startsWith("screen-") })
         controller.destroy()
     }
+
+    /** Android ends the app when a service started by a media button does not go to the foreground. */
+    @Test fun aPlayButtonWithNothingToPlayStillGoesToTheForeground() {
+        for (key in listOf(KeyEvent.KEYCODE_MEDIA_PLAY, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_HEADSETHOOK)) {
+            val controller = Robolectric.buildService(PlaybackService::class.java).create()
+            val service = shadowOf(controller.get())
+            // Called directly: the controller would also run what the command posts, and this must not wait for that.
+            controller.get().onStartCommand(mediaButton(key), 0, 1)
+            assertNotNull(service.lastForegroundNotification)
+            assertFalse(service.isForegroundStopped)
+
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(PlaybackService.START_WAIT_MS + 1000))
+            assertTrue(service.isForegroundStopped)
+            assertTrue(service.notificationShouldRemoved)
+            assertTrue(service.isStoppedBySelf)
+            controller.destroy()
+        }
+    }
+
+    @Test fun otherButtonsDoNotGoToTheForeground() {
+        val controller = Robolectric.buildService(PlaybackService::class.java).create()
+        controller.get().onStartCommand(mediaButton(KeyEvent.KEYCODE_MEDIA_STOP), 0, 1)
+        assertNull(shadowOf(controller.get()).lastForegroundNotification)
+        controller.destroy()
+    }
+
+    private fun mediaButton(key: Int) = Intent(Intent.ACTION_MEDIA_BUTTON)
+        .setComponent(ComponentName(app, PlaybackService::class.java))
+        .putExtra(Intent.EXTRA_KEY_EVENT, KeyEvent(KeyEvent.ACTION_DOWN, key))
 }

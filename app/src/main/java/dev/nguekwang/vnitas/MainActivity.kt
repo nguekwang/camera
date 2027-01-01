@@ -83,7 +83,7 @@ import java.util.concurrent.Executors
  * phone's lock screen asks for the phone's unlock before leaving fons.
  */
 @UnstableApi
-class MainActivity : AppCompatActivity() {
+class MainActivity : AppCompatActivity(), DialogHost {
     override fun attachBaseContext(base: Context) = super.attachBaseContext(Fixed.wrap(base))
 
     private enum class Mode { PHOTO, VIDEO, AUDIO, DOCUMENT }
@@ -204,10 +204,11 @@ class MainActivity : AppCompatActivity() {
         val next = afterFolderPick
         afterFolderPick = null
         if (tree != null) {
-            root.set(tree)
+            if (!(application as App).chooseRoot(tree)) {
+                toast(getString(R.string.shot_no_folder))
+                return@registerForActivityResult
+            }
             showLabels()
-            // The screenshot folder (Shots) is chosen in the settings tab only (AGENTS.md: rarely
-            // changed values live there), so nothing more is asked here.
             next?.invoke()
         }
     }
@@ -233,7 +234,7 @@ class MainActivity : AppCompatActivity() {
             // The playback notification (and its controls) needs this on Android 13+.
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
-        root = SaveFolder(this, SaveFolder.ROOT)
+        root = SaveFolder(this)
         events = EventStore(this)
         analysisExecutor = Executors.newSingleThreadExecutor()
         preview = findViewById(R.id.preview)
@@ -292,7 +293,7 @@ class MainActivity : AppCompatActivity() {
         eventButton.setOnClickListener {
             if (events.current == null) startEvent(null) else completeEvent()
         }
-        // The save folder is chosen when the first event starts, and changed on the settings
+        // The local:// root is chosen when the first event starts, and changed on the settings
         // tab (the camera's rows).
         snapsButton.setOnClickListener {
             // The snaps open in horrea's viewer: the bottom tab switches to horrea, and back returns here.
@@ -461,7 +462,7 @@ class MainActivity : AppCompatActivity() {
     // Events
 
     /**
-     * Asks for the save folder and the event name before anything is taken, when files would go
+     * Asks for the local:// root and the event name before anything is taken, when files would go
      * into an event and none is running: on opening fons, and on turning to a mode that saves.
      * A snap or a document needs no event. On the lock screen the folder picker would ask to
      * unlock first, so it waits there for the shutter.
@@ -1090,7 +1091,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun showLabels() {
         val event = events.current
-        // One line: the folder the files go into, from the save folder down to the event.
+        // One line: the folder the files go into, from the local:// root down to the event.
         eventLabel.text = event?.let { e ->
             root.uri?.let { "${SaveFolder.label(it)}/${e.folderName}" } ?: e.folderName
         }
@@ -1223,12 +1224,36 @@ class MainActivity : AppCompatActivity() {
         notice.removeCallbacks(hideNotice)
         notice.text = text
         notice.visibility = View.VISIBLE
-        notice.postDelayed(hideNotice, 3000)
+        // Hidden while a dialog is open: its time starts when the dialog closes (onDialog).
+        if (openDialogs == 0) notice.postDelayed(hideNotice, NOTICE_MS)
+    }
+
+    private var openDialogs = 0
+
+    /**
+     * While a dialog is open only the preview stays behind it. By alpha, all or nothing: the
+     * visibility of these views belongs to the mode, and may change while the dialog is open.
+     */
+    override fun onDialog(open: Boolean) {
+        openDialogs += if (open) 1 else -1
+        val alpha = if (openDialogs > 0) 0f else 1f
+        BEHIND_DIALOG.forEach { findViewById<View>(it).alpha = alpha }
+        val notice = findViewById<View>(R.id.notice)
+        notice.removeCallbacks(hideNotice)
+        if (openDialogs == 0) notice.postDelayed(hideNotice, NOTICE_MS)
     }
 
     private val hideNotice = Runnable { findViewById<TextView>(R.id.notice)?.visibility = View.GONE }
 
     companion object {
+        private const val NOTICE_MS = 3000L
+
+        /** Everything of fons but the preview: hidden while a dialog is open (onDialog). */
+        private val BEHIND_DIALOG = intArrayOf(
+            R.id.header, R.id.ratio_button, R.id.zoom_label, R.id.camera_allow, R.id.audio_panel,
+            R.id.controls_area, R.id.shutter_row, R.id.tabs, R.id.notice,
+        )
+
         /** Extra on the intent that opens the player (the playback notification). */
         const val EXTRA_OPEN_PLAYER = "open_player"
 

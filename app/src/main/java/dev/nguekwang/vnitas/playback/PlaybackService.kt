@@ -1,9 +1,18 @@
 package dev.nguekwang.vnitas.playback
 
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.os.Binder
 import android.os.IBinder
+import android.util.Log
+import android.view.KeyEvent
+import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
+import androidx.core.content.IntentCompat
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -50,6 +59,7 @@ class PlaybackService : MediaLibraryService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private lateinit var exo: ExoPlayer
     private lateinit var monitor: AudioOutputMonitor
+    private lateinit var notificationProvider: DefaultMediaNotificationProvider
     private var session: MediaLibrarySession? = null
     private val c get() = (application as App).container
 
@@ -133,7 +143,7 @@ class PlaybackService : MediaLibraryService() {
             }
         }
 
-        val notificationProvider = DefaultMediaNotificationProvider.Builder(this).build()
+        notificationProvider = DefaultMediaNotificationProvider.Builder(this).build()
         notificationProvider.setSmallIcon(R.drawable.ic_stat_music)
         setMediaNotificationProvider(notificationProvider)
 
@@ -148,6 +158,59 @@ class PlaybackService : MediaLibraryService() {
             .build()
 
         restoreQueue()
+    }
+
+    /**
+     * A play button (Bluetooth, the notification) starts this service with startForegroundService,
+     * and Android ends the app unless startForeground follows. Media3 calls it only once something
+     * plays, which never happens with no saved queue or while a call holds the audio focus. So it
+     * is called here first, whatever comes of the button.
+     */
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent.isPlayButton) holdForeground()
+        return super.onStartCommand(intent, flags, startId)
+    }
+
+    private val Intent?.isPlayButton: Boolean
+        get() = this?.action == Intent.ACTION_MEDIA_BUTTON &&
+            IntentCompat.getParcelableExtra(this, Intent.EXTRA_KEY_EVENT, KeyEvent::class.java)?.keyCode in PLAY_KEYS
+
+    /** Media3's notification, if it is up. */
+    private fun playerNotification(): Notification? = getSystemService(NotificationManager::class.java)
+        .activeNotifications.firstOrNull { it.id == DefaultMediaNotificationProvider.DEFAULT_NOTIFICATION_ID }
+        ?.notification?.takeIf { it.extras.containsKey(Notification.EXTRA_MEDIA_SESSION) }
+
+    /** Foreground under Media3's own notification ID, so its notification takes the place of this one. */
+    private fun holdForeground() {
+        try {
+            ServiceCompat.startForeground(
+                this, DefaultMediaNotificationProvider.DEFAULT_NOTIFICATION_ID,
+                playerNotification() ?: startingNotification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
+            )
+        } catch (e: IllegalStateException) {
+            // Android 12 and later: not allowed from the background now.
+            Log.w("PlaybackService", "not allowed in the foreground", e)
+            return
+        }
+        scope.launch {
+            delay(START_WAIT_MS)
+            // Nothing came of the button: leave the foreground, and end if there is nothing to play.
+            if (playerNotification() != null || sessions.any { it.player.isUnderWay }) return@launch
+            ServiceCompat.stopForeground(this@PlaybackService, ServiceCompat.STOP_FOREGROUND_REMOVE)
+            if (exo.mediaItemCount == 0) stopSelf()
+        }
+    }
+
+    /** Without text; Android 12 and later show it only if the start takes long. */
+    private fun startingNotification(): Notification {
+        val channel = notificationProvider.notificationChannelInfo
+        getSystemService(NotificationManager::class.java)
+            .createNotificationChannel(NotificationChannel(channel.id, channel.name, NotificationManager.IMPORTANCE_LOW))
+        return NotificationCompat.Builder(this, channel.id)
+            .setSmallIcon(R.drawable.ic_stat_music)
+            .setSilent(true)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_DEFERRED)
+            .build()
     }
 
     /** Puts the last queue back, paused. Nothing starts playing by itself. */
@@ -299,6 +362,12 @@ class PlaybackService : MediaLibraryService() {
     }
 
     companion object {
+        private val PLAY_KEYS =
+            setOf(KeyEvent.KEYCODE_MEDIA_PLAY, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_HEADSETHOOK)
+
+        /** How long a play button may take to start something. */
+        const val START_WAIT_MS = 10_000L
+
         const val ROOT = "node:root"
         const val NODE_RECENT = "node:recent"
         const val NODE_ALL = "node:all"

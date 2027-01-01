@@ -91,7 +91,7 @@ class ProjectStore(context: Context, val kind: StudioKind) {
     }
 }
 
-/** Writes a finished work out through the app (event folder or save folder). Returns the new file, or null. */
+/** Writes a finished work out through the app (event folder or local:// root). Returns the new file, or null. */
 object StudioOutput {
     fun write(context: Context, kind: StudioKind, mime: String, extension: String, body: (java.io.OutputStream) -> Unit): Uri? {
         val uri = runCatching { Outputs.create(context, kind.dir, mime, extension) }.getOrNull() ?: return null

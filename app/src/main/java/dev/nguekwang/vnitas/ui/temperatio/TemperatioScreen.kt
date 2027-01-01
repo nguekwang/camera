@@ -124,24 +124,18 @@ fun TemperatioScreen(a: Actions) {
             SectionDivider()
             GitHubSettings(a)
 
-            // The camera's folders: the save folder for events and the screenshot folder.
+            // The folder local:// starts at; the same symbol as local:// in horrea.
             SectionDivider()
             var shown by remember { mutableStateOf(0) }
             // Read again when coming back from Android's folder picker.
             LifecycleResumeEffect(Unit) { shown++; onPauseOrDispose {} }
-            listOf(
-                Triple(SaveFolder.ROOT, Icons.Filled.CreateNewFolder, R.string.save_folder),
-                Triple(SaveFolder.SCREENSHOTS, Icons.Filled.Screenshot, R.string.screenshots),
-            ).forEach { (key, icon, description) ->
-                val label = remember(shown) { SaveFolder(context, key).uri?.let(SaveFolder::label) }
-                ListItem(
-                    modifier = Modifier.clickable {
-                        context.startActivity(Intent(context, FolderPickActivity::class.java).putExtra(FolderPickActivity.KEY, key))
-                    },
-                    leadingContent = { Icon(icon, stringResource(description)) },
-                    headlineContent = { Text(label ?: "\u2014") },
-                )
-            }
+            val root = remember(shown) { SaveFolder(context).uri?.let(SaveFolder::label) }
+            ListItem(
+                modifier = Modifier.clickable { context.startActivity(Intent(context, FolderPickActivity::class.java)) },
+                leadingContent = { Icon(Icons.Filled.Storage, stringResource(R.string.local_root)) },
+                // Nothing chosen yet: local:// is the whole storage.
+                headlineContent = { Text(root ?: "Internal storage") },
+            )
 
             SectionDivider()
             ListItem(headlineContent = { Text("v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})") })

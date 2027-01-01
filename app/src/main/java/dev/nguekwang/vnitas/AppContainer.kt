@@ -117,11 +117,4 @@ class AppContainer(private val context: Context) {
 
     val artDir: File get() = File(context.filesDir, "art").apply { mkdirs() }
     val videoThumbDir: File get() = File(context.cacheDir, "vthumb").apply { mkdirs() }
-
-    /** Disk cache of the image loader. */
-    val imageCacheDir: File get() = File(context.cacheDir, "image_cache")
-
-    /** Everything cached on this phone: playback, images and video thumbnails. Reads the disk. */
-    fun cacheBytes(): Long = mediaCache.cacheSpace +
-        listOf(imageCacheDir, videoThumbDir).sumOf { d -> d.walkTopDown().filter { it.isFile }.sumOf { it.length() } }
 }
