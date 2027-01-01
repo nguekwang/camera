@@ -25,7 +25,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 /**
  * Updates the app from the GitHub Releases of [REPO].
  *
- * Every time the app comes to the front it reads the latest release (owner, 2026-12-31).
+ * Every time the app comes to the front it reads the latest release (owner, 2026-12-31),
+ * so releases published while the app was not used are skipped and only the latest is taken.
  * Drafts and pre-releases are skipped. If the release is newer than the installed version,
  * its APK is downloaded to the cache. The APK is installed
  * when the app goes to the background, so an update never cuts a recording short.
@@ -46,8 +47,11 @@ object SelfUpdate : DefaultLifecycleObserver {
     private const val KEY_ASK_USER = "ask_user"
     private const val APK = "update.apk"
 
-    /** Set by the app to hold the install back while it is busy in the background. */
-    @Volatile var mayInstall: () -> Boolean = { true }
+    /**
+     * Set by the app: true while music or a video plays. Nothing of the update happens then
+     * (no install, no question from Android, no settings page); it waits for the next chance.
+     */
+    @Volatile var playing: () -> Boolean = { false }
 
     private lateinit var app: Context
     private val busy = AtomicBoolean(false)
@@ -60,21 +64,22 @@ object SelfUpdate : DefaultLifecycleObserver {
 
     override fun onStart(owner: LifecycleOwner) {
         val prefs = prefs(app)
-        if (prefs.getBoolean(KEY_ASK_USER, false) && apk(app).exists()) {
-            // Android wants a confirmation for this install; ask now that the app is in front.
-            install()
-            return
-        }
         val now = System.currentTimeMillis()
         if (!busy.compareAndSet(false, true)) return
         scope.launch {
             try {
+                // Always the latest release only: an APK still waiting from an older release is
+                // replaced by the latest one before anything is installed (owner, 2027-01-01).
                 fetch()
                 prefs.edit().putLong(KEY_CHECKED_AT, now).apply()
             } catch (_: Exception) {
                 // Offline or GitHub unreachable: try again the next time.
             } finally {
                 busy.set(false)
+            }
+            if (prefs.getBoolean(KEY_ASK_USER, false) && !playing()) {
+                // Android wants a confirmation for this install; ask now that the app is in front.
+                if (apk(app).exists()) install() else prefs.edit().putBoolean(KEY_ASK_USER, false).apply()
             }
         }
     }
@@ -83,7 +88,7 @@ object SelfUpdate : DefaultLifecycleObserver {
 
     /** Installs a downloaded update if the app is in the background and not busy. */
     fun idle() {
-        if (!::app.isInitialized || inFront() || !mayInstall()) return
+        if (!::app.isInitialized || inFront() || playing()) return
         if (!prefs(app).getBoolean(KEY_ASK_USER, false)) install()
     }
 
@@ -103,6 +108,7 @@ object SelfUpdate : DefaultLifecycleObserver {
             .firstOrNull { it.getString("name").endsWith(".apk") }
             ?.getString("browser_download_url") ?: return
         if (!app.packageManager.canRequestPackageInstalls()) {
+            if (playing() || !inFront()) return
             val settings = Intent(
                 Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                 Uri.parse("package:${app.packageName}"),
@@ -225,7 +231,7 @@ class UpdateResult : BroadcastReceiver() {
                     @Suppress("DEPRECATION")
                     intent.getParcelableExtra(Intent.EXTRA_INTENT)
                 }
-                if (confirm != null && SelfUpdate.inFront()) {
+                if (confirm != null && SelfUpdate.inFront() && !SelfUpdate.playing()) {
                     context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 } else {
                     SelfUpdate.askUserNextTime(context)
