@@ -1,10 +1,8 @@
 <resources>
-    <!-- The shutter row and the audio controls take turns at the bottom. With the
-         same height, the mode strip above them stays put when the mode changes. -->
     <dimen name="bottom_bar_height">132dp</dimen>
     <!-- One pill (a rectangle with a half circle at each end) for every control
-         drawn as a shape: the snap/save toggle, the selected mode in the mode
-         strip and the four buttons. All of them have this size. -->
+         drawn as a shape at the bottom of fons: the snap/save button and the three
+         buttons under it. All of them have this size. -->
     <dimen name="pill_width">96dp</dimen>
     <dimen name="pill_height">48dp</dimen>
     <dimen name="pill_radius">24dp</dimen>

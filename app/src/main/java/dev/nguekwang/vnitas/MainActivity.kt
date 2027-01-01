@@ -54,6 +54,8 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.Lifecycle
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -66,6 +68,7 @@ import androidx.compose.ui.unit.sp
 import dev.nguekwang.vnitas.ui.PlayerConnection
 import androidx.compose.ui.res.vectorResource
 import dev.nguekwang.vnitas.ui.common.NameDialog
+import dev.nguekwang.vnitas.ui.common.SubTabs
 import dev.nguekwang.vnitas.ui.theme.VNITASTheme
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.Dispatchers
@@ -96,7 +99,7 @@ class MainActivity : AppCompatActivity(), DialogHost {
     private lateinit var eventLabel: TextView
     private lateinit var eventButton: ImageButton
     private lateinit var shutter: ImageButton
-    private lateinit var modeStrip: ModeStrip
+    private lateinit var subTabs: ComposeView
     private lateinit var lensButton: ImageButton
     private lateinit var snapsButton: View
     private lateinit var snapsCount: TextView
@@ -113,7 +116,7 @@ class MainActivity : AppCompatActivity(), DialogHost {
     private lateinit var audioWave: WaveformView
     private lateinit var audioDiscard: View
     private lateinit var recTimerRow: View
-    private lateinit var modeControls: View
+    private lateinit var toggleRow: View
     /** The recording time shown by the rec timer (rec_timer.xml), in ms. */
     private val recMs = androidx.compose.runtime.mutableLongStateOf(0L)
     private lateinit var analysisExecutor: ExecutorService
@@ -137,7 +140,8 @@ class MainActivity : AppCompatActivity(), DialogHost {
     private val openTab = MutableStateFlow<String?>(null)
     /** Set when the fons tab asks to show its snaps (in horrea's viewer), taken once. */
     private val openSnaps = MutableStateFlow(false)
-    private var mode = Mode.PHOTO
+    /** The sub tab on screen. */
+    private var mode by androidx.compose.runtime.mutableStateOf(Mode.PHOTO)
 
     /** Snap (kept in the app for 7 days) instead of saving to the folder or the event. */
     private var snapping = false
@@ -241,7 +245,7 @@ class MainActivity : AppCompatActivity(), DialogHost {
         eventLabel = findViewById(R.id.event_label)
         eventButton = findViewById(R.id.event_button)
         shutter = findViewById(R.id.shutter_button)
-        modeStrip = findViewById(R.id.mode_strip)
+        subTabs = findViewById(R.id.sub_tabs)
         lensButton = findViewById(R.id.lens_button)
         snapsButton = findViewById(R.id.snaps_button)
         snapsCount = findViewById(R.id.snaps_count)
@@ -259,7 +263,7 @@ class MainActivity : AppCompatActivity(), DialogHost {
         audioWave = findViewById(R.id.audio_wave)
         audioDiscard = findViewById(R.id.audio_discard)
         recTimerRow = findViewById(R.id.rec_timer_row)
-        modeControls = findViewById(R.id.mode_controls)
+        toggleRow = findViewById(R.id.toggle_row)
         findViewById<androidx.compose.ui.platform.ComposeView>(R.id.rec_timer).setContent {
             VNITASTheme { TimeText(recMs.longValue, style = TextStyle(fontSize = 24.sp), color = LightGray) }
         }
@@ -321,10 +325,17 @@ class MainActivity : AppCompatActivity(), DialogHost {
             if (granted(Manifest.permission.CAMERA)) startCamera()
         }
         showRatio()
-        modeStrip.setItems(
-            MODES.map { ModeStrip.Item(it.icon, it.label) }, MODES.indexOfFirst { it.mode == mode }
-        )
-        modeStrip.onSelected = { switchMode(MODES[it].mode) }
+        subTabs.setContent {
+            VNITASTheme {
+                SubTabs(
+                    selected = MODES.indexOfFirst { it.mode == mode },
+                    subTabs = MODES.map {
+                        androidx.compose.ui.graphics.vector.ImageVector.vectorResource(it.icon) to getString(it.label)
+                    },
+                    onSelect = { switchMode(MODES[it].mode) },
+                )
+            }
+        }
         lensButton.setOnClickListener { flipLens() }
         shutter.setOnClickListener {
             when (mode) {
@@ -1113,7 +1124,6 @@ class MainActivity : AppCompatActivity(), DialogHost {
     private val busy get() = recording != null || audio != null
 
     private fun showMode() {
-        modeStrip.show(MODES.indexOfFirst { it.mode == mode })
         val (icon, label) = when {
             mode == Mode.PHOTO && snapping -> R.drawable.ic_snap_shutter to R.string.snap_shutter
             mode == Mode.PHOTO || mode == Mode.DOCUMENT -> R.drawable.ic_shoot to R.string.shutter
@@ -1122,7 +1132,7 @@ class MainActivity : AppCompatActivity(), DialogHost {
         }
         shutter.setImageResource(icon)
         shutter.contentDescription = getString(label)
-        modeStrip.isEnabled = !busy
+        subTabs.usable(!busy)
         lensButton.usable(!busy && mode != Mode.AUDIO)
         eventButton.usable(!busy)
         saveToggle.isEnabled = !busy
@@ -1140,43 +1150,32 @@ class MainActivity : AppCompatActivity(), DialogHost {
         previewFrame.visible(!audioMode)
         audioPanel.visible(audioMode)
         styleEventLabel(!audioMode)
-        placeColumnTop()
         if (audioMode && !running) {
             audioTitle.text = getString(R.string.audio_title, Fixed.dateTime())
             audioWave.clear()
         }
         audioDiscard.visibility = if (running) View.VISIBLE else View.INVISIBLE
         // The time is shown only while a video or audio recording runs, in the place of the
-        // snap/save toggle and the mode strip. They stay laid out (INVISIBLE), so nothing moves.
+        // snap/save button. It stays laid out (INVISIBLE), so nothing moves.
         val recordingNow = busy && (mode == Mode.VIDEO || mode == Mode.AUDIO)
         recTimerRow.visibility = if (recordingNow) View.VISIBLE else View.GONE
-        modeControls.visibility = if (recordingNow) View.INVISIBLE else View.VISIBLE
+        toggleRow.visibility = if (recordingNow) View.INVISIBLE else View.VISIBLE
         showRecTime()
     }
 
     /**
-     * The preview runs to the left, top and right edges of the screen (owner, 2026-12-31): only
-     * the bottom keeps the controls, above the navigation bar. The event label and the ratio
-     * button sit over the preview, below the status bar. Audio mode keeps its place below them.
+     * The sub tabs start right under the status bar, as on the other tabs, and the controls end
+     * above the navigation bar. The event label sits over the preview; the audio panel, which has
+     * no preview to put it on, starts below it.
      */
     private fun applyInsets() {
         ViewCompat.setOnApplyWindowInsetsListener(cameraScreen) { _, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            cameraColumn.setPadding(0, cameraColumn.paddingTop, 0, bars.bottom)
-            header.setPadding(header.paddingLeft, bars.top + dp(8), header.paddingRight, 0)
-            (ratioButton.layoutParams as ViewGroup.MarginLayoutParams).topMargin = bars.top + dp(8)
-            ratioButton.requestLayout()
-            placeColumnTop()
+            cameraColumn.setPadding(0, bars.top, 0, bars.bottom)
             insets
         }
-        header.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> placeColumnTop() }
-    }
-
-    /** In audio mode the column starts below the label; over the preview it starts at the top. */
-    private fun placeColumnTop() {
-        val top = if (mode == Mode.AUDIO) header.height else 0
-        if (cameraColumn.paddingTop != top) {
-            cameraColumn.setPadding(0, top, 0, cameraColumn.paddingBottom)
+        header.addOnLayoutChangeListener { _, _, top, _, bottom, _, _, _, _ ->
+            if (audioPanel.paddingTop != bottom - top) audioPanel.post { audioPanel.setPadding(0, header.height, 0, 0) }
         }
     }
 
@@ -1250,14 +1249,14 @@ class MainActivity : AppCompatActivity(), DialogHost {
 
         /** Everything of fons but the preview: hidden while a dialog is open (onDialog). */
         private val BEHIND_DIALOG = intArrayOf(
-            R.id.header, R.id.ratio_button, R.id.zoom_label, R.id.camera_allow, R.id.audio_panel,
+            R.id.sub_tabs, R.id.header, R.id.ratio_button, R.id.zoom_label, R.id.camera_allow, R.id.audio_panel,
             R.id.controls_area, R.id.shutter_row, R.id.tabs, R.id.notice,
         )
 
         /** Extra on the intent that opens the player (the playback notification). */
         const val EXTRA_OPEN_PLAYER = "open_player"
 
-        /** The order of the icons in the mode strip, left to right. */
+        /** The sub tabs of fons, left to right. */
         private val MODES = listOf(
             ModeIcon(Mode.PHOTO, R.drawable.ic_mode_photo, R.string.mode_photo),
             ModeIcon(Mode.VIDEO, R.drawable.ic_mode_video, R.string.mode_video),

@@ -1,110 +1,36 @@
 package dev.nguekwang.vnitas
 
-import android.animation.ValueAnimator
 import android.content.Context
-import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.RectF
 import android.util.AttributeSet
-import android.view.View
-import androidx.core.content.ContextCompat
-import androidx.core.graphics.drawable.DrawableCompat
+import androidx.appcompat.widget.AppCompatImageButton
 
 /**
- * A two-way switch drawn as a pill with a round knob: the snap mark on the left,
- * the folder mark on the right. The knob sits on the chosen side, and a tap
- * anywhere moves it to the other side.
+ * One button that switches between snap and save, like the play button of a player: its symbol is
+ * what a tap turns to (the snap mark while saving to the folder, the folder mark while snapping).
  */
 class SaveToggle @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
-) : View(context, attrs) {
+) : AppCompatImageButton(context, attrs) {
 
-    /** Called after a tap changed the side, with true for snap. */
+    /** Called after a tap switched, with true for snap. */
     var onChanged: ((Boolean) -> Unit)? = null
 
     var snap = false
         private set
 
-    /** 0 with the knob on the left (snap), 1 on the right (save). */
-    private var knob = 1f
-    private var animator: ValueAnimator? = null
-    private val density = resources.displayMetrics.density
-    private val track = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ContextCompat.getColor(context, R.color.gray_dark) }
-    private val thumb = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ContextCompat.getColor(context, R.color.ground) }
-    // Both marks are light gray (symbols are #F3F3F3); the chosen side shows by the knob behind
-    // its mark, not by a different color (AGENTS.md).
-    private val mark = ContextCompat.getColor(context, R.color.gray_light)
-    private val snapIcon = icon(R.drawable.ic_mode_snap)
-    private val saveIcon = icon(R.drawable.ic_save_folder)
-    private val rect = RectF()
-
     init {
-        isClickable = true
-        isFocusable = true
         setOnClickListener {
             if (!isEnabled) return@setOnClickListener
-            set(!snap, animate = true)
+            set(!snap)
             onChanged?.invoke(snap)
         }
-        describe()
+        set(false)
     }
 
-    fun set(snap: Boolean, animate: Boolean = false) {
+    fun set(snap: Boolean) {
         this.snap = snap
-        val to = if (snap) 0f else 1f
-        animator?.cancel()
-        if (animate) {
-            animator = ValueAnimator.ofFloat(knob, to).apply {
-                duration = 180
-                addUpdateListener { knob = it.animatedValue as Float; invalidate() }
-                start()
-            }
-        } else {
-            knob = to
-            invalidate()
-        }
-        describe()
-    }
-
-    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        setMeasuredDimension(
-            // The shared pill size, the same as the buttons and the selected mode.
-            resolveSize(resources.getDimensionPixelSize(R.dimen.pill_width), widthMeasureSpec),
-            resolveSize(resources.getDimensionPixelSize(R.dimen.pill_height), heightMeasureSpec),
-        )
-    }
-
-    override fun onDraw(canvas: Canvas) {
-        val h = height.toFloat()
-        val w = width.toFloat()
-        rect.set(0f, 0f, w, h)
-        canvas.drawRoundRect(rect, h / 2, h / 2, track)
-        val inset = INSET_DP * density
-        val radius = h / 2 - inset
-        val leftX = h / 2
-        val rightX = w - h / 2
-        val knobX = leftX + (rightX - leftX) * knob
-        canvas.drawCircle(knobX, h / 2, radius, thumb)
-        drawIcon(canvas, snapIcon, leftX, h / 2, mark)
-        drawIcon(canvas, saveIcon, rightX, h / 2, mark)
-    }
-
-    private fun drawIcon(canvas: Canvas, icon: android.graphics.drawable.Drawable, cx: Float, cy: Float, color: Int) {
-        val half = (ICON_DP * density / 2).toInt()
-        icon.setBounds(cx.toInt() - half, cy.toInt() - half, cx.toInt() + half, cy.toInt() + half)
-        DrawableCompat.setTint(icon, color)
-        icon.draw(canvas)
-    }
-
-    private fun icon(id: Int) = DrawableCompat.wrap(ContextCompat.getDrawable(context, id)!!.mutate())
-
-    private fun describe() {
+        setImageResource(if (snap) R.drawable.ic_save_folder else R.drawable.ic_mode_snap)
         contentDescription = context.getString(if (snap) R.string.toggle_snap else R.string.toggle_save)
-    }
-
-    private companion object {
-        const val INSET_DP = 3
-        const val ICON_DP = 24
     }
 }

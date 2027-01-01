@@ -13,15 +13,15 @@ import org.robolectric.shadows.ShadowLooper
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = android.app.Application::class, qualifiers = "w411dp-h891dp-xxhdpi")
 class ModeStripPositionTest {
-    /** The mode strip stays at the same height on screen in audio mode and in the other modes. */
+    /** The snap/save button stays at the same height on screen in audio mode and in the other modes. */
     @Test
-    fun stripDoesNotMoveBetweenModes() {
-        assertEquals(top(R.id.mode_strip, audio = false, recording = false), top(R.id.mode_strip, audio = true, recording = false))
+    fun toggleDoesNotMoveBetweenModes() {
+        assertEquals(top(R.id.save_toggle, audio = false, recording = false), top(R.id.save_toggle, audio = true, recording = false))
     }
 
-    /** Starting a recording hides the toggle and the strip, shows the time there, and moves nothing. */
+    /** Starting a recording hides the snap/save button, shows the time there, and moves nothing. */
     @Test
-    fun recordingShowsTimeInPlaceOfStrip() {
+    fun recordingShowsTimeInPlaceOfToggle() {
         for (audio in listOf(false, true)) {
             assertEquals(top(R.id.shutter_row, audio, recording = false), top(R.id.shutter_row, audio, recording = true))
             assertEquals(top(R.id.preview_frame, false, recording = false), top(R.id.preview_frame, false, recording = true))
@@ -40,10 +40,9 @@ class ModeStripPositionTest {
             activity.findViewById<View>(id).visibility = if (visible) View.VISIBLE else View.GONE
         }
         show(R.id.rec_timer_row, recording)
-        activity.findViewById<View>(R.id.mode_controls).visibility =
+        activity.findViewById<View>(R.id.toggle_row).visibility =
             if (recording) View.INVISIBLE else View.VISIBLE
         show(R.id.preview_frame, !audio)
-        show(R.id.toggle_row, true)
         show(R.id.shutter_row, true)
         show(R.id.audio_panel, audio)
         ShadowLooper.idleMainLooper()

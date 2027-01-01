@@ -5,8 +5,9 @@
     android:background="@color/ground"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
-<!-- fons. The preview runs to the left, top and right edges of the screen (behind the status
-     bar); only the bottom has the controls. The window insets are applied in MainActivity. -->
+<!-- fons. Its sub tabs (photo, video, audio, document) are at the top, in the same place as the
+     other tabs' sub tabs; the preview is under them, from edge to edge, and the other controls are
+     at the bottom. The window insets are applied in MainActivity. -->
 <FrameLayout
     android:id="@+id/camera_screen"
     android:layout_width="match_parent"
@@ -17,11 +18,19 @@
     android:background="@color/ground"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
+    <!-- The shared row of sub tabs (ui/common/SubTabs), set by MainActivity. -->
+    <androidx.compose.ui.platform.ComposeView
+        android:id="@+id/sub_tabs"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
     <FrameLayout
-        android:id="@+id/preview_frame"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1">
+    <FrameLayout
+        android:id="@+id/preview_frame"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
 
         <!-- In photo mode the preview takes the shape of the photo, so what is seen is what is saved. -->
         <dev.nguekwang.vnitas.RatioFrame
@@ -87,19 +96,38 @@
             android:text="@string/zoom_one"
             android:textColor="@color/gray_light" />
     </FrameLayout>
-    <include layout="@layout/audio_panel" />
-    <!-- While a video or audio recording runs, the snap/save toggle and the mode strip are hidden
-         (INVISIBLE, so nothing moves) and the time is shown in their place. -->
+    <include
+        layout="@layout/audio_panel"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+    <!-- Over the top of the preview, under the sub tabs: the folder of the running event. -->
+    <FrameLayout
+        android:id="@+id/header"
+        android:paddingTop="8dp"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingHorizontal="60dp">
+        <TextView
+            android:id="@+id/event_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:gravity="center"
+            android:textColor="@color/gray_light"
+            android:ellipsize="start"
+            android:singleLine="true"
+            android:drawableStart="@drawable/ic_event_small"
+            android:drawablePadding="6dp"
+            android:visibility="invisible"/>
+    </FrameLayout>
+    </FrameLayout>
+    <!-- While a video or audio recording runs, the snap/save button and the sub tabs are hidden
+         (INVISIBLE, so nothing moves) and the time is shown in place of the button. -->
     <FrameLayout
         android:id="@+id/controls_area"
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
-    <LinearLayout
-        android:id="@+id/mode_controls"
-        android:orientation="vertical"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content">
-    <!-- Snap or save, with the list of snaps on the left and the screenshot folder on the right. -->
+    <!-- Snap or save, with the list of snaps on the left. -->
     <LinearLayout
         android:id="@+id/toggle_row"
         android:gravity="center_vertical"
@@ -141,22 +169,14 @@
         </FrameLayout>
         <dev.nguekwang.vnitas.SaveToggle
             android:id="@+id/save_toggle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content" />
+            style="@style/Widget.VNITAS.IconButton"
+            android:layout_width="@dimen/pill_width"
+            android:layout_height="@dimen/pill_height" />
         <FrameLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1">
         </FrameLayout>
-    </LinearLayout>
-    <dev.nguekwang.vnitas.ModeStrip
-        android:id="@+id/mode_strip"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:layout_marginHorizontal="8dp"
-        android:background="@drawable/mode_strip_frame"
-        android:paddingVertical="@dimen/mode_strip_padding" />
     </LinearLayout>
     <include layout="@layout/rec_timer" />
     </FrameLayout>
@@ -212,26 +232,6 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content" />
 </LinearLayout>
-    <!-- Over the top of the preview, below the status bar: the folder of the running event. -->
-    <FrameLayout
-        android:id="@+id/header"
-        android:paddingTop="8dp"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingHorizontal="60dp">
-        <TextView
-            android:id="@+id/event_label"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
-            android:gravity="center"
-            android:textColor="@color/gray_light"
-            android:ellipsize="start"
-            android:singleLine="true"
-            android:drawableStart="@drawable/ic_event_small"
-            android:drawablePadding="6dp"
-            android:visibility="invisible"/>
-    </FrameLayout>
 </FrameLayout>
     <androidx.compose.ui.platform.ComposeView
         android:id="@+id/library"
