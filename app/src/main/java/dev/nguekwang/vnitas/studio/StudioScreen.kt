@@ -34,7 +34,7 @@ import androidx.compose.material.icons.filled.Crop169
 import androidx.compose.material.icons.filled.CropPortrait
 import androidx.compose.material.icons.filled.CropSquare
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.DriveFileRenameOutline
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Piano
@@ -122,7 +122,7 @@ fun StudioScreen(a: Actions) {
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            SubTabs(tab, StudioKind.entries.map { it.icon() to it.dir } + (Icons.Filled.Description to "doc"), { tab = it })
+            SubTabs(tab, StudioKind.entries.map { it.icon() to it.dir } + (Icons.Filled.EditNote to "doc"), { tab = it })
             if (docs) {
                 DocsPane(a)
             } else if (projects.isEmpty()) {
