@@ -183,6 +183,7 @@ class MainActivity : AppCompatActivity() {
         showCameraAllow()
         if (granted) {
             if (tab.value == TopTab.FONS) startCamera()
+            askEventFirst()
         } else toast(getString(R.string.camera_denied))
     }
 
@@ -302,6 +303,7 @@ class MainActivity : AppCompatActivity() {
                 snapping = snap
                 getPreferences(MODE_PRIVATE).edit().putBoolean(PREF_SNAP, snap).apply()
                 showMode()
+                askEventFirst()
             }
         }
         ratio = Ratio.of(getPreferences(MODE_PRIVATE).getString(PREF_RATIO, null))
@@ -340,6 +342,8 @@ class MainActivity : AppCompatActivity() {
         if (tab.value == TopTab.FONS) {
             if (granted(Manifest.permission.CAMERA)) startCamera()
             else askCamera.launch(Manifest.permission.CAMERA)
+            // With the camera not yet allowed, the event is asked once it is (askCamera).
+            if (granted(Manifest.permission.CAMERA)) askEventFirst()
         }
     }
 
@@ -418,6 +422,7 @@ class MainActivity : AppCompatActivity() {
             showLabels()
             showCameraAllow()
             if (granted(Manifest.permission.CAMERA)) startCamera()
+            askEventFirst()
             return
         }
         if (!libraryShown) {
@@ -449,6 +454,19 @@ class MainActivity : AppCompatActivity() {
     }
 
     // Events
+
+    /**
+     * Asks for the save folder and the event name before anything is taken, when files would go
+     * into an event and none is running: on opening fons, and on turning to a mode that saves.
+     * A snap or a document needs no event. On the lock screen the folder picker would ask to
+     * unlock first, so it waits there for the shutter.
+     */
+    private fun askEventFirst() {
+        if (tab.value != TopTab.FONS || events.current != null || snapping || mode == Mode.DOCUMENT) return
+        if (dialogOpen || eventPrompt.value != null || busy || capturing) return
+        if (root.uri == null && getSystemService(KeyguardManager::class.java).isKeyguardLocked) return
+        startEvent(null)
+    }
 
     private fun startEvent(then: (() -> Unit)?) {
         val tree = root.uri ?: return unlocked { openRootPicker { startEvent(then) } }
@@ -608,6 +626,7 @@ class MainActivity : AppCompatActivity() {
             askAudio.launch(Manifest.permission.RECORD_AUDIO)
         }
         if (granted(Manifest.permission.CAMERA)) startCamera()
+        askEventFirst()
     }
 
     private fun flipLens() {
@@ -659,7 +678,7 @@ class MainActivity : AppCompatActivity() {
     private fun shoot() {
         val capture = imageCapture ?: return
         if (capturing) return
-        val event = events.current ?: return startEvent(::shoot)
+        val event = events.current ?: return startEvent(null)
         val name = FileNaming.photoName()
         val doc = newDocument(event, name, FileNaming.PHOTO_MIME) ?: return
         val stream = contentResolver.openOutputStream(doc) ?: run {
@@ -848,7 +867,7 @@ class MainActivity : AppCompatActivity() {
         }
         val capture = videoCapture ?: return
         if (snapping) return recordSnapVideo(capture)
-        val event = events.current ?: return startEvent(::toggleRecording)
+        val event = events.current ?: return startEvent(null)
         val name = FileNaming.videoName()
         val doc = newDocument(event, name, FileNaming.VIDEO_MIME) ?: return
         val fd = try {
@@ -924,7 +943,7 @@ class MainActivity : AppCompatActivity() {
             audioDoc = null
             audioName = file.name
         } else {
-            val event = events.current ?: return startEvent(::toggleAudio)
+            val event = events.current ?: return startEvent(null)
             val name = FileNaming.audioName()
             val doc = newDocument(event, name, FileNaming.AUDIO_MIME) ?: return
             audio = try {
