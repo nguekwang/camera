@@ -55,13 +55,6 @@
                 android:layout_height="wrap_content"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_mode_photo" />
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:importantForAccessibility="no"
-                android:text="@string/camera_allow"
-                android:textColor="@color/gray_light" />
         </LinearLayout>
 
         <ImageButton
@@ -237,4 +230,20 @@
         android:visibility="gone"
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
+    <!-- A failure, drawn by the app in its three colors (no Android Toast): the warning sign and
+         the reason, in the middle of the screen for a few seconds. Sentences, so left-aligned. -->
+    <TextView
+        android:id="@+id/notice"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:layout_marginHorizontal="32dp"
+        android:background="@drawable/notice_frame"
+        android:drawableStart="@drawable/ic_warning"
+        android:drawablePadding="10dp"
+        android:gravity="start|center_vertical"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="12dp"
+        android:textColor="@color/gray_light"
+        android:visibility="gone" />
 </FrameLayout>

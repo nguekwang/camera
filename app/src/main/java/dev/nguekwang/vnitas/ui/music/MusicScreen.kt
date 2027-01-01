@@ -1,5 +1,6 @@
 package dev.nguekwang.vnitas.ui.music
 
+import androidx.compose.foundation.combinedClickable
 import dev.nguekwang.vnitas.ui.common.HorreaActions
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -151,7 +152,9 @@ private fun SongsList(a: Actions, sort: SortOrder) {
                 selected = now.mediaId == f.path,
                 downloaded = f.path in dls,
                 progress = progress[f.path],
-                subtitle = listOfNotNull(f.artist?.takeIf { it.isNotBlank() }, f.album?.takeIf { it.isNotBlank() } ?: f.albumKey, f.durationMs?.let { Format.duration(it) }).joinToString("  "),
+                subtitle = listOfNotNull(f.artist?.takeIf { it.isNotBlank() }, f.album?.takeIf { it.isNotBlank() } ?: f.albumKey).joinToString("  "),
+                // The length has its own place at the right end, so a long name never cuts it off.
+                trailing = f.durationMs?.let { ms -> { Text(Format.duration(ms), style = MaterialTheme.typography.bodySmall) } },
             )
         }
     }
@@ -211,20 +214,23 @@ private fun PlaylistsList(a: Actions) {
     var deleting by remember { mutableStateOf<Long?>(null) }
     LazyColumn {
         item {
-            ListItem(
-                modifier = Modifier.clickable { creating = true },
-                leadingContent = { Icon(Icons.AutoMirrored.Filled.PlaylistAdd, "New playlist") },
-                headlineContent = { Icon(Icons.Filled.Add, null) },
-            )
+            // An action, not a record: centered (AGENTS.md).
+            Box(Modifier.fillMaxWidth().clickable { creating = true }.padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
+                Icon(Icons.AutoMirrored.Filled.PlaylistAdd, "New playlist")
+            }
         }
         items(lists.size) { i ->
             val p = lists[i]
             ListItem(
-                modifier = Modifier.clickable { a.nav.navigate("tracks/playlist/${p.id}") },
+                // Delete is asked on a long press, like the other lists: no delete symbol kept on
+                // every row (AGENTS.md: a control only when it is needed).
+                modifier = Modifier.combinedClickable(
+                    onClick = { a.nav.navigate("tracks/playlist/${p.id}") },
+                    onLongClick = { deleting = p.id },
+                ),
                 leadingContent = { Icon(Icons.AutoMirrored.Filled.QueueMusic, null) },
                 headlineContent = { Text(p.name) },
                 supportingContent = { Text("${p.count}") },
-                trailingContent = { IconButton(onClick = { deleting = p.id }) { Icon(Icons.Filled.Delete, "Delete") } },
             )
         }
     }

@@ -215,17 +215,6 @@ fun EmptyState(icon: ImageVector = Icons.Filled.Inbox, action: Pair<ImageVector,
     }
 }
 
-/** A section heading drawn as an icon; [text] is only for numbers (counts, sizes). */
-@Composable
-fun SectionHeader(icon: ImageVector, modifier: Modifier = Modifier, text: String? = null, trailing: @Composable (() -> Unit)? = null) {
-    Row(modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 16.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.width(8.dp))
-        Text(text ?: "", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-        trailing?.invoke()
-    }
-}
-
 /**
  * Divides the temperatio tab's groups in place of headings: a thin #666666 line (the color of every
  * line, owner 2026-12-31), stopping short of both edges, with round ends (a half circle at each end).
@@ -484,9 +473,8 @@ fun ConfirmDialog(
 }
 
 /**
- * The right end of the horrea row, the same on every horrea sub tab: search, sort, view, always in
- * these three places. A sub tab without one of them leaves its place empty, so the symbols do not
- * move between sub tabs.
+ * The right end of the horrea row: search, sort, view, in this order. A sub tab without one of them
+ * takes no place for it (owner, 2027-01-01: no empty place at the right end).
  */
 @Composable
 fun HorreaActions(onSearch: () -> Unit, sort: (@Composable () -> Unit)? = null, view: (@Composable () -> Unit)? = null) {
@@ -494,8 +482,8 @@ fun HorreaActions(onSearch: () -> Unit, sort: (@Composable () -> Unit)? = null, 
         Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
             androidx.compose.material3.IconButton(onClick = onSearch) { Icon(Icons.Filled.Search, "Search") }
         }
-        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { sort?.invoke() }
-        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { view?.invoke() }
+        if (sort != null) Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { sort() }
+        if (view != null) Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { view() }
     }
 }
 

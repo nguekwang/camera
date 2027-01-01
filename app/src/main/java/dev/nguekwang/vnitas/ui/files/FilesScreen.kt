@@ -82,7 +82,6 @@ import dev.nguekwang.vnitas.ui.common.ProgressLine
 import dev.nguekwang.vnitas.ui.common.ValueBar
 import dev.nguekwang.vnitas.ui.common.SectionDivider
 import dev.nguekwang.vnitas.data.db.MediaFile
-import dev.nguekwang.vnitas.ui.common.SectionHeader
 import dev.nguekwang.vnitas.ui.common.FolderRow
 import dev.nguekwang.vnitas.ui.common.PathTitle
 import dev.nguekwang.vnitas.ui.roots.Roots

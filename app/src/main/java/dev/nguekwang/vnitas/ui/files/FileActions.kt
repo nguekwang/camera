@@ -1,5 +1,7 @@
 package dev.nguekwang.vnitas.ui.files
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.Alignment
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.foundation.border
 import dev.nguekwang.vnitas.ui.common.AppAlertDialog
@@ -253,7 +255,12 @@ private fun PlaylistPicker(a: Actions, paths: List<String>, onDismiss: () -> Uni
         title = { DialogTitle(Icons.AutoMirrored.Filled.PlaylistAdd) },
         text = {
             LazyColumn {
-                item { ListItem(modifier = Modifier.clickable { creating = true }, headlineContent = { Icon(Icons.Filled.Add, "New playlist") }) }
+                // An action, not a record: centered (AGENTS.md).
+                item {
+                    Box(Modifier.fillMaxWidth().clickable { creating = true }.padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Filled.Add, "New playlist")
+                    }
+                }
                 items(lists.size) { i ->
                     val p = lists[i]
                     ListItem(

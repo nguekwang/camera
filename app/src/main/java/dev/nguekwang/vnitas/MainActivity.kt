@@ -25,7 +25,6 @@ import android.view.WindowManager
 import android.widget.Button
 import android.widget.ImageButton
 import android.widget.TextView
-import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -1212,7 +1211,16 @@ class MainActivity : AppCompatActivity() {
         setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0)
     }
 
-    private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
+    /** Shows a failure on the app's own notice (AGENTS.md: three colors, so no Android Toast). */
+    private fun toast(text: String) {
+        val notice = findViewById<TextView>(R.id.notice)
+        notice.removeCallbacks(hideNotice)
+        notice.text = text
+        notice.visibility = View.VISIBLE
+        notice.postDelayed(hideNotice, 3000)
+    }
+
+    private val hideNotice = Runnable { findViewById<TextView>(R.id.notice)?.visibility = View.GONE }
 
     companion object {
         /** Extra on the intent that opens the player (the playback notification). */
