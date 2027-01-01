@@ -182,7 +182,8 @@ object MovieIo {
         val s = SpannableString(text)
         val all = Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
         s.setSpan(ForegroundColorSpan(0xFFF3F3F3.toInt()), 0, text.length, all)
-        s.setSpan(BackgroundColorSpan(0x99333333.toInt()), 0, text.length, all)
+        // Solid ground behind the words: nothing is see-through (AGENTS.md).
+        s.setSpan(BackgroundColorSpan(0xFF333333.toInt()), 0, text.length, all)
         s.setSpan(AbsoluteSizeSpan((width / 18).coerceAtLeast(24)), 0, text.length, all)
         return TextOverlay.createStaticTextOverlay(
             s,
