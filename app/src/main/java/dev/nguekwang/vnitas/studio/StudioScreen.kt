@@ -130,10 +130,6 @@ fun StudioScreen(a: Actions) {
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             SubTabs(sub, StudioKind.entries.map { it.icon() to it.dir } + (Icons.Filled.EditNote to "doc"), { sub = it })
-            // Every sub tab starts with the three top folders, remote:// (B2), local:// (this
-            // phone) and git:// (GitHub) (owner, 2027-01-01), then its own works.
-            dev.nguekwang.vnitas.ui.roots.RootEntries(a)
-            dev.nguekwang.vnitas.ui.common.SectionDivider()
             if (docs) {
                 Box(Modifier.weight(1f)) { DocsPane(a) }
             } else if (projects.isEmpty()) {
