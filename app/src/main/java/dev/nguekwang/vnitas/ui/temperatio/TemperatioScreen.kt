@@ -50,6 +50,7 @@ import dev.nguekwang.vnitas.SaveFolder
 import dev.nguekwang.vnitas.SelfUpdate
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.nguekwang.vnitas.core.ErrorText
+import dev.nguekwang.vnitas.data.local.ConnectionEntry
 import dev.nguekwang.vnitas.data.settings.AppSettings
 import dev.nguekwang.vnitas.data.settings.B2Secret
 import dev.nguekwang.vnitas.ui.Actions
@@ -99,7 +100,7 @@ fun TemperatioScreen(a: Actions) {
                         testing = true
                         scope.launch {
                             val changed = s.bucket != bucket
-                            testResult = try {
+                            val result = try {
                                 a.c.settings.setBucket(bucket)
                                 withContext(Dispatchers.IO) {
                                     val key = if (appKey == TOKEN_MASK) a.c.secrets.get()?.appKey.orEmpty() else appKey
@@ -114,6 +115,8 @@ fun TemperatioScreen(a: Actions) {
                             } catch (e: Exception) {
                                 TestResult.Failed(ErrorText.of(e))
                             }
+                            testResult = result
+                            a.c.connections.add(ConnectionEntry("B2", "connect", result is TestResult.Ok, bucket, error = (result as? TestResult.Failed)?.reason))
                             testing = false
                         }
                     })

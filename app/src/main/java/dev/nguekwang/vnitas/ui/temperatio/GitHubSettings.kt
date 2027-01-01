@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.nguekwang.vnitas.core.ErrorText
 import dev.nguekwang.vnitas.data.api.GitHub
+import dev.nguekwang.vnitas.data.local.ConnectionEntry
 import dev.nguekwang.vnitas.ui.Actions
 import dev.nguekwang.vnitas.ui.common.InfoLine
 import kotlinx.coroutines.Dispatchers
@@ -59,13 +60,15 @@ fun GitHubSettings(a: Actions) {
                 }
                 testing = true
                 scope.launch {
-                    result = try {
+                    val (ok, text) = try {
                         if (token != TOKEN_MASK) withContext(Dispatchers.IO) { a.c.ghToken.set(token) }
                         token = TOKEN_MASK
                         true to a.c.github.login()
                     } catch (e: Exception) {
                         false to ErrorText.of(e)
                     }
+                    result = ok to text
+                    a.c.connections.add(ConnectionEntry("GitHub", "connect", ok, account = text.takeIf { ok }, error = text.takeIf { !ok }))
                     testing = false
                 }
         })

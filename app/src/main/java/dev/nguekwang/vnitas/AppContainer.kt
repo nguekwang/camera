@@ -32,6 +32,7 @@ import java.util.concurrent.TimeUnit
 class AppContainer(private val context: Context) {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val settings = SettingsRepository(context)
+    val connections = dev.nguekwang.vnitas.data.local.ConnectionHistory(context, settings)
     val secrets = SecretStore(context)
     /** The GitHub token, for documents. */
     val ghToken = dev.nguekwang.vnitas.data.settings.GitHubTokenStore(context)
