@@ -49,7 +49,7 @@ object Images {
             .memoryCache { MemoryCache.Builder().maxSizePercent(context, 0.20).build() }
             .diskCache {
                 DiskCache.Builder()
-                    .directory(File(context.cacheDir, "image_cache"))
+                    .directory(c.imageCacheDir)
                     .maxSizeBytes(diskMb.toLong() * 1024 * 1024)
                     .build()
             }
