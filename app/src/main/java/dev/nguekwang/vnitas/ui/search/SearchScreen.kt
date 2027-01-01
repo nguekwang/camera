@@ -144,7 +144,7 @@ fun SearchScreen(a: Actions) {
 /** One menu entry: a short value (a format, "1w", "<10MB") or an icon. A null option means "any". */
 private data class Option(val text: String? = null, val icon: ImageVector? = null)
 
-/** A filter chip drawn as [icon] plus the chosen value; its menu lists the values, "any" first. */
+/** A filter chip drawn as [icon] plus the chosen value, centered; its menu lists the values, "any" first. */
 @Composable
 private fun <T> ChipMenu(
     icon: ImageVector, value: String?, options: List<Pair<Option?, T?>>,
@@ -154,8 +154,14 @@ private fun <T> ChipMenu(
     Box {
         FilterChip(
             selected = selected, onClick = { open = true },
-            leadingIcon = { Icon(icon, null, Modifier.size(18.dp)) },
-            label = { Text(value ?: "") },
+            // Symbol and value go in the label together, so the chip's padding is the same on both
+            // sides and they sit in its center (AGENTS.md). A leading icon with an empty label sat left.
+            label = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(icon, null, Modifier.size(18.dp))
+                    if (value != null) Text(value, Modifier.padding(start = 6.dp))
+                }
+            },
         )
         AppDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             options.forEach { (option, v) ->
