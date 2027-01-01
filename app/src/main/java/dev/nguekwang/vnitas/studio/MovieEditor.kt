@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import dev.nguekwang.vnitas.ui.common.NameDialog
 import dev.nguekwang.vnitas.ui.common.TimeText
+import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
@@ -89,7 +90,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import dev.nguekwang.vnitas.playback.HostPlayback
+import dev.nguekwang.vnitas.playback.WorkPlayer
+import dev.nguekwang.vnitas.playback.rememberWorkPlayer
 import dev.nguekwang.vnitas.playback.isUnderWay
 import dev.nguekwang.vnitas.ui.video.AppPlayer
 import androidx.media3.transformer.Composition
@@ -110,6 +112,28 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.coroutines.resume
+
+/** Plays the preview of a movie. */
+@UnstableApi
+class MoviePlayer(context: Context) : WorkPlayer {
+    override val player: CompositionPlayer = CompositionPlayer.Builder(context).setAudioAttributes(AppPlayer.SOUND, true).build()
+
+    var playing by mutableStateOf(false)
+        private set
+
+    init {
+        player.addListener(object : Player.Listener {
+            // Also paused and played from the notification.
+            override fun onEvents(p: Player, events: Player.Events) { playing = p.isUnderWay }
+
+            override fun onPlayerError(error: PlaybackException) {
+                Log.w("MovieEditor", "preview", error)
+            }
+        })
+    }
+
+    override fun release() = player.release()
+}
 
 /**
  * The movie (MV) editor: a preview on top, the clips in order below. Add videos and pictures
@@ -143,24 +167,13 @@ private fun MovieEditor(a: Actions, project: Project, store: ProjectStore, initi
     val redos = remember { mutableStateListOf<Movie>() }
     var selected by remember { mutableIntStateOf(-1) }
     var changed by remember { mutableStateOf(false) }
-    var playing by remember { mutableStateOf(false) }
     var exporting by remember { mutableStateOf<Float?>(null) }
     var choosing by remember { mutableStateOf<StudioKind?>(null) }
     var captioning by remember { mutableStateOf(false) }
     val frames = remember { mutableStateMapOf<String, Bitmap?>() }
-    val player = remember { CompositionPlayer.Builder(context).setAudioAttributes(AppPlayer.SOUND, true).build() }
-
-    HostPlayback(player, remember {
-        object : Player.Listener {
-            // Also paused and played from the notification.
-            override fun onEvents(p: Player, events: Player.Events) { playing = p.isUnderWay }
-
-            override fun onPlayerError(error: PlaybackException) {
-                Log.w("MovieEditor", "preview", error)
-                a.message("\u26A0")
-            }
-        }
-    })
+    val work = rememberWorkPlayer(a.works, project.dir.path) { MoviePlayer(context.applicationContext) }
+    val player = work.player
+    val playing = work.playing
 
     fun edit(next: Movie) {
         if (next == movie) return
@@ -269,6 +282,8 @@ private fun MovieEditor(a: Actions, project: Project, store: ProjectStore, initi
                 AndroidView(
                     factory = { SurfaceView(it).also { v -> player.setVideoSurfaceView(v) } },
                     modifier = Modifier.fillMaxSize(),
+                    // The player may play on without this screen.
+                    onRelease = { player.clearVideoSurfaceView(it) },
                 )
                 if (!playing) {
                     val c = movie.clips.getOrNull(selected.coerceAtLeast(0))

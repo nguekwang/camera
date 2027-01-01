@@ -21,8 +21,8 @@ import java.util.UUID
  * Keeps the [player] of a screen (a video, the snaps, the studio's songs and movies) playing
  * while the screen is not in front and while the phone sleeps:
  * [PlaybackService] holds its session, so it gets the same foreground service, notification,
- * lock screen and Bluetooth controls as the music. The screen still owns the player; it calls
- * [close] before it releases the player. A tap on the notification opens [screen].
+ * lock screen and Bluetooth controls as the music. The player still belongs to its screen, or to
+ * [WorkPlayers] for the studio's works; the owner calls [close] before it releases the player. A tap on the notification opens [screen].
  */
 @UnstableApi
 class ScreenPlayback(context: Context, private val player: Player, screen: Class<out Activity>) : ServiceConnection {
@@ -84,7 +84,8 @@ class ScreenPlayback(context: Context, private val player: Player, screen: Class
 }
 
 /**
- * Hosts [player] for a Compose screen of [MainActivity], and releases it when the screen closes.
+ * Hosts [player] for a Compose screen of [MainActivity], and releases it when the screen closes
+ * (the studio's works play on instead: [WorkPlayers]).
  * [listener] hears what happens to it, also from the notification or by another app.
  */
 @UnstableApi

@@ -15,6 +15,7 @@ import dev.nguekwang.vnitas.data.db.FileQuery
 import dev.nguekwang.vnitas.data.db.MediaFile
 import dev.nguekwang.vnitas.data.work.WorkScheduler
 import dev.nguekwang.vnitas.playback.MediaItems
+import dev.nguekwang.vnitas.playback.WorkPlayers
 import dev.nguekwang.vnitas.ui.video.VideoPlayerActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -34,6 +35,9 @@ class Actions(
 ) {
     /** Which row of the horrea tab is shown. Kept while the app runs. */
     val horreaSub = horreaRow
+
+    /** The players of the studio's songs and movies, which play on outside their editors. */
+    val works = WorkPlayers(context) { message("\u26A0") }
 
     /** Shows the horrea tab on row [sub], the way the bottom bar opens a tab. */
     fun openHorrea(sub: Int) {

@@ -8,6 +8,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -60,6 +61,7 @@ fun AppRoot(
         val scope = rememberCoroutineScope()
         val context = LocalContext.current
         val actions = remember(nav) { Actions(container, player, nav, context, scope, snackbar) }
+        DisposableEffect(actions) { onDispose { actions.works.closeAll() } }
         val backStack by nav.currentBackStackEntryAsState()
         val route = backStack?.destination?.route
         val now by player.state.collectAsState()
