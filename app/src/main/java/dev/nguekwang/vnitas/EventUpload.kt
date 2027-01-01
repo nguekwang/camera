@@ -6,7 +6,7 @@ import androidx.media3.common.util.UnstableApi
 import dev.nguekwang.vnitas.data.work.WorkScheduler
 
 /**
- * Complete event: the event folder goes to the B2 bucket under transaction/{yyyymmdd_event}/,
+ * Complete event: the event folder goes to the B2 bucket under transaction/{YYYYMMDD_event}/,
  * through the same uploads as the library (WorkScheduler.upload: retried, in the background,
  * the files appear in horrea when done). Sub folders keep their place.
  */

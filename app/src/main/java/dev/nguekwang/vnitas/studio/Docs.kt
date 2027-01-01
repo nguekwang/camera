@@ -60,7 +60,7 @@ class DocStore(context: Context) {
 
         /** A name for a new document: the date and time with the extension, safe for every file system. */
         fun defaultName(ext: String): String =
-            java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.ROOT).format(java.util.Date()) + "." + ext
+            dev.nguekwang.vnitas.FileNaming.creationName("document", ext)
     }
 }
 
