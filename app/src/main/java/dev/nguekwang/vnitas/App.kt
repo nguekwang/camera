@@ -51,8 +51,8 @@ class App : Application(), SingletonImageLoader.Factory, Configuration.Provider 
                 container.mediaCacheEvictor.setMaxBytes(it.toLong() * 1024 * 1024)
             }
         }
-        // Nothing of the update (the install, Android's questions) while music or a video plays.
-        SelfUpdate.playing = { dev.nguekwang.vnitas.playback.Playing.any }
+        // Nothing of the update (the install, Android's questions) while music or a video plays or the screen is recorded.
+        SelfUpdate.held = { dev.nguekwang.vnitas.playback.Playing.any || CaptureService.active != null }
         SelfUpdate.start(this)
     }
 

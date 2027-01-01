@@ -42,6 +42,7 @@ import dev.nguekwang.vnitas.BuildConfig
 import dev.nguekwang.vnitas.FolderPickActivity
 import dev.nguekwang.vnitas.R
 import dev.nguekwang.vnitas.SaveFolder
+import dev.nguekwang.vnitas.SelfUpdate
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.nguekwang.vnitas.core.ErrorText
 import dev.nguekwang.vnitas.core.Format
@@ -165,7 +166,12 @@ fun TemperatioScreen(a: Actions) {
             }
 
             SectionDivider()
-            ListItem(headlineContent = { Text("v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})") })
+            // A tap checks for an update and installs it; the line itself says how far it is.
+            val update by SelfUpdate.step.collectAsState()
+            ListItem(
+                modifier = Modifier.clickable { SelfUpdate.updateNow() },
+                headlineContent = { Text("v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})${updateText(update)}") },
+            )
         }
     }
 
@@ -181,6 +187,17 @@ fun TemperatioScreen(a: Actions) {
             refreshCacheInfo()
         }
     }
+}
+
+/** What follows the version after a tap on it. */
+internal fun updateText(step: SelfUpdate.Step?): String = when (step) {
+    null -> ""
+    SelfUpdate.Step.Checking -> " \u2026"
+    SelfUpdate.Step.Latest -> " = latest"
+    is SelfUpdate.Step.Downloading -> " \u2192 v${step.version} ${step.percent}%"
+    is SelfUpdate.Step.Waiting -> " \u2192 v${step.version} after playback or recording"
+    is SelfUpdate.Step.Installing -> " \u2192 v${step.version} \u2026"
+    is SelfUpdate.Step.Failed -> "\n${step.reason}"
 }
 
 internal const val TOKEN_MASK = "********"
