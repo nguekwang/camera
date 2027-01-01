@@ -125,7 +125,6 @@ fun TemperatioScreen(a: Actions) {
                 when (val r = testResult) {
                     is TestResult.Ok -> Column(Modifier.padding(top = 8.dp)) {
                         InfoLine(Icons.Filled.CheckCircle, r.info.bucket, "Connected. Bucket")
-                        InfoLine(if (r.info.role == "write") Icons.Filled.Edit else Icons.Filled.Visibility, "", if (r.info.role == "write") "Read and write" else "Read only")
                         if (r.info.downloadHost.isNotEmpty()) InfoLine(Icons.Filled.Dns, r.info.downloadHost, "Download host")
                     }
                     // The reason stays as text: the warning sign alone would not say how to fix it.

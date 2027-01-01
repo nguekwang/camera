@@ -130,8 +130,12 @@ fun StudioScreen(a: Actions) {
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             SubTabs(sub, StudioKind.entries.map { it.icon() to it.dir } + (Icons.Filled.EditNote to "doc"), { sub = it })
+            // Every sub tab starts with the three top folders, remote:// (B2), local:// (this
+            // phone) and git:// (GitHub) (owner, 2027-01-01), then its own works.
+            dev.nguekwang.vnitas.ui.roots.RootEntries(a)
+            dev.nguekwang.vnitas.ui.common.SectionDivider()
             if (docs) {
-                DocsPane(a)
+                Box(Modifier.weight(1f)) { DocsPane(a) }
             } else if (projects.isEmpty()) {
                 EmptyState(kind.icon())
             } else {
@@ -187,24 +191,34 @@ fun StudioScreen(a: Actions) {
                 }
             }
         }
-        if (!docs) AppFab(
-            onClick = {
-                if (kind == StudioKind.MUSIC) {
-                    val p = store.create(ProjectStore.defaultName())
-                    SongIo.save(p, Song.starter())
-                    openNew(p)
-                } else {
-                    creating = true
+        if (!docs) Column(
+            Modifier.align(Alignment.BottomEnd).padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            // A picture starts at once on a portrait canvas (owner, 2027-01-01: no shape question;
+            // turning and cropping change it later). No extra button: photos are reached through
+            // the top folders above.
+            AppFab(onClick = {
+                when (kind) {
+                    StudioKind.MUSIC -> {
+                        val p = store.create(ProjectStore.defaultName())
+                        SongIo.save(p, Song.starter())
+                        openNew(p)
+                    }
+                    StudioKind.IMAGE -> {
+                        val p = store.create(ProjectStore.defaultName())
+                        ImageDocIo.createBlank(p, Shape.PORTRAIT.width, Shape.PORTRAIT.height)
+                        openNew(p)
+                    }
+                    else -> creating = true
                 }
-            },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
-        ) { Icon(Icons.Filled.Add, "New") }
+            }) { Icon(Icons.Filled.Add, "New") }
+        }
     }
 
     if (creating) {
-        // What is made is shown by its shape (owner, 2027-01-01, option B): the title is the kind's
-        // symbol and +, each choice is a frame of the work's own width and height with the kind's
-        // symbol inside, and starting from a photo stands apart after a line. No text.
+        // A movie's shape cannot be changed later, so it is picked first (pictures start at once).
+        // Each choice is a frame of the work's own width and height with the kind's symbol inside.
         AppAlertDialog(
             onDismissRequest = { creating = false },
             title = {
@@ -237,13 +251,6 @@ fun StudioScreen(a: Actions) {
                                 .semantics { contentDescription = s.label },
                             contentAlignment = Alignment.Center,
                         ) { Icon(kind.icon(), null, Modifier.size(16.dp)) }
-                    }
-                    if (kind == StudioKind.IMAGE) {
-                        Box(Modifier.width(1.dp).fillMaxHeight().background(MaterialTheme.colorScheme.outline))
-                        IconButton(onClick = {
-                            creating = false
-                            pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                        }) { Icon(Icons.Filled.AddPhotoAlternate, "From a photo", modifier = Modifier.size(32.dp)) }
                     }
                 }
             },

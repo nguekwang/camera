@@ -65,12 +65,12 @@ object Roots {
         "github?repo=${Uri.encode(repo)}&branch=${Uri.encode(branch)}&path=${Uri.encode(path)}"
 }
 
-/** The ways into folders: git://, remote:// and local://. Shown in the temperatio tab under the space used. */
+/** The three top folders, remote://, local:// and git://, at the top of every officina sub tab. */
 @Composable
 fun RootEntries(a: Actions) {
-    FolderRow(Roots.path(Roots.GIT), onClick = { a.nav.navigate(Roots.gitHubRoute()) }, icon = gitIcon())
     FolderRow(Roots.path(Roots.REMOTE), onClick = { a.nav.navigate(Roots.b2Route()) }, icon = Icons.Filled.Cloud)
     FolderRow(Roots.path(Roots.LOCAL), onClick = { a.nav.navigate("local") }, icon = Icons.Filled.Storage)
+    FolderRow(Roots.path(Roots.GIT), onClick = { a.nav.navigate(Roots.gitHubRoute()) }, icon = gitIcon())
 }
 
 /**
