@@ -82,6 +82,7 @@ import dev.nguekwang.vnitas.ui.common.ProgressLine
 import dev.nguekwang.vnitas.ui.common.ValueBar
 import dev.nguekwang.vnitas.ui.common.SectionDivider
 import dev.nguekwang.vnitas.data.db.MediaFile
+import dev.nguekwang.vnitas.data.db.PlaybackPosition
 import dev.nguekwang.vnitas.ui.common.FolderRow
 import dev.nguekwang.vnitas.ui.common.PathTitle
 import dev.nguekwang.vnitas.ui.roots.Roots
@@ -183,6 +184,23 @@ fun StoragePanel(a: Actions) {
     }
 }
 
+/** The entry at the top of a folder (B2 or this phone) that goes on with the file played last, [at] where it stopped. */
+@Composable
+fun ContinueRow(title: String, at: PlaybackPosition, onClick: () -> Unit) {
+    Column {
+        ListItem(
+            modifier = Modifier.clickable(interactionSource = null, indication = null, onClick = onClick),
+            leadingContent = { Icon(Icons.Filled.Restore, "Continue", tint = MaterialTheme.colorScheme.onSurface) },
+            headlineContent = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            supportingContent = {
+                if (at.durationMs > 0) ValueBar(Format.duration(at.positionMs), Format.duration(at.durationMs), at.positionMs.toFloat() / at.durationMs)
+                else Text(Format.duration(at.positionMs), style = MaterialTheme.typography.bodySmall)
+            },
+        )
+        SectionDivider()
+    }
+}
+
 /** Folder browser with multi-select, upload and new folder. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @UnstableApi
@@ -219,16 +237,7 @@ fun BrowseScreen(a: Actions, path: String) {
                 val resume = lastFile
                 val at = last
                 if (resume != null && at != null && !selection.active) item {
-                    ListItem(
-                        modifier = Modifier.clickable { a.open(resume, FileQuery(parent = path, kinds = setOf(resume.mediaKind), sort = sort), -1) },
-                        leadingContent = { Icon(Icons.Filled.Restore, "Continue", tint = MaterialTheme.colorScheme.onSurface) },
-                        headlineContent = { Text(resume.displayTitle, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        supportingContent = {
-                            if (at.durationMs > 0) ValueBar(Format.duration(at.positionMs), Format.duration(at.durationMs), at.positionMs.toFloat() / at.durationMs)
-                            else Text(Format.duration(at.positionMs), style = MaterialTheme.typography.bodySmall)
-                        },
-                    )
-                    SectionDivider()
+                    ContinueRow(resume.displayTitle, at) { a.open(resume, FileQuery(parent = path, kinds = setOf(resume.mediaKind), sort = sort), -1) }
                 }
                 items(folders.size) { i ->
                     val f = folders[i]

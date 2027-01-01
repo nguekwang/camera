@@ -167,7 +167,7 @@ class PlaybackService : MediaLibraryService() {
     private suspend fun loadSavedQueue(): Triple<List<MediaItem>, Int, Long>? {
         val paths = c.db.queue().paths()
         if (paths.isEmpty()) return null
-        val byPath = c.db.files().getMany(paths).associateBy { it.path }
+        val byPath = c.repository.getMany(paths).associateBy { it.path }
         val items = paths.mapNotNull { byPath[it] }.map { MediaItems.playable(c, it) }
         if (items.isEmpty()) return null
         val prefs = getSharedPreferences("runtime", MODE_PRIVATE)
@@ -223,7 +223,7 @@ class PlaybackService : MediaLibraryService() {
         override fun onGetItem(
             session: MediaLibrarySession, browser: MediaSession.ControllerInfo, mediaId: String,
         ): ListenableFuture<LibraryResult<MediaItem>> = scope.future {
-            val f = c.db.files().get(mediaId)
+            val f = c.repository.get(mediaId)
             if (f == null) LibraryResult.ofError(androidx.media3.session.SessionError.ERROR_BAD_VALUE)
             else LibraryResult.ofItem(MediaItems.playable(c, f), null)
         }
@@ -256,7 +256,7 @@ class PlaybackService : MediaLibraryService() {
         override fun onAddMediaItems(
             mediaSession: MediaSession, controller: MediaSession.ControllerInfo, mediaItems: MutableList<MediaItem>,
         ): ListenableFuture<MutableList<MediaItem>> = scope.future {
-            val byPath = c.db.files().getMany(mediaItems.map { it.mediaId }).associateBy { it.path }
+            val byPath = c.repository.getMany(mediaItems.map { it.mediaId }).associateBy { it.path }
             mediaItems.mapNotNull { byPath[it.mediaId] }.map { MediaItems.playable(c, it) }.toMutableList()
         }
 

@@ -24,12 +24,11 @@ object MediaItems {
             .setMediaMetadata(metadata(file))
         MediaTypes.playerMimeType(file.path)?.let { builder.setMimeType(it) }
         if (withSubtitles) {
-            val base = c.mediaBaseUrl()
             val subs = c.repository.subtitlesFor(file).mapNotNull { s ->
                 val mime = MediaTypes.subtitleMimeType(s.path) ?: return@mapNotNull null
                 // "movie.ja.srt" -> language "ja"
                 val lang = s.name.removePrefix(file.name.substringBeforeLast('.') + ".").substringBeforeLast('.', "")
-                MediaItem.SubtitleConfiguration.Builder(Uri.parse(c.downloadAuth.urlFor(base, s.path)))
+                MediaItem.SubtitleConfiguration.Builder(Uri.parse(c.repository.playableUri(s)))
                     .setMimeType(mime)
                     .setLabel(s.name)
                     .apply { if (lang.isNotEmpty()) setLanguage(lang) }

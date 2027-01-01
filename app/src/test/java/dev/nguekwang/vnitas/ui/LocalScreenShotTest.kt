@@ -4,19 +4,32 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Environment
 import android.os.Looper
+import android.os.SystemClock
+import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.BroadcastFrameClock
+import androidx.compose.runtime.Recomposer
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.platform.LocalContext
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.test.core.app.ApplicationProvider
 import dev.nguekwang.vnitas.App
+import dev.nguekwang.vnitas.ui.video.VideoPlayerActivity
 import dev.nguekwang.vnitas.ui.local.LocalScreen
 import dev.nguekwang.vnitas.ui.theme.VNITASTheme
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -38,10 +51,29 @@ import java.io.File
 @Config(sdk = [35], qualifiers = "w400dp-h860dp-xhdpi", application = dev.nguekwang.vnitas.App::class)
 class LocalScreenShotTest {
 
-    private fun shoot(name: String, path: String? = null, selection: Set<String> = emptySet()): Bitmap {
+    private fun shoot(name: String, path: String? = null, selection: Set<String> = emptySet(), tapDp: Float? = null): Bitmap {
         val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
         val activity = controller.get()
-        activity.setContent {
+        // Its own clock: Compose's shared one stops after the first test of the run, and a folder
+        // read in the background would then never reach the screen.
+        val clock = BroadcastFrameClock()
+        val scope = CoroutineScope(Dispatchers.Main + clock)
+        val recomposer = Recomposer(scope.coroutineContext)
+        scope.launch { recomposer.runRecomposeAndApplyChanges() }
+        fun settle() = repeat(20) {
+            Snapshot.sendApplyNotifications()
+            shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(100))
+            clock.sendFrame(SystemClock.uptimeMillis() * 1_000_000)
+            activity.window.decorView.let { v ->
+                v.measure(
+                    android.view.View.MeasureSpec.makeMeasureSpec(v.width, android.view.View.MeasureSpec.EXACTLY),
+                    android.view.View.MeasureSpec.makeMeasureSpec(v.height, android.view.View.MeasureSpec.EXACTLY),
+                )
+                v.layout(0, 0, v.width, v.height)
+            }
+            Thread.sleep(50)
+        }
+        activity.setContent(recomposer) {
             VNITASTheme {
                 val context = LocalContext.current
                 val nav = rememberNavController()
@@ -53,13 +85,23 @@ class LocalScreenShotTest {
                 NavHost(nav, startDestination = "local") { composable("local") { LocalScreen(actions, path, selection) } }
             }
         }
-        repeat(20) { shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(100) }
+        settle()
         val view = activity.window.decorView
+        if (tapDp != null) {
+            val y = tapDp * view.resources.displayMetrics.density
+            for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+                val e = MotionEvent.obtain(SystemClock.uptimeMillis(), SystemClock.uptimeMillis(), action, view.width / 2f, y, 0)
+                view.dispatchTouchEvent(e)
+                shadowOf(Looper.getMainLooper()).idle()
+            }
+            settle()
+        }
         val bmp = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         view.draw(Canvas(bmp))
         val out = File("build/screens").apply { mkdirs() }
         File(out, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         controller.pause().stop().destroy()
+        scope.cancel()
         return bmp
     }
 
@@ -93,5 +135,37 @@ class LocalScreenShotTest {
         shoot("local-4a-nosel", root.absolutePath)
         val bmp = shoot("local-4-selected", root.absolutePath, setOf(File(root, "Music").absolutePath, File(root, "memo.txt").absolutePath))
         assertTrue(bmp.width > 0)
+    }
+
+    /** A song played halfway: the entry to go on at the top, and the line on its picture. */
+    @Test fun playedFolder() {
+        StorageAccess.grantedForTest = true
+        val dir = File(makeFiles(), "Music")
+        val c = ApplicationProvider.getApplicationContext<App>().container
+        kotlinx.coroutines.runBlocking { c.repository.savePosition(File(dir, "song.mp3").absolutePath, 90_000, 180_000) }
+        shoot("local-5-played", dir.absolutePath)
+    }
+
+    /** Tapping the only row of a folder: videos and music stay in the app, a PDF goes to the app the user picks. */
+    @Test fun tapStaysInTheApp() {
+        StorageAccess.grantedForTest = true
+        val root = makeFiles()
+        File(root, "Download/manual.pdf").let { it.copyTo(File(root, "Pdf/manual.pdf"), overwrite = true) }
+        val app = shadowOf(ApplicationProvider.getApplicationContext<App>())
+        fun opened(folder: String): android.content.Intent? {
+            while (app.nextStartedActivity != null) Unit
+            shoot("local-6-tap-$folder", File(root, folder).absolutePath, tapDp = ROW_DP)
+            return app.nextStartedActivity
+        }
+        val video = opened("Movies")!!
+        assertEquals(VideoPlayerActivity::class.java.name, video.component?.className)
+        assertEquals(File(root, "Movies/clip.mp4").absolutePath, video.getStringExtra(VideoPlayerActivity.EXTRA_PATH))
+        assertNull(opened("Music"))
+        assertEquals(android.content.Intent.ACTION_CHOOSER, opened("Pdf")?.action)
+    }
+
+    private companion object {
+        /** The middle of the first row, under the row of symbols. */
+        const val ROW_DP = 90f
     }
 }

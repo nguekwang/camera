@@ -123,12 +123,18 @@ private fun FileRowBody(
         selected = selected,
         leading = {
             Thumbnail(file)
-            if (progress != null) ProgressLine(progress, Modifier.align(Alignment.BottomCenter).padding(bottom = 3.dp).width(42.dp))
+            RowProgress(progress)
         },
     ) {
         if (downloaded) Icon(Icons.Filled.DownloadDone, "Downloaded", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp))
         trailing?.invoke()
     }
+}
+
+/** How far the file of a row was played, along the bottom of its 48 dp picture; nothing when it was not. */
+@Composable
+fun androidx.compose.foundation.layout.BoxScope.RowProgress(progress: Float?) {
+    if (progress != null) ProgressLine(progress, Modifier.align(Alignment.BottomCenter).padding(bottom = 3.dp).width(42.dp))
 }
 
 /**
