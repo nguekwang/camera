@@ -34,7 +34,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import dev.nguekwang.vnitas.ui.common.AppDropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import dev.nguekwang.vnitas.ui.common.AppMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -102,10 +102,7 @@ fun MusicScreen(a: Actions, header: HorreaHeader = { ToolRow(actions = it) }) {
                         IconButton(onClick = { viewMenu = true }) { Icon(views[tab].first, views[tab].second) }
                         AppDropdownMenu(expanded = viewMenu, onDismissRequest = { viewMenu = false }) {
                             views.forEachIndexed { i, (icon, label) ->
-                                DropdownMenuItem(
-                                    text = { Icon(icon, label) },
-                                    onClick = { tab = i; viewMenu = false },
-                                )
+                                AppMenuItem(onClick = { tab = i; viewMenu = false }, selected = i == tab) { Icon(icon, label) }
                             }
                         }
                     }

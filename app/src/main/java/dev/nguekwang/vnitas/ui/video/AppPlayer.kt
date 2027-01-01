@@ -22,10 +22,9 @@ import dev.nguekwang.vnitas.ui.common.TimeText
 import dev.nguekwang.vnitas.ui.theme.VNITASTheme
 import kotlinx.coroutines.delay
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Speed
 import dev.nguekwang.vnitas.ui.common.AppDropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import dev.nguekwang.vnitas.ui.common.AppMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -171,11 +170,7 @@ fun SpeedButton(speed: Float, onPick: (Float) -> Unit) {
         }
         AppDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             AppPlayer.SPEEDS.forEach { v ->
-                DropdownMenuItem(
-                    text = { Text("${v}x") },
-                    onClick = { open = false; onPick(v) },
-                    trailingIcon = { if (v == speed) Icon(Icons.Filled.Check, null) },
-                )
+                AppMenuItem(onClick = { open = false; onPick(v) }, selected = v == speed) { Text("${v}x") }
             }
         }
     }

@@ -19,7 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import dev.nguekwang.vnitas.ui.common.AppDropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import dev.nguekwang.vnitas.ui.common.AppMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -159,16 +159,13 @@ private fun <T> ChipMenu(
         )
         AppDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             options.forEach { (option, v) ->
-                DropdownMenuItem(
-                    text = {
-                        when {
-                            option == null -> Icon(Icons.Filled.AllInclusive, null)
-                            option.icon != null -> Icon(option.icon, null)
-                            else -> Text(option.text ?: "")
-                        }
-                    },
-                    onClick = { onPick(v); open = false },
-                )
+                AppMenuItem(onClick = { onPick(v); open = false }) {
+                    when {
+                        option == null -> Icon(Icons.Filled.AllInclusive, null)
+                        option.icon != null -> Icon(option.icon, null)
+                        else -> Text(option.text ?: "")
+                    }
+                }
             }
         }
     }
