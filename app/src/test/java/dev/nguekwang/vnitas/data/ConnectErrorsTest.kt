@@ -74,51 +74,52 @@ class ConnectErrorsTest {
 
     private suspend fun gitHub(e: IOException? = null, token: String? = "t0k") = shown { GitHub(failing(e), { token }, base).login() }
 
+    private val newKey = "Create a B2 key limited to the bucket media, with read access"
+    private fun b2Problem(code: String) = "B2 had a problem. Retry later ($code)"
+
     @Test fun b2SignIn() = runTest {
         // B2 answers "unauthorized" to a wrong keyID or applicationKey: the key, not the network.
         for (code in listOf("unauthorized", "bad_auth_token")) {
             signIn = 401 to """{"status":401,"code":"$code","message":""}"""
-            assertEquals("The B2 key is invalid or was deleted", b2())
+            assertEquals("The B2 key is not valid. Check it in temperatio", b2())
         }
-        for (status in listOf(429, 503)) {
-            signIn = status to """{"code":"busy"}"""
-            assertEquals("Could not connect to B2: B2 is busy. Retry later", b2())
+        for (status in listOf(429, 500, 503)) {
+            signIn = status to """{"code":"code$status"}"""
+            assertEquals(b2Problem("code$status"), b2())
         }
-        signIn = 500 to """{"code":"internal_error"}"""
-        assertEquals("Could not connect to B2: B2 request failed: internal_error", b2())
     }
 
+    /** Every key the app refuses ends in one thing to do, except a wrong bucket name. */
     @Test fun b2KeyChecks() = runTest {
-        signIn = 200 to """{"accountId":"acct","apiInfo":{}}"""
-        assertEquals("The key has no access to B2 storage. Create a key limited to the bucket media", b2())
-        signIn = key(account = "key1")
-        assertEquals("This is the account's master key. Create an application key limited to the bucket", b2())
-        signIn = key(caps = """$read,"writeKeys"""")
-        assertEquals("The key can manage keys or delete buckets (writeKeys). Create a key limited to the bucket", b2())
-        signIn = key(buckets = "null")
-        assertEquals("The key is not limited to a bucket. Create a key limited to media", b2())
+        for (refused in listOf(
+            200 to """{"accountId":"acct","apiInfo":{}}""",
+            key(account = "key1"),
+            key(caps = """$read,"writeKeys""""),
+            key(buckets = "null"),
+            key(prefix = """"media""""),
+            key(caps = """"listFiles""""),
+        )) {
+            signIn = refused
+            assertEquals(newKey, b2())
+        }
         signIn = key(buckets = """[{"id":"b2","name":"other"}]""")
-        assertEquals("The key is limited to another bucket, not media", b2())
+        assertEquals("The B2 key is for another bucket, not media", b2())
         signIn = key(buckets = """[{"name":"media"}]""")
-        assertEquals("B2 did not give the bucket's ID", b2())
-        signIn = key(prefix = """"media"""")
-        assertEquals("The key's folder limit must end with /", b2())
-        signIn = key(caps = """"listFiles"""")
-        assertEquals("The key needs listFiles, readFiles, shareFiles", b2())
+        assertEquals(b2Problem("no bucket ID"), b2())
         signIn = key()
-        assertEquals("B2 answered with a non-https address", b2(https = true))
+        assertEquals(b2Problem("not https"), b2(https = true))
         signIn = key(token = "")
-        assertEquals("B2 did not give a sign-in token", b2())
+        assertEquals(b2Problem("no sign-in token"), b2())
     }
 
     @Test fun b2DownloadToken() = runTest {
         for ((answer, text) in listOf(
-            (404 to """{"code":"not_found"}""") to "File not found. It may have been deleted",
-            (401 to """{"code":"unauthorized"}""") to "The B2 key lacks a permission for this",
-            (403 to """{"code":"access_denied"}""") to "The B2 key is invalid or was deleted",
-            (503 to """{"code":"service_unavailable"}""") to "Could not connect to B2: B2 is busy. Retry later",
-            (400 to """{"code":"bad_request"}""") to "Could not connect to B2: B2 request failed: bad_request",
-            (200 to "{}") to "Could not connect to B2: B2 gave no download token",
+            (404 to """{"code":"not_found"}""") to b2Problem("not_found"),
+            (401 to """{"code":"unauthorized"}""") to newKey,
+            (403 to """{"code":"access_denied"}""") to "The B2 key is not valid. Check it in temperatio",
+            (503 to """{"code":"service_unavailable"}""") to b2Problem("service_unavailable"),
+            (400 to """{"code":"bad_request"}""") to b2Problem("bad_request"),
+            (200 to "{}") to b2Problem("no download token"),
         )) {
             download = answer
             assertEquals(text, b2())
@@ -126,31 +127,29 @@ class ConnectErrorsTest {
     }
 
     @Test fun gitHubAnswers() = runTest {
-        assertEquals("Enter a GitHub token in temperatio", gitHub(token = null))
-        assertEquals("Unexpected char 0x3042 at 7 in Authorization value", gitHub(token = "\u3042"))
-        for ((status, text) in listOf(
-            401 to "The GitHub token is not valid. Check it in temperatio",
-            403 to "The GitHub token may not do this (why)",
-            500 to "GitHub error (500): why",
+        assertEquals("Enter the GitHub token in temperatio", gitHub(token = null))
+        // A character no token has is a wrong token too.
+        assertEquals("The GitHub token is not valid. Check it in temperatio", gitHub(token = "\u3042"))
+        for ((answer, text) in listOf(
+            (401 to "Bad credentials") to "The GitHub token is not valid. Check it in temperatio",
+            (403 to "why") to "The GitHub token lacks a permission (why)",
+            (403 to "API rate limit exceeded") to "GitHub had a problem. Retry later (403)",
+            (500 to "why") to "GitHub had a problem. Retry later (500)",
         )) {
-            user = status to """{"message":"why"}"""
+            user = answer.first to """{"message":"${answer.second}"}"""
             assertEquals(text, gitHub())
         }
     }
 
-    /** The same five for both, each naming the service that was called. */
     @Test fun brokenConnections() = runTest {
-        for ((name, call) in listOf<Pair<String, suspend (IOException) -> String>>("B2" to { b2(it) }, "GitHub" to { gitHub(it) })) {
-            assertEquals("$name not found. Check the network", call(UnknownHostException("h")))
-            assertEquals("Cannot connect to $name", call(ConnectException("refused")))
-            assertEquals("The connection timed out", call(SocketTimeoutException("timeout")))
-            assertEquals("Could not establish a secure (HTTPS) connection", call(SSLHandshakeException("bad")))
-            assertEquals("Network error: reset", call(IOException("reset")))
+        for (e in listOf(UnknownHostException("h"), ConnectException("refused"), SocketTimeoutException("timeout"), SSLHandshakeException("bad"), IOException("reset"))) {
+            assertEquals("Cannot connect to B2. Check the network", b2(e))
+            assertEquals("Cannot connect to GitHub. Check the network", gitHub(e))
         }
     }
 
-    @Test fun anythingElseIsShownAsItIs() = runTest {
+    @Test fun anythingElse() = runTest {
         user = 200 to "{}"
-        assertEquals("NullPointerException", gitHub())
+        assertEquals("Unexpected error (NullPointerException)", gitHub())
     }
 }

@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.nguekwang.vnitas.core.ErrorText
+import dev.nguekwang.vnitas.data.api.GitHub
 import dev.nguekwang.vnitas.ui.Actions
 import dev.nguekwang.vnitas.ui.common.InfoLine
 import kotlinx.coroutines.Dispatchers
@@ -53,7 +54,7 @@ fun GitHubSettings(a: Actions) {
         // Connect and Guide side by side, the same as the B2 key's.
         KeyButtons(Guides.GH, testing, "Save and check the GitHub token", onConnect = {
                 if (token.isBlank()) {
-                    result = false to "Enter the GitHub token"
+                    result = false to ErrorText.of(GitHub.NoTokenException())
                     return@KeyButtons
                 }
                 testing = true

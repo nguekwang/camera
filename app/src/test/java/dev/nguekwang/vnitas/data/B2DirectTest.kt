@@ -143,7 +143,7 @@ class B2DirectTest {
     @Test fun saysWhenTheKeyHasNoStorageAccess() = runTest {
         fake.authorizeBody = """{"accountId":"acct","authorizationToken":"t","apiInfo":{"groupsApi":{}}}"""
         val e = expectError(401) { client().info() }
-        assertTrue(e.message, e.message!!.contains("no access to B2 storage"))
+        assertTrue(e.message, e.message!!.contains("Create a B2 key limited to the bucket media"))
     }
 
     @Test fun readsAnAnswerWithoutAllowed() = runTest {

@@ -1,6 +1,8 @@
 package dev.nguekwang.vnitas.data.api
 
 import dev.nguekwang.vnitas.core.ApiException
+import dev.nguekwang.vnitas.core.ErrorText
+import dev.nguekwang.vnitas.core.NoConnectionException
 import dev.nguekwang.vnitas.core.NotConfiguredException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -98,7 +100,7 @@ class B2Direct(
             .header("Authorization", Credentials.basic(cred.keyId.trim(), cred.appKey.trim()))
             .get().build()
         val body = try {
-            execute(req)
+            connect(req)
         } catch (e: B2Error) {
             throw signInError(e)
         }
@@ -111,26 +113,26 @@ class B2Direct(
         val root = ApiJson.parseToJsonElement(text).jsonObject
         // B2 leaves storageApi out when the key has no access to B2 storage (the official SDK says the same).
         val storage = (root["apiInfo"] as? JsonObject)?.get("storageApi") as? JsonObject
-            ?: throw badKey("The key has no access to B2 storage. Create a key limited to the bucket ${cred.bucket.trim()}")
+            ?: throw unfitKey(cred.bucket.trim())
         // v3 puts the key's limits under "allowed"; older answers put them straight in storageApi.
         val allowed = storage["allowed"] as? JsonObject ?: legacyAllowed(storage)
         val caps = (allowed["capabilities"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }?.toSet().orEmpty()
         val accountId = root.str("accountId")
         if (accountId != null && accountId == cred.keyId.trim()) {
-            throw badKey("This is the account's master key. Create an application key limited to the bucket")
+            throw unfitKey(cred.bucket.trim())
         }
         val dangerous = caps intersect DANGEROUS_CAPS
         if (dangerous.isNotEmpty()) {
-            throw badKey("The key can manage keys or delete buckets (${dangerous.sorted().joinToString()}). Create a key limited to the bucket")
+            throw unfitKey(cred.bucket.trim())
         }
         val buckets = (allowed["buckets"] as? JsonArray)?.map { it.jsonObject }.orEmpty()
         if (buckets.isEmpty()) {
-            throw badKey("The key is not limited to a bucket. Create a key limited to ${cred.bucket}")
+            throw unfitKey(cred.bucket.trim())
         }
         val bucketName = cred.bucket.trim()
         val bucket = buckets.firstOrNull { it.str("name") == bucketName }
-            ?: throw badKey("The key is limited to another bucket, not $bucketName")
-        val bucketId = bucket.str("id") ?: throw badKey("B2 did not give the bucket's ID")
+            ?: throw badKey("The B2 key is for another bucket, not $bucketName")
+        val bucketId = bucket.str("id") ?: throw problem("no bucket ID")
         val keyPrefix = allowed.str("namePrefix").orEmpty()
         val userPrefix = normalizePrefix(cred.prefix) ?: throw ApiException(400, "bad_prefix", "Invalid folder")
         val prefix = when {
@@ -140,16 +142,16 @@ class B2Direct(
         }
         if (prefix.isNotEmpty() && !prefix.endsWith("/")) {
             // A key prefix like "media" (no slash) would also allow "media2/": stay inside "media/" only.
-            throw badKey("The key's folder limit must end with /")
+            throw unfitKey(bucketName)
         }
         if (!caps.containsAll(READ_CAPS)) {
-            throw badKey("The key needs ${READ_CAPS.sorted().joinToString()}")
+            throw unfitKey(bucketName)
         }
         val apiUrl = storage.str("apiUrl").orEmpty()
         val downloadUrl = storage.str("downloadUrl").orEmpty()
-        if (requireHttps && (!apiUrl.startsWith("https://") || !downloadUrl.startsWith("https://"))) throw badKey("B2 answered with a non-https address")
+        if (requireHttps && (!apiUrl.startsWith("https://") || !downloadUrl.startsWith("https://"))) throw problem("not https")
         return Auth(
-            token = root.str("authorizationToken") ?: throw badKey("B2 did not give a sign-in token"),
+            token = root.str("authorizationToken") ?: throw problem("no sign-in token"),
             apiUrl = apiUrl.trimEnd('/'),
             downloadUrl = downloadUrl.trimEnd('/'),
             bucketId = bucketId,
@@ -173,12 +175,24 @@ class B2Direct(
 
     private fun badKey(msg: String) = ApiException(401, "bad_key", msg)
 
+    /** A key that works but that the app refuses. Whatever is wrong with it, the way out is one: a new key. */
+    private fun unfitKey(bucket: String) = badKey("Create a B2 key limited to the bucket $bucket, with read access")
+
     private fun JsonObject.str(k: String): String? = (this[k] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.contentOrNull
 
     // --- HTTP ---
 
     private suspend fun execute(req: Request): String = withContext(Dispatchers.IO) {
         http.newCall(req).execute().use { resp -> readOrThrow(resp) }
+    }
+
+    /** [execute] for everything but uploads: a connection that broke is named, not shown as it came. */
+    private suspend fun connect(req: Request): String = try {
+        execute(req)
+    } catch (e: B2Error) {
+        throw e
+    } catch (e: IOException) {
+        throw NoConnectionException("B2", e)
     }
 
     private fun readOrThrow(resp: Response): String {
@@ -206,7 +220,7 @@ class B2Direct(
                     .header("Authorization", a.token)
                     .post(body(a).toString().toRequestBody(JSON))
                     .build()
-                val text = execute(req)
+                val text = connect(req)
                 return if (text.isBlank()) JsonObject(emptyMap()) else ApiJson.parseToJsonElement(text).jsonObject
             } catch (e: B2Error) {
                 if (attempt++ >= 4) throw mapError(e)
@@ -226,13 +240,14 @@ class B2Direct(
     /** A refused sign-in. Any 401 here means the key itself: "unauthorized" is B2's answer to a wrong one. */
     private fun signInError(e: B2Error): ApiException = when (e.status) {
         401 -> keyInvalid()
-        429, 503 -> busy()
+        429, 503 -> busy(e.code)
         else -> failed(e)
     }
 
-    private fun keyInvalid() = ApiException(401, "b2_auth", "The B2 key is invalid or was deleted")
-    private fun busy() = ApiException(503, "b2_busy", "B2 is busy. Retry later")
-    private fun failed(e: B2Error) = ApiException(502, "b2_error", "B2 request failed: ${e.code}")
+    private fun keyInvalid() = ApiException(401, "b2_auth", "The B2 key is not valid. Check it in temperatio")
+    private fun busy(code: String) = ApiException(503, "b2_busy", ErrorText.problem("B2", code))
+    private fun failed(e: B2Error) = problem(e.code)
+    private fun problem(code: String) = ApiException(502, "b2_error", ErrorText.problem("B2", code))
 
     /** Turns a B2 failure into a message the app can explain. */
     private fun mapError(e: B2Error): ApiException = when {
@@ -241,7 +256,7 @@ class B2Direct(
         e.status == 401 || e.status == 403 -> keyInvalid()
         e.code == "too_large" -> ApiException(413, "too_large", "Files over 5 GB cannot be uploaded")
         e.code == "cap_exceeded" || e.code == "storage_cap_exceeded" -> ApiException(507, "cap_exceeded", "The B2 storage cap has been reached")
-        e.status == 429 || e.status == 503 -> busy()
+        e.status == 429 || e.status == 503 -> busy(e.code)
         else -> failed(e)
     }
 
@@ -329,14 +344,23 @@ class B2Direct(
     override suspend fun file(id: String): FileDto = toDto(authorize(false), fileById(id))
 
     private suspend fun downloadAuthorization(a: Auth, seconds: Int): String {
-        val out = call("b2_get_download_authorization") { cur ->
-            buildJsonObject {
-                put("bucketId", cur.bucketId)
-                put("fileNamePrefix", a.prefix)
-                put("validDurationInSeconds", seconds)
+        val out = try {
+            call("b2_get_download_authorization") { cur ->
+                buildJsonObject {
+                    put("bucketId", cur.bucketId)
+                    put("fileNamePrefix", a.prefix)
+                    put("validDurationInSeconds", seconds)
+                }
+            }
+        } catch (e: ApiException) {
+            // No file is asked for here, so "file not found" would be wrong; a missing permission needs a new key.
+            throw when (e.status) {
+                403 -> unfitKey(a.bucket)
+                404 -> problem(e.code)
+                else -> e
             }
         }
-        return out.str("authorizationToken") ?: throw ApiException(502, "b2_error", "B2 gave no download token")
+        return out.str("authorizationToken") ?: throw problem("no download token")
     }
 
     override suspend fun downloadToken(): DownloadTokenDto {
@@ -528,7 +552,7 @@ class B2Direct(
         repeat(UPLOAD_TRIES) {
             val up = call(urlCall, urlBody)
             val url = up.str("uploadUrl").orEmpty()
-            if (requireHttps && !url.startsWith("https://")) throw ApiException(502, "b2_error", "B2 answered with a non-https address")
+            if (requireHttps && !url.startsWith("https://")) throw problem("not https")
             try {
                 val text = execute(request(UploadUrl(url, up.str("authorizationToken").orEmpty())))
                 return if (text.isBlank()) JsonObject(emptyMap()) else ApiJson.parseToJsonElement(text).jsonObject
@@ -543,7 +567,7 @@ class B2Direct(
             pause(backoff)
             backoff *= 2
         }
-        throw lastError ?: busy()
+        throw lastError ?: busy("busy")
     }
 
     /** Cuts what is written into files of UPLOAD_PART bytes and hands each, with its SHA-1, to [onPart]. */

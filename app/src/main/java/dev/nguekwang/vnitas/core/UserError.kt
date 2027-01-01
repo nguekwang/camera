@@ -16,13 +16,16 @@ class ApiException(val status: Int, val code: String, message: String) : IOExcep
 /** A key, token or setting that could not be kept on this device (the Android Keystore or the storage failed). */
 class NotSavedException(cause: Throwable? = null) : UserError("Could not save on this device. Retry", cause)
 
+/** A call to [service] ("B2" or "GitHub") that never got an answer: no network, refused, timed out, broken off. */
+class NoConnectionException(service: String, cause: Throwable) : IOException("Cannot connect to $service. Check the network", cause)
+
 /** Thrown when the app has not been set up yet. */
 class NotConfiguredException : IOException("The B2 key and bucket are not set. Enter them in temperatio")
 
 object ErrorText {
     fun of(t: Throwable): String = when (t) {
         is UserError -> t.message ?: "An error occurred"
-        is NotConfiguredException -> t.message!!
+        is NotConfiguredException, is NoConnectionException -> t.message!!
         is ApiException -> when (t.status) {
             401 -> t.message ?: "The B2 key is not valid. Check it in temperatio"
             403 -> t.message ?: "Access denied"
@@ -30,25 +33,21 @@ object ErrorText {
             409 -> t.message ?: "A file with the same name already exists"
             413 -> t.message ?: "The file is too large"
             429 -> t.message ?: "Too many requests. Wait a while and retry"
-            502, 503, 504 -> "Could not connect to B2: ${t.message}"
+            502, 503, 504 -> t.message ?: problem("B2", "${t.status}")
             507 -> "B2 storage limit reached"
             400 -> t.message ?: "Invalid request"
             411 -> t.message ?: "File size is unknown"
             else -> "B2 error (${t.status}): ${t.message}"
         }
         is StorageFullException -> "Not enough free space on the device (${Format.size(t.needed)} needed)"
-        is IOException -> network(t, "B2")
-        else -> t.message ?: t.javaClass.simpleName
+        is UnknownHostException, is ConnectException, is SocketTimeoutException, is SSLException ->
+            NoConnectionException("B2", t).message!!
+        is IOException -> "Network error: ${t.message ?: t.javaClass.simpleName}"
+        else -> "Unexpected error (${t.message ?: t.javaClass.simpleName})"
     }
 
-    /** A connection that failed, naming the [service] it was for ("B2" or "GitHub"). */
-    fun network(e: IOException, service: String): String = when (e) {
-        is UnknownHostException -> "$service not found. Check the network"
-        is ConnectException -> "Cannot connect to $service"
-        is SocketTimeoutException -> "The connection timed out"
-        is SSLException -> "Could not establish a secure (HTTPS) connection"
-        else -> "Network error: ${e.message ?: e.javaClass.simpleName}"
-    }
+    /** [service] answered, but not with what was asked for; only waiting helps. [code] says what it was. */
+    fun problem(service: String, code: String): String = "$service had a problem. Retry later ($code)"
 
     /**
      * A failed sync of the B2 list in two short lines: what went wrong, then what to do
@@ -66,7 +65,7 @@ object ErrorText {
                 507 -> "B2 storage full" to "Free space in B2"
                 else -> "B2 error ${t.status}" to "Manual sync again"
             }
-            is UnknownHostException, is ConnectException, is SocketTimeoutException -> "No connection to B2" to "Check the network"
+            is NoConnectionException, is UnknownHostException, is ConnectException, is SocketTimeoutException -> "No connection to B2" to "Check the network"
             is SSLException -> "Secure connection failed" to "Check the network"
             is StorageFullException -> "Device storage full" to "Free space on the device"
             is IOException -> "Network error" to "Check the network"

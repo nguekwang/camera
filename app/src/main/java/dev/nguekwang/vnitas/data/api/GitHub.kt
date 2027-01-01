@@ -2,6 +2,7 @@ package dev.nguekwang.vnitas.data.api
 
 import java.util.Base64
 import dev.nguekwang.vnitas.core.ErrorText
+import dev.nguekwang.vnitas.core.NoConnectionException
 import dev.nguekwang.vnitas.core.UserError
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -43,10 +44,16 @@ class GitHub(
     private val token: () -> String?,
     private val base: String = "https://api.github.com",
 ) {
-    class NoTokenException : UserError("Enter a GitHub token in temperatio")
+    class NoTokenException : UserError("Enter the GitHub token in temperatio")
 
     /** The login of the token's owner: a cheap check that the token works. */
-    suspend fun login(): String = obj(get(url("user")))!!["login"]!!.jsonPrimitive.content
+    suspend fun login(): String = try {
+        obj(get(url("user")))!!["login"]!!.jsonPrimitive.content
+    } catch (e: GitHubException) {
+        // A refused token says what to do; any other answer here is GitHub's trouble, its 403 for too many calls too.
+        if (e.status == 401 || e.status == 403 && !e.detail.contains("rate limit", ignoreCase = true)) throw e
+        throw UserError(ErrorText.problem("GitHub", "${e.status}"), e)
+    }
 
     /** Repositories the token can write to, most recently pushed first. */
     suspend fun repos(): List<GhRepo> {
@@ -170,8 +177,14 @@ class GitHub(
 
     private fun request(u: HttpUrl): Request.Builder {
         val t = token()?.takeIf { it.isNotBlank() } ?: throw NoTokenException()
-        return Request.Builder().url(u)
-            .header("Authorization", "Bearer $t")
+        val b = Request.Builder().url(u)
+        try {
+            b.header("Authorization", "Bearer $t")
+        } catch (e: IllegalArgumentException) {
+            // A character no token has, e.g. from a wrong paste: the same as a token GitHub refuses.
+            throw GitHubException(401, "")
+        }
+        return b
             .header("Accept", "application/vnd.github+json")
             .header("X-GitHub-Api-Version", "2022-11-28")
             .header("User-Agent", "VNITAS")
@@ -186,8 +199,7 @@ class GitHub(
         val (code, text) = try {
             http.newCall(req).execute().use { it.code to it.body.string() }
         } catch (e: IOException) {
-            // Named here: further up, a broken connection is taken for one to B2.
-            throw UserError(ErrorText.network(e, "GitHub"), e)
+            throw NoConnectionException("GitHub", e)
         }
         if (code == 404 && allow404) return@withContext null
         if (code !in 200..299) {
@@ -213,10 +225,10 @@ class GitHub(
 }
 
 /** A refused GitHub call. The text is GitHub's own, with what to do for the usual cases. */
-class GitHubException(val status: Int, detail: String) : UserError(
+class GitHubException(val status: Int, val detail: String) : UserError(
     when (status) {
         401 -> "The GitHub token is not valid. Check it in temperatio"
-        403 -> "The GitHub token may not do this ($detail)"
+        403 -> "The GitHub token lacks a permission ($detail)"
         409 -> "The file changed on GitHub ($detail)"
         422 -> "GitHub refused the change ($detail)"
         else -> "GitHub error ($status): $detail"
