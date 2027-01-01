@@ -151,7 +151,9 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
             Result.success()
         } catch (e: Exception) {
             c.settings.setSyncResult(System.currentTimeMillis(), ErrorText.sync(e))
-            if (runAttemptCount < 3 && e is java.io.IOException && e !is dev.nguekwang.vnitas.core.ApiException) Result.retry() else Result.failure()
+            // Worth another try: a broken connection, and B2 being busy. Any other answer of B2 stays the same.
+            val passing = if (e is dev.nguekwang.vnitas.core.ApiException) e.status == 503 else e is java.io.IOException
+            if (runAttemptCount < 3 && passing) Result.retry() else Result.failure()
         }
     }
 }

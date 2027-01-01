@@ -99,15 +99,15 @@ fun TemperatioScreen(a: Actions) {
                         testing = true
                         scope.launch {
                             val changed = s.bucket != bucket
-                            a.c.settings.setBucket(bucket)
-                            withContext(Dispatchers.IO) {
-                                val key = if (appKey == TOKEN_MASK) a.c.secrets.get()?.appKey.orEmpty() else appKey
-                                a.c.secrets.set(B2Secret(keyId, key))
-                                if (changed) a.c.mediaCache.keys.toList().forEach { k -> runCatching { a.c.mediaCache.removeResource(k) } }
-                            }
-                            appKey = TOKEN_MASK
-                            a.c.resetConnection()
                             testResult = try {
+                                a.c.settings.setBucket(bucket)
+                                withContext(Dispatchers.IO) {
+                                    val key = if (appKey == TOKEN_MASK) a.c.secrets.get()?.appKey.orEmpty() else appKey
+                                    a.c.secrets.set(B2Secret(keyId, key))
+                                    if (changed) a.c.mediaCache.keys.toList().forEach { k -> runCatching { a.c.mediaCache.removeResource(k) } }
+                                }
+                                appKey = TOKEN_MASK
+                                a.c.resetConnection()
                                 val info = a.c.api().info()
                                 a.c.downloadAuth.current(forceRefresh = true)
                                 TestResult.Ok(info)

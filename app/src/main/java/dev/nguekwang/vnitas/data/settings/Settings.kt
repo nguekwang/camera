@@ -1,5 +1,6 @@
 package dev.nguekwang.vnitas.data.settings
 
+import dev.nguekwang.vnitas.core.NotSavedException
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -65,12 +66,20 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun current(): AppSettings = flow.first()
 
-    suspend fun setBucket(bucket: String) = context.dataStore.edit {
-        it[K.BUCKET] = bucket.trim()
-        it.remove(K.PREFIX)
-        // The server URL of 0.5.0 and earlier is not used any more.
-        it.remove(K.API)
+    /** Keeps the bucket's name. Throws [NotSavedException] when the storage fails. */
+    suspend fun setBucket(bucket: String) {
+        try {
+            context.dataStore.edit {
+                it[K.BUCKET] = bucket.trim()
+                it.remove(K.PREFIX)
+                // The server URL of 0.5.0 and earlier is not used any more.
+                it.remove(K.API)
+            }
+        } catch (e: java.io.IOException) {
+            throw NotSavedException(e)
+        }
     }
+
     /** Drops a folder set in 0.27.0 or earlier. True when there was one, so the caller can clear what was cached for it. */
     suspend fun dropOldFolder(): Boolean {
         var had = false

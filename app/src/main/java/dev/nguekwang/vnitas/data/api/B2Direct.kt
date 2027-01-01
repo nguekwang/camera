@@ -97,7 +97,11 @@ class B2Direct(
             .url("$authBase/b2api/v3/b2_authorize_account")
             .header("Authorization", Credentials.basic(cred.keyId.trim(), cred.appKey.trim()))
             .get().build()
-        val body = execute(req)
+        val body = try {
+            execute(req)
+        } catch (e: B2Error) {
+            throw signInError(e)
+        }
         val fresh = parseAuth(body, cred)
         auth = fresh
         fresh
@@ -219,15 +223,26 @@ class B2Direct(
         }
     }
 
+    /** A refused sign-in. Any 401 here means the key itself: "unauthorized" is B2's answer to a wrong one. */
+    private fun signInError(e: B2Error): ApiException = when (e.status) {
+        401 -> keyInvalid()
+        429, 503 -> busy()
+        else -> failed(e)
+    }
+
+    private fun keyInvalid() = ApiException(401, "b2_auth", "The B2 key is invalid or was deleted")
+    private fun busy() = ApiException(503, "b2_busy", "B2 is busy. Retry later")
+    private fun failed(e: B2Error) = ApiException(502, "b2_error", "B2 request failed: ${e.code}")
+
     /** Turns a B2 failure into a message the app can explain. */
     private fun mapError(e: B2Error): ApiException = when {
         e.status == 404 || e.code == "file_not_present" || e.code == "no_such_file" -> ApiException(404, "not_found", "File not found (it may have been deleted)")
         e.status == 401 && e.code == "unauthorized" -> ApiException(403, "b2_forbidden", "The B2 key lacks a permission for this")
-        e.status == 401 || e.status == 403 -> ApiException(401, "b2_auth", "The B2 key is invalid or was deleted")
+        e.status == 401 || e.status == 403 -> keyInvalid()
         e.code == "too_large" -> ApiException(413, "too_large", "Files over 5 GB cannot be uploaded")
         e.code == "cap_exceeded" || e.code == "storage_cap_exceeded" -> ApiException(507, "cap_exceeded", "The B2 storage cap has been reached")
-        e.status == 429 || e.status == 503 -> ApiException(503, "b2_busy", "B2 is busy. Retry later")
-        else -> ApiException(502, "b2_error", "B2 request failed: ${e.code}")
+        e.status == 429 || e.status == 503 -> busy()
+        else -> failed(e)
     }
 
     // --- names ---
@@ -528,7 +543,7 @@ class B2Direct(
             pause(backoff)
             backoff *= 2
         }
-        throw lastError ?: ApiException(503, "b2_busy", "B2 is busy. Retry later")
+        throw lastError ?: busy()
     }
 
     /** Cuts what is written into files of UPLOAD_PART bytes and hands each, with its SHA-1, to [onPart]. */

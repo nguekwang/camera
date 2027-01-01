@@ -4,6 +4,7 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import dev.nguekwang.vnitas.core.NotSavedException
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -57,14 +58,20 @@ class KeystoreText(context: Context, private val alias: String, private val pref
         }
     }
 
+    /** Keeps [text]. Throws [NotSavedException] when the Keystore or the storage fails. */
     @Synchronized
     fun set(text: String) {
-        val plain = text.toByteArray(Charsets.UTF_8)
-        val cipher = Cipher.getInstance(TRANSFORM)
-        cipher.init(Cipher.ENCRYPT_MODE, key())
-        val out = cipher.iv + cipher.doFinal(plain)
-        plain.fill(0)
-        prefs.edit().putString(pref, Base64.encodeToString(out, Base64.NO_WRAP)).commit()
+        val saved = try {
+            val plain = text.toByteArray(Charsets.UTF_8)
+            val cipher = Cipher.getInstance(TRANSFORM)
+            cipher.init(Cipher.ENCRYPT_MODE, key())
+            val out = cipher.iv + cipher.doFinal(plain)
+            plain.fill(0)
+            prefs.edit().putString(pref, Base64.encodeToString(out, Base64.NO_WRAP)).commit()
+        } catch (e: Exception) {
+            throw NotSavedException(e)
+        }
+        if (!saved) throw NotSavedException()
         cache = text
     }
 

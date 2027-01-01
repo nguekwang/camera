@@ -13,6 +13,9 @@ open class UserError(message: String, cause: Throwable? = null) : Exception(mess
 /** A B2 failure or a refused request, with a message the user can read. */
 class ApiException(val status: Int, val code: String, message: String) : IOException(message)
 
+/** A key, token or setting that could not be kept on this device (the Android Keystore or the storage failed). */
+class NotSavedException(cause: Throwable? = null) : UserError("Could not save on this device. Retry", cause)
+
 /** Thrown when the app has not been set up yet. */
 class NotConfiguredException : IOException("The B2 key and bucket are not set. Enter them in temperatio")
 
@@ -33,13 +36,18 @@ object ErrorText {
             411 -> t.message ?: "File size is unknown"
             else -> "B2 error (${t.status}): ${t.message}"
         }
-        is UnknownHostException -> "B2 not found. Check the network"
-        is ConnectException -> "Cannot connect to B2"
+        is StorageFullException -> "Not enough free space on the device (${Format.size(t.needed)} needed)"
+        is IOException -> network(t, "B2")
+        else -> t.message ?: t.javaClass.simpleName
+    }
+
+    /** A connection that failed, naming the [service] it was for ("B2" or "GitHub"). */
+    fun network(e: IOException, service: String): String = when (e) {
+        is UnknownHostException -> "$service not found. Check the network"
+        is ConnectException -> "Cannot connect to $service"
         is SocketTimeoutException -> "The connection timed out"
         is SSLException -> "Could not establish a secure (HTTPS) connection"
-        is StorageFullException -> "Not enough free space on the device (${Format.size(t.needed)} needed)"
-        is IOException -> "Network error: ${t.message ?: t.javaClass.simpleName}"
-        else -> t.message ?: t.javaClass.simpleName
+        else -> "Network error: ${e.message ?: e.javaClass.simpleName}"
     }
 
     /**
