@@ -98,7 +98,7 @@ import kotlinx.coroutines.withContext
 fun docRoute(name: String) = "studio/doc/" + android.net.Uri.encode(name)
 
 /**
- * The officina's document tab: every document, newest first. Tap opens it, long press renames,
+ * The officina's documents sub tab: every document, newest first. Tap opens it, long press renames,
  * copies, writes it out or deletes it. + makes a new one (pick the kind by its extension), the
  * folder symbol brings in a text file from the phone.
  */

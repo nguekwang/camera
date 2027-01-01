@@ -31,7 +31,7 @@ class R8TabsTest {
 
     @Test
     fun everyTabOpens() {
-        for (tab in listOf(TopTab.OFFICINA, TopTab.HORREA, TopTab.TEMPERATIO, TopTab.FONS)) {
+        for (tab in listOf(Tab.OFFICINA, Tab.HORREA, Tab.TEMPERATIO, Tab.FONS)) {
             compose.onNodeWithContentDescription(tab.label).performClick()
             compose.waitForIdle()
         }

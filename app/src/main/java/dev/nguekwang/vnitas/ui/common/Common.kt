@@ -420,16 +420,16 @@ typealias HorreaHeader = @Composable (actions: @Composable RowScope.() -> Unit) 
  * an underline.
  */
 @Composable
-fun SubTabs(selected: Int, tabs: List<Pair<ImageVector, String>>, onSelect: (Int) -> Unit, actions: @Composable RowScope.() -> Unit = {}) {
+fun SubTabs(selected: Int, subTabs: List<Pair<ImageVector, String>>, onSelect: (Int) -> Unit, actions: @Composable RowScope.() -> Unit = {}) {
     Column(Modifier.fillMaxWidth()) {
         // The sub tabs always take the full width, so they sit in the same place on every screen
         // whether or not that screen has symbols of its own.
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-            tabs.forEachIndexed { i, (icon, label) ->
+            subTabs.forEachIndexed { i, (icon, label) ->
                 ToggleSymbol(checked = selected == i, onCheckedChange = { onSelect(i) }) { Icon(icon, label) }
             }
         }
-        // The shown screen's own symbols (search, sort) go on a thin row under the tabs, at the
+        // The shown screen's own symbols (search, sort) go on a thin row under the sub tabs, at the
         // right end; a screen with none adds no height.
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically, content = actions)
     }
@@ -484,9 +484,9 @@ fun ConfirmDialog(
 }
 
 /**
- * The right end of the horrea row, the same on every horrea tab: search, sort, view, always in
- * these three places. A tab without one of them leaves its place empty, so the row of sub tabs
- * keeps one width and the symbols do not move between tabs.
+ * The right end of the horrea row, the same on every horrea sub tab: search, sort, view, always in
+ * these three places. A sub tab without one of them leaves its place empty, so the symbols do not
+ * move between sub tabs.
  */
 @Composable
 fun HorreaActions(onSearch: () -> Unit, sort: (@Composable () -> Unit)? = null, view: (@Composable () -> Unit)? = null) {

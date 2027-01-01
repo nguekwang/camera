@@ -128,13 +128,13 @@ class MainActivity : AppCompatActivity() {
     private val container get() = (application as App).container
 
     /** The tab on screen. */
-    private val tab = MutableStateFlow(TopTab.FONS)
+    private val tab = MutableStateFlow(Tab.FONS)
     private var libraryShown = false
     /** Set when the notification or lock screen asked to open the player. */
     private val openPlayerRequest = MutableStateFlow(false)
     /** Voice search ("play ... on VNITAS"): songs matching this text are played. */
     private val playFromSearch = MutableStateFlow<String?>(null)
-    /** The tab for the Compose screens to show (TopTab name), taken once. */
+    /** The tab for the Compose screens to show (Tab name), taken once. */
     private val openTab = MutableStateFlow<String?>(null)
     private var mode = Mode.PHOTO
 
@@ -182,7 +182,7 @@ class MainActivity : AppCompatActivity() {
     ) { granted ->
         showCameraAllow()
         if (granted) {
-            if (tab.value == TopTab.FONS) startCamera()
+            if (tab.value == Tab.FONS) startCamera()
             askEventFirst()
         } else toast(getString(R.string.camera_denied))
     }
@@ -224,8 +224,8 @@ class MainActivity : AppCompatActivity() {
         // Back on officina, horrea or temperatio (with nothing open there) returns to fons.
         // Added before the Compose screens, so their own back handling comes first.
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(false) {
-            override fun handleOnBackPressed() = showTab(TopTab.FONS)
-        }.also { back -> lifecycleScope.launch { tab.collect { back.isEnabled = it != TopTab.FONS } } })
+            override fun handleOnBackPressed() = showTab(Tab.FONS)
+        }.also { back -> lifecycleScope.launch { tab.collect { back.isEnabled = it != Tab.FONS } } })
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
@@ -278,10 +278,10 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }, ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        findViewById<androidx.compose.ui.platform.ComposeView>(R.id.top_tabs).setContent {
+        findViewById<androidx.compose.ui.platform.ComposeView>(R.id.tabs).setContent {
             VNITASTheme {
-                TopTabsBar(
-                    selected = TopTab.FONS,
+                TabsBar(
+                    selected = Tab.FONS,
                     onSelect = { unlocked { showTab(it) } },
                     windowInsets = androidx.compose.foundation.layout.WindowInsets(0),
                 )
@@ -339,7 +339,7 @@ class MainActivity : AppCompatActivity() {
         showMode()
         CrashLog.showIfAny(this)
         handleLibraryIntent(intent)
-        if (tab.value == TopTab.FONS) {
+        if (tab.value == Tab.FONS) {
             if (granted(Manifest.permission.CAMERA)) startCamera()
             else askCamera.launch(Manifest.permission.CAMERA)
             // With the camera not yet allowed, the event is asked once it is (askCamera).
@@ -362,7 +362,7 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         showLabels()
         // Coming back from Android's settings with the camera now allowed: start it at once.
-        if (cameraAllow.visibility == View.VISIBLE && granted(Manifest.permission.CAMERA) && tab.value == TopTab.FONS) {
+        if (cameraAllow.visibility == View.VISIBLE && granted(Manifest.permission.CAMERA) && tab.value == Tab.FONS) {
             startCamera()
         }
         showCameraAllow()
@@ -401,22 +401,22 @@ class MainActivity : AppCompatActivity() {
         if (!search && !openPlayer) return
         if (search) playFromSearch.value = intent?.getStringExtra(android.app.SearchManager.QUERY).orEmpty()
         if (openPlayer) openPlayerRequest.value = true
-        unlocked { showTab(TopTab.HORREA) }
+        unlocked { showTab(Tab.HORREA) }
     }
 
     /** Switches tabs in place. Leaving fons stops a running recording and lets go of the camera. */
-    private fun showTab(next: TopTab) {
+    private fun showTab(next: Tab) {
         if (next == tab.value) return
-        if (tab.value == TopTab.FONS) {
+        if (tab.value == Tab.FONS) {
             recording?.stop()
             if (audio != null) stopAudio()
             ProcessCameraProvider.getInstance(this).addListener({
-                if (tab.value != TopTab.FONS) ProcessCameraProvider.getInstance(this).get().unbindAll()
+                if (tab.value != Tab.FONS) ProcessCameraProvider.getInstance(this).get().unbindAll()
             }, ContextCompat.getMainExecutor(this))
             camera = null
         }
         tab.value = next
-        if (next == TopTab.FONS) {
+        if (next == Tab.FONS) {
             library.visibility = View.GONE
             cameraScreen.visibility = View.VISIBLE
             showLabels()
@@ -431,7 +431,7 @@ class MainActivity : AppCompatActivity() {
                 AppRoot(
                     container = container, player = player, openPlayer = openPlayerRequest,
                     playFromSearch = playFromSearch, openTab = openTab,
-                    onFons = { showTab(TopTab.FONS) },
+                    onFons = { showTab(Tab.FONS) },
                     // The first tab asked for is the start screen, so nothing navigates before the graph is set.
                     start = next.route ?: "horrea",
                 )
@@ -462,7 +462,7 @@ class MainActivity : AppCompatActivity() {
      * unlock first, so it waits there for the shutter.
      */
     private fun askEventFirst() {
-        if (tab.value != TopTab.FONS || events.current != null || snapping || mode == Mode.DOCUMENT) return
+        if (tab.value != Tab.FONS || events.current != null || snapping || mode == Mode.DOCUMENT) return
         if (dialogOpen || eventPrompt.value != null || busy || capturing) return
         if (root.uri == null && getSystemService(KeyguardManager::class.java).isKeyguardLocked) return
         startEvent(null)
@@ -552,7 +552,7 @@ class MainActivity : AppCompatActivity() {
         val future = ProcessCameraProvider.getInstance(this)
         future.addListener({
             val provider = future.get()
-            if (tab.value != TopTab.FONS) return@addListener
+            if (tab.value != Tab.FONS) return@addListener
             val previewUseCase = Preview.Builder().build().also {
                 it.surfaceProvider = preview.surfaceProvider
             }

@@ -19,7 +19,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
  * officina: what is made from scratch (the studio). horrea: the storage (the B2 library).
  * temperatio: every setting, the camera's folders included.
  */
-enum class TopTab(val icon: ImageVector, val label: String, val route: String?) {
+enum class Tab(val icon: ImageVector, val label: String, val route: String?) {
     FONS(Icons.Filled.MoveToInbox, "fons", null),
     OFFICINA(Icons.Filled.Brush, "officina", "studio"),
     HORREA(Icons.Filled.Warehouse, "horrea", "horrea"),
@@ -27,13 +27,13 @@ enum class TopTab(val icon: ImageVector, val label: String, val route: String?) 
 }
 
 @Composable
-fun TopTabsBar(
-    selected: TopTab,
-    onSelect: (TopTab) -> Unit,
+fun TabsBar(
+    selected: Tab,
+    onSelect: (Tab) -> Unit,
     windowInsets: WindowInsets = NavigationBarDefaults.windowInsets,
 ) {
     NavigationBar(windowInsets = windowInsets) {
-        TopTab.entries.forEach { t ->
+        Tab.entries.forEach { t ->
             NavigationBarItem(
                 selected = t == selected,
                 onClick = { if (t != selected) onSelect(t) },

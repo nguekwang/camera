@@ -40,7 +40,7 @@ Android versions to check: behavior differs between 8.0 to 12 (output is estimat
 
 ## Files on the device (0.4.0)
 
-- [ ] Open from the row with the phone symbol in the Files tab; the key button opens the "All files access" setting. After turning it on and coming back, the list appears
+- [ ] Open from the row with the phone symbol in the documents sub tab (formerly the Files tab); the key button opens the "All files access" setting. After turning it on and coming back, the list appears
 - [ ] Used/total space of internal storage matches the Settings app. With a memory card inserted, its row appears too
 - [ ] Images have thumbnails. Tapping a file lets you choose an app to open it
 - [ ] New folder, rename, copy and paste, move and paste, and delete are each reflected. Copying to a place with the same name adds "(1)"

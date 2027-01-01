@@ -37,8 +37,8 @@ import dev.nguekwang.vnitas.ui.search.SearchScreen
 import dev.nguekwang.vnitas.ui.temperatio.TemperatioScreen
 import dev.nguekwang.vnitas.ui.theme.VNITASTheme
 import dev.nguekwang.vnitas.ui.horrea.HorreaScreen
-import dev.nguekwang.vnitas.TopTab
-import dev.nguekwang.vnitas.TopTabsBar
+import dev.nguekwang.vnitas.Tab
+import dev.nguekwang.vnitas.TabsBar
 import kotlinx.coroutines.flow.MutableStateFlow
 
 @UnstableApi
@@ -82,7 +82,7 @@ fun AppRoot(
         // before that throws (0.35.0 to 0.36.1 closed when temperatio was the first tab opened).
         LaunchedEffect(wantTab, route != null) {
             if (route == null) return@LaunchedEffect
-            val tab = wantTab?.let { name -> TopTab.entries.firstOrNull { it.name == name } } ?: return@LaunchedEffect
+            val tab = wantTab?.let { name -> Tab.entries.firstOrNull { it.name == name } } ?: return@LaunchedEffect
             openTab.value = null
             tab.route?.let { actions.openTab(it) }
         }
@@ -103,11 +103,11 @@ fun AppRoot(
             bottomBar = {
                 if (showBars) Column {
                     if (now.mediaId != null) MiniPlayer(now, player, onOpen = { nav.navigate("nowplaying") { launchSingleTop = true } })
-                    TopTabsBar(
+                    TabsBar(
                         selected = when {
-                            r.startsWith("studio") -> TopTab.OFFICINA
-                            r == "temperatio" -> TopTab.TEMPERATIO
-                            else -> TopTab.HORREA
+                            r.startsWith("studio") -> Tab.OFFICINA
+                            r == "temperatio" -> Tab.TEMPERATIO
+                            else -> Tab.HORREA
                         },
                         onSelect = { t ->
                             val r = t.route

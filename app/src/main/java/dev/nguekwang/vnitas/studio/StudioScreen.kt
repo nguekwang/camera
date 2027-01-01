@@ -85,7 +85,7 @@ enum class Shape(val width: Int, val height: Int, val icon: ImageVector, val lab
 }
 
 /**
- * The studio: works made from scratch. One tab each for images, songs, movies and documents; each lists its
+ * The studio: works made from scratch. One sub tab each for images, songs, movies and documents; each lists its
  * works (newest first). Tap opens one, long press renames, copies or deletes it, + makes a new one.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
@@ -93,10 +93,10 @@ enum class Shape(val width: Int, val height: Int, val icon: ImageVector, val lab
 @Composable
 fun StudioScreen(a: Actions) {
     val context = LocalContext.current
-    var tab by rememberSaveable { mutableIntStateOf(0) }
-    // The last tab is documents (DocsPane), which are plain files rather than works.
-    val docs = tab == StudioKind.entries.size
-    val kind = StudioKind.entries[if (docs) 0 else tab]
+    var sub by rememberSaveable { mutableIntStateOf(0) }
+    // The last sub tab is documents (DocsPane), which are plain files rather than works.
+    val docs = sub == StudioKind.entries.size
+    val kind = StudioKind.entries[if (docs) 0 else sub]
     val store = remember(kind) { ProjectStore(context, kind) }
     var version by remember { mutableIntStateOf(0) }
     val projects = remember(kind, version) { store.list() }
@@ -122,7 +122,7 @@ fun StudioScreen(a: Actions) {
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            SubTabs(tab, StudioKind.entries.map { it.icon() to it.dir } + (Icons.Filled.EditNote to "doc"), { tab = it })
+            SubTabs(sub, StudioKind.entries.map { it.icon() to it.dir } + (Icons.Filled.EditNote to "doc"), { sub = it })
             if (docs) {
                 DocsPane(a)
             } else if (projects.isEmpty()) {

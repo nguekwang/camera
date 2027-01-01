@@ -84,7 +84,7 @@ class MusicGroupsViewModel(c: AppContainer) : ViewModel() {
 @UnstableApi
 @Composable
 fun MusicScreen(a: Actions, header: HorreaHeader = { ToolRow(actions = it) }) {
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var shown by rememberSaveable { mutableIntStateOf(0) }
     var sort by rememberSaveable { mutableStateOf(SortOrder.NAME) }
     var viewMenu by remember { mutableStateOf(false) }
     val views = listOf(
@@ -97,13 +97,13 @@ fun MusicScreen(a: Actions, header: HorreaHeader = { ToolRow(actions = it) }) {
             HorreaActions(
                 onSearch = { a.nav.navigate("search") },
                 // Only the track list has an order to pick; albums, artists and playlists keep theirs.
-                sort = if (tab == 0) ({ SortMenu(sort) { sort = it } }) else null,
+                sort = if (shown == 0) ({ SortMenu(sort) { sort = it } }) else null,
                 view = {
                     Box {
-                        IconButton(onClick = { viewMenu = true }) { Icon(views[tab].first, views[tab].second) }
+                        IconButton(onClick = { viewMenu = true }) { Icon(views[shown].first, views[shown].second) }
                         AppDropdownMenu(expanded = viewMenu, onDismissRequest = { viewMenu = false }) {
                             views.forEachIndexed { i, (icon, label) ->
-                                AppMenuItem(onClick = { tab = i; viewMenu = false }, selected = i == tab) { Icon(icon, label) }
+                                AppMenuItem(onClick = { shown = i; viewMenu = false }, selected = i == shown) { Icon(icon, label) }
                             }
                         }
                     }
@@ -116,18 +116,18 @@ fun MusicScreen(a: Actions, header: HorreaHeader = { ToolRow(actions = it) }) {
                 Text("  $pending", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        when (tab) {
-            0 -> SongsTab(a, sort)
-            1 -> AlbumsTab(a)
-            2 -> ArtistsTab(a)
-            else -> PlaylistsTab(a)
+        when (shown) {
+            0 -> SongsList(a, sort)
+            1 -> AlbumsList(a)
+            2 -> ArtistsList(a)
+            else -> PlaylistsList(a)
         }
     }
 }
 
 @UnstableApi
 @Composable
-private fun SongsTab(a: Actions, sort: SortOrder) {
+private fun SongsList(a: Actions, sort: SortOrder) {
     val query = FileQuery(kinds = setOf(MediaKind.AUDIO), sort = sort)
     val vm: QueryViewModel = viewModel(key = query.toString()) { QueryViewModel(a.c, query) }
     val marks: MarksViewModel = viewModel { MarksViewModel(a.c) }
@@ -160,7 +160,7 @@ private fun SongsTab(a: Actions, sort: SortOrder) {
 
 @UnstableApi
 @Composable
-private fun AlbumsTab(a: Actions) {
+private fun AlbumsList(a: Actions) {
     val vm: MusicGroupsViewModel = viewModel { MusicGroupsViewModel(a.c) }
     val albums = vm.albums.collectAsLazyPagingItems()
     if (albums.itemCount == 0) return EmptyState(Icons.Filled.Album)
@@ -179,7 +179,7 @@ private fun AlbumsTab(a: Actions) {
 
 @UnstableApi
 @Composable
-private fun ArtistsTab(a: Actions) {
+private fun ArtistsList(a: Actions) {
     val vm: MusicGroupsViewModel = viewModel { MusicGroupsViewModel(a.c) }
     val artists = vm.artists.collectAsLazyPagingItems()
     if (artists.itemCount == 0) return EmptyState(Icons.Filled.Person)
@@ -205,7 +205,7 @@ private fun ArtistsTab(a: Actions) {
 
 @UnstableApi
 @Composable
-private fun PlaylistsTab(a: Actions) {
+private fun PlaylistsList(a: Actions) {
     val lists by a.c.repository.playlists().collectAsState(initial = emptyList())
     var creating by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<Long?>(null) }

@@ -94,8 +94,8 @@ import dev.nguekwang.vnitas.ui.theme.DarkGray
 
 /** The file manager overview: storage by type, clean-up suggestions, categories, folders. */
 /**
- * The horrea documents tab: every file that is not a video, song or photo (PDF, text, office
- * files...), the same way officina ends with its documents tab. The folders are in the temperatio tab.
+ * The horrea documents sub tab: every file that is not a video, song or photo (PDF, text, office
+ * files...), the same way officina ends with its documents sub tab. The folders are in the temperatio tab.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @UnstableApi

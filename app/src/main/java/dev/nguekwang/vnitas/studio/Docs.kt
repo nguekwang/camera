@@ -4,7 +4,7 @@ import android.content.Context
 import java.io.File
 
 /**
- * Documents: Markdown, program sources, HTML and SVG written in the officina's document tab.
+ * Documents: Markdown, program sources, HTML and SVG written in the officina's documents sub tab.
  *
  * Unlike images, songs and movies, a document is one plain text file kept as it is, under its own
  * name and extension, so the folder can be put under Git as it stands:
