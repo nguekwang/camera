@@ -88,4 +88,23 @@ object Projection {
             service.startForeground(id, notification)
         }
     }
+
+    /**
+     * A failure of a capture that runs with no screen of the app (owner, 2027-01-01: in the
+     * notifications, not an Android Toast). Silent: the channel has low importance, so no sound.
+     */
+    fun failure(context: Context, text: CharSequence) {
+        val nm = context.getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(NotificationChannel(FAILURE_CHANNEL, "Failures", NotificationManager.IMPORTANCE_LOW))
+        val n = Notification.Builder(context, FAILURE_CHANNEL)
+            .setSmallIcon(R.drawable.ic_warning)
+            .setContentText(text)
+            .setStyle(Notification.BigTextStyle().bigText(text))
+            .setAutoCancel(true)
+            .build()
+        runCatching { nm.notify((System.currentTimeMillis() and 0xffff).toInt() + FAILURE_ID_BASE, n) }
+    }
+
+    private const val FAILURE_CHANNEL = "failures"
+    private const val FAILURE_ID_BASE = 40000
 }
