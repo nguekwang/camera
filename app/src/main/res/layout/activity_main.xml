@@ -5,6 +5,14 @@
     android:background="@color/ground"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
+<LinearLayout
+    android:orientation="vertical"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+<FrameLayout
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="1">
 <!-- fons. The preview runs to the left, top and right edges of the screen (behind the status
      bar); only the bottom has the controls. The window insets are applied in MainActivity. -->
 <FrameLayout
@@ -206,11 +214,6 @@
             android:layout_height="0dp"
             android:layout_weight="1" />
     </LinearLayout>
-    <!-- The app's four bottom tabs (Tabs.kt), the same bar as on the other tabs. -->
-    <androidx.compose.ui.platform.ComposeView
-        android:id="@+id/tabs"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content" />
 </LinearLayout>
     <!-- Over the top of the preview, below the status bar: the folder of the running event. -->
     <FrameLayout
@@ -238,6 +241,14 @@
         android:visibility="gone"
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
+</FrameLayout>
+    <!-- The app's four bottom tabs (Tabs.kt): one bar under every tab, so its motion runs on
+         across a switch. -->
+    <androidx.compose.ui.platform.ComposeView
+        android:id="@+id/tabs"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+</LinearLayout>
     <!-- A failure, drawn by the app in its three colors (no Android Toast): the warning sign and
          the reason, in the middle of the screen for a few seconds. Sentences, so left-aligned. -->
     <TextView
