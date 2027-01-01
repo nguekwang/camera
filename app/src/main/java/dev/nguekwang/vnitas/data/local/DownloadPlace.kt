@@ -2,15 +2,16 @@ package dev.nguekwang.vnitas.data.local
 
 import android.content.Context
 import android.media.MediaScannerConnection
-import android.os.Environment
 import dev.nguekwang.vnitas.AppContainer
 import dev.nguekwang.vnitas.data.db.DownloadStatus
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.io.File
 
 /**
  * Where a file downloaded from B2 goes. remote:// is what B2 holds now; a download is a copy on
  * this device, so it belongs in local://, under the same folders as on B2:
- * remote://a/b.mp4 is downloaded to local://remote/a/b.mp4 (on the built-in storage).
+ * remote://a/b.mp4 is downloaded to local://remote/a/b.mp4 (inside the local:// root).
  *
  * Writing there needs "All files access" (the same switch local:// asks for). Until it is on,
  * downloads go to the same tree inside the app's own storage, and [sync] moves them out once it is.
@@ -20,7 +21,7 @@ object DownloadPlace {
 
     /** The top of the downloaded tree: local://remote, or the app's own copy of it without access. */
     fun root(context: Context): File =
-        if (StorageAccess.granted(context)) File(Environment.getExternalStorageDirectory(), FOLDER)
+        if (StorageAccess.granted(context)) File(StorageAccess.volumes(context).first().root, FOLDER)
         else File(context.getExternalFilesDir(null) ?: context.filesDir, FOLDER)
 
     /** The file that [path] on B2 is downloaded to. */
@@ -35,7 +36,14 @@ object DownloadPlace {
      * access was on (or by an older version, under flattened names) to their place in
      * local://remote, and forgets downloads whose file was deleted or moved away in local://.
      */
-    suspend fun sync(context: Context, c: AppContainer) {
+    suspend fun sync(context: Context, c: AppContainer) = lock.withLock { place(context, c) }
+
+    // Called from several screens and at start: one at a time, so two never move the same file.
+    private val lock = Mutex()
+
+    private suspend fun place(context: Context, c: AppContainer) {
+        // The root is on a memory card that is out: nothing was deleted, so forget nothing.
+        if (StorageAccess.granted(context) && !StorageAccess.volumes(context).first().root.isDirectory) return
         val dao = c.db.downloads()
         val changed = mutableListOf<String>()
         for (d in dao.allOnce()) {

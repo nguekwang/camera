@@ -66,6 +66,7 @@ import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -173,15 +174,16 @@ private fun LocalContent(a: Actions, initialPath: String?, initialSelection: Set
         }
         return
     }
-    Browser(a, context, initialPath, initialSelection)
+    // The root may have been changed in temperatio: start again from the new one.
+    val volumes = remember { StorageAccess.volumes(context) }
+    key(volumes) { Browser(a, context, volumes, initialPath, initialSelection) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @UnstableApi
 @Composable
-private fun Browser(a: Actions, context: Context, initialPath: String?, initialSelection: Set<String>) {
+private fun Browser(a: Actions, context: Context, volumes: List<Volume>, initialPath: String?, initialSelection: Set<String>) {
     val scope = rememberCoroutineScope()
-    val volumes = remember { StorageAccess.volumes(context) }
     // "" is the list of volumes; otherwise an absolute folder path.
     var dirPath by rememberSaveable { mutableStateOf(initialPath ?: if (volumes.size == 1) volumes[0].root.absolutePath else "") }
     var sort by rememberSaveable { mutableStateOf(SortOrder.NAME) }

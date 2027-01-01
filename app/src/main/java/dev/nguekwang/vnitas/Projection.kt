@@ -26,10 +26,9 @@ object Projection {
     private const val EXTRA_CODE = "code"
     private const val EXTRA_DATA = "data"
 
-    /** The folder a capture is saved in: the event folder while an event runs, otherwise the screenshot folder, otherwise the save folder. */
+    /** The folder a capture is saved in: the event folder while an event runs, otherwise local://screenshots. */
     fun folder(context: Context): Uri? = EventStore(context).current?.folder
-        ?: SaveFolder(context, SaveFolder.SCREENSHOTS).uri?.let(SaveFolder::rootDocument)
-        ?: SaveFolder(context, SaveFolder.ROOT).uri?.let(SaveFolder::rootDocument)
+        ?: Screenshots.folder(context)
 
     /** The real size and density of the screen. */
     fun metrics(context: Context): DisplayMetrics = DisplayMetrics().also {

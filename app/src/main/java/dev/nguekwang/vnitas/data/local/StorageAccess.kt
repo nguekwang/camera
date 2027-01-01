@@ -10,9 +10,10 @@ import android.os.Environment
 import android.provider.Settings
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import dev.nguekwang.vnitas.SaveFolder
 import java.io.File
 
-/** A storage volume of this device: the built-in storage or a memory card. */
+/** A top of local://: the built-in storage, a memory card, or the folder chosen as the root. */
 data class Volume(val root: File, val removable: Boolean)
 
 /**
@@ -45,11 +46,15 @@ object StorageAccess {
     @androidx.annotation.RequiresApi(30)
     fun settingsListIntent(): Intent = Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)
 
-    /** Built-in storage first, then memory cards that are mounted now. */
+    /**
+     * Where local:// starts: only the folder chosen in temperatio ([SaveFolder]); until one is
+     * chosen, the built-in storage first, then memory cards that are mounted now.
+     */
     fun volumes(context: Context): List<Volume> {
         val out = ArrayList<Volume>()
         @Suppress("DEPRECATION")
         val primary = Environment.getExternalStorageDirectory()
+        SaveFolder(context).file?.let { return listOf(Volume(it, removable = !it.startsWith(primary))) }
         out += Volume(primary, removable = false)
         // App-specific folders exist on every mounted volume; their root is the volume.
         context.getExternalFilesDirs(null).filterNotNull().forEach { dir ->

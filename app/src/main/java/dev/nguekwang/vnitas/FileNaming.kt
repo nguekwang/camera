@@ -67,6 +67,11 @@ object FileNaming {
     fun snapAudioName(now: LocalDateTime = LocalDateTime.now()): String =
         "${stamp.format(now)}.m4a"
 
+    private val stamped = Regex("\\d{8}_\\d{6}( \\(\\d+\\))?\\.\\w+")
+
+    /** Whether the app gave this name: YYYYMMDD_HHMMSS.{ext}, with or without " (n)". */
+    fun isStamped(name: String): Boolean = stamped.matches(name)
+
     /** [name], or "{base} (n).{ext}" with the smallest n that [taken] does not hold. */
     fun unique(name: String, taken: (String) -> Boolean): String {
         if (!taken(name)) return name
