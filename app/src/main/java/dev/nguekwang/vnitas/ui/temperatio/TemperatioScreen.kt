@@ -11,7 +11,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material.icons.automirrored.filled.*
 import androidx.compose.material.icons.filled.*
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.ui.draw.clip
+import dev.nguekwang.vnitas.ui.theme.DarkGray
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -166,12 +173,8 @@ fun TemperatioScreen(a: Actions) {
             }
 
             SectionDivider()
-            // A tap checks for an update and installs it; the line itself says how far it is.
             val update by SelfUpdate.step.collectAsState()
-            ListItem(
-                modifier = Modifier.clickable { SelfUpdate.updateNow() },
-                headlineContent = { Text("v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})${updateText(update)}") },
-            )
+            UpdateArea(update, SelfUpdate::updateNow)
         }
     }
 
@@ -189,15 +192,39 @@ fun TemperatioScreen(a: Actions) {
     }
 }
 
+/**
+ * The app's version in a frame as wide as the fields above. A tap anywhere in it checks for an
+ * update and installs it: a turning mark while that goes on, then "latest" or why it failed.
+ */
+@Composable
+internal fun UpdateArea(update: SelfUpdate.Step?, onClick: () -> Unit) {
+    val shape = OutlinedTextFieldDefaults.shape
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+            .clip(shape).border(1.dp, DarkGray, shape).clickable(onClick = onClick)
+            .heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+    ) {
+        // A label, so centered; the reason of a failure is a sentence, so left-aligned (AGENTS.md).
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})${updateText(update)}", Modifier.weight(1f, fill = false))
+            if (update?.turning == true) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+        }
+        if (update is SelfUpdate.Step.Failed) InfoLine(Icons.Filled.Warning, update.reason, "Could not update", MaterialTheme.colorScheme.error)
+    }
+}
+
 /** What follows the version after a tap on it. */
 internal fun updateText(step: SelfUpdate.Step?): String = when (step) {
-    null -> ""
-    SelfUpdate.Step.Checking -> " \u2026"
-    SelfUpdate.Step.Latest -> " = latest"
+    null, SelfUpdate.Step.Checking, is SelfUpdate.Step.Failed -> ""
+    SelfUpdate.Step.Latest -> " latest"
     is SelfUpdate.Step.Downloading -> " \u2192 v${step.version} ${step.percent}%"
     is SelfUpdate.Step.Waiting -> " \u2192 v${step.version} after playback or recording"
-    is SelfUpdate.Step.Installing -> " \u2192 v${step.version} \u2026"
-    is SelfUpdate.Step.Failed -> "\n${step.reason}"
+    is SelfUpdate.Step.Installing -> " \u2192 v${step.version}"
 }
 
 internal const val TOKEN_MASK = "********"

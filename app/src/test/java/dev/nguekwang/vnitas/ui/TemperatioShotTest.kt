@@ -17,6 +17,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import dev.nguekwang.vnitas.App
+import dev.nguekwang.vnitas.SelfUpdate
 import dev.nguekwang.vnitas.ui.temperatio.TemperatioScreen
 import dev.nguekwang.vnitas.ui.theme.VNITASTheme
 import org.junit.Test
@@ -65,6 +66,19 @@ class TemperatioShotTest {
     @Test fun settingsWithCameraFolders() {
         // No folder chosen yet: both rows show a dash.
         settingsShot("settings-camera-folders")
+    }
+
+    /** The version area in each state after a tap. */
+    @Test fun updateArea() = shoot("settings-update") {
+        androidx.compose.material3.Surface {
+            androidx.compose.foundation.layout.Column {
+                listOf(
+                    null, SelfUpdate.Step.Checking, SelfUpdate.Step.Latest, SelfUpdate.Step.Downloading("0.82.0", 42),
+                    SelfUpdate.Step.Waiting("0.82.0"), SelfUpdate.Step.Installing("0.82.0"),
+                    SelfUpdate.Step.Failed("No connection to GitHub. Check the network"),
+                ).forEach { dev.nguekwang.vnitas.ui.temperatio.UpdateArea(it) {} }
+            }
+        }
     }
 
     /** The banner for a failed sync: what went wrong, then what to do, and no retry button. */

@@ -25,8 +25,8 @@ class SelfUpdateTest {
     @Test
     fun theVersionLineSaysHowFarTheUpdateIs() {
         assertEquals("", updateText(null))
-        assertEquals(" = latest", updateText(SelfUpdate.Step.Latest))
+        assertEquals(" latest", updateText(SelfUpdate.Step.Latest))
         assertEquals(" \u2192 v0.81.0 42%", updateText(SelfUpdate.Step.Downloading("0.81.0", 42)))
-        assertEquals("\nNo connection", updateText(SelfUpdate.Step.Failed("No connection")))
+        assertEquals("", updateText(SelfUpdate.Step.Failed("No connection")))
     }
 }

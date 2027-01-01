@@ -15,6 +15,7 @@ import androidx.lifecycle.ProcessLifecycleOwner
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -55,6 +56,7 @@ object SelfUpdate : DefaultLifecycleObserver {
     private const val KEY_CHECKED_AT = "checked_at"
     private const val KEY_ASK_USER = "ask_user"
     private const val APK = "update.apk"
+    private const val SEEN_MS = 700L
 
     /** How far an update asked for by a tap is; null when none was asked for. */
     sealed interface Step {
@@ -66,6 +68,9 @@ object SelfUpdate : DefaultLifecycleObserver {
         data class Waiting(val version: String) : Step
         data class Installing(val version: String) : Step
         data class Failed(val reason: String) : Step
+
+        /** Something is going on right now: the turning mark shows. */
+        val turning: Boolean get() = this is Checking || this is Downloading || this is Installing
     }
 
     private val _step = MutableStateFlow<Step?>(null)
@@ -127,6 +132,8 @@ object SelfUpdate : DefaultLifecycleObserver {
         if (!busy.compareAndSet(false, true)) return
         scope.launch {
             try {
+                // The answer can come within a blink; leave the turning mark long enough to be seen.
+                delay(SEEN_MS)
                 fetch()
             } catch (e: Exception) {
                 fail(reason(e))
