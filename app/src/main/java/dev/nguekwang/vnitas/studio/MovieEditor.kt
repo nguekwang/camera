@@ -14,6 +14,7 @@ import dev.nguekwang.vnitas.ui.common.TimeText
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
+import android.util.Log
 import android.view.SurfaceView
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -85,6 +86,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import dev.nguekwang.vnitas.playback.HostPlayback
@@ -152,6 +154,11 @@ private fun MovieEditor(a: Actions, project: Project, store: ProjectStore, initi
         object : Player.Listener {
             // Also paused and played from the notification.
             override fun onEvents(p: Player, events: Player.Events) { playing = p.isUnderWay }
+
+            override fun onPlayerError(error: PlaybackException) {
+                Log.w("MovieEditor", "preview", error)
+                a.message("\u26A0")
+            }
         }
     })
 
@@ -217,10 +224,20 @@ private fun MovieEditor(a: Actions, project: Project, store: ProjectStore, initi
                 if (playing) {
                     player.stop()
                 } else {
-                    val comp = MovieIo.composition(project, movie) ?: return@ShownIconButton
-                    player.setComposition(comp)
-                    player.prepare()
-                    player.play()
+                    val m = movie
+                    scope.launch {
+                        val comp = withContext(Dispatchers.IO) { MovieIo.composition(context, project, m) }
+                        if (comp == null || m != movie) return@launch
+                        // A file that is gone or whose length cannot be read.
+                        runCatching {
+                            player.setComposition(comp)
+                            player.prepare()
+                            player.play()
+                        }.onFailure {
+                            Log.w("MovieEditor", "preview", it)
+                            a.message("\u26A0")
+                        }
+                    }
                 }
             }) { PlayIcon(playing) }
             IconButton(onClick = { pickClips.launch(arrayOf("image/*", "video/*")) }) { Icon(Icons.Filled.AddPhotoAlternate, "Add videos and pictures") }
@@ -229,10 +246,11 @@ private fun MovieEditor(a: Actions, project: Project, store: ProjectStore, initi
             IconButton(onClick = { choosing = StudioKind.MUSIC }) { Icon(Icons.Filled.Piano, "Music from a studio song") }
             ShownIconButton(enabled = movie.clips.isNotEmpty() && exporting == null, onClick = {
                 save()
-                val comp = MovieIo.composition(project, movie) ?: return@ShownIconButton
+                val m = movie
                 exporting = 0f
                 scope.launch {
-                    val ok = export(context, comp) { exporting = it }
+                    val comp = withContext(Dispatchers.IO) { MovieIo.composition(context, project, m) }
+                    val ok = comp?.let { c -> export(context, c) { exporting = it } }
                     val out = ok?.let { file ->
                         withContext(Dispatchers.IO) {
                             StudioOutput.copy(context, StudioKind.VIDEO, "video/mp4", "mp4", file).also { file.delete() }

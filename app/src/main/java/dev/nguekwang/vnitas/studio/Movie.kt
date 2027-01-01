@@ -101,7 +101,7 @@ object MovieIo {
 
     private const val OWN = "own_"
 
-    /** The length of a video in milliseconds (0 if unknown). */
+    /** The length of a video or sound in milliseconds (0 if unknown). */
     fun videoLengthMs(context: Context, uri: Uri): Long = runCatching {
         retrieve(context, uri) { r -> r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLong() ?: 0L }
     }.getOrDefault(0L)
@@ -129,8 +129,11 @@ object MovieIo {
         Bitmap.createScaledBitmap(full, (full.width * scale).toInt().coerceAtLeast(1), (full.height * scale).toInt().coerceAtLeast(1), true)
     }.getOrNull()
 
-    /** The whole movie as a Media3 composition, for the preview and for export. */
-    fun composition(project: Project, movie: Movie): Composition? {
+    /**
+     * The whole movie as a Media3 composition, for the preview and for export. Blocks: the preview
+     * needs the length of every video and of the music, and ends the app without it.
+     */
+    fun composition(context: Context, project: Project, movie: Movie): Composition? {
         if (movie.clips.isEmpty()) return null
         val frame = Presentation.createForWidthAndHeight(movie.width, movie.height, Presentation.LAYOUT_SCALE_TO_FIT)
         val items = movie.clips.map { clip ->
@@ -148,7 +151,9 @@ object MovieIo {
             }
             val video = mutableListOf<Effect>(frame)
             if (clip.text.isNotBlank()) video += OverlayEffect(listOf(caption(clip.text, movie.width)))
+            val lengthMs = if (clip.image) 0 else clip.sourceMs.takeIf { it > 0 } ?: videoLengthMs(context, uri)
             EditedMediaItem.Builder(media.build())
+                .apply { if (lengthMs > 0) setDurationUs(lengthMs * 1000) }
                 .setRemoveAudio(clip.muted)
                 .apply { if (clip.image) setFrameRate(30) }
                 .setEffects(Effects(emptyList(), video))
@@ -168,7 +173,10 @@ object MovieIo {
                     }
                 })
             } else emptyList()
-            val music = EditedMediaItem.Builder(MediaItem.fromUri(uri(project, bed.source)))
+            val musicUri = uri(project, bed.source)
+            val musicMs = videoLengthMs(context, musicUri)
+            val music = EditedMediaItem.Builder(MediaItem.fromUri(musicUri))
+                .apply { if (musicMs > 0) setDurationUs(musicMs * 1000) }
                 .setRemoveVideo(true)
                 .setEffects(Effects(audio, emptyList()))
                 .build()

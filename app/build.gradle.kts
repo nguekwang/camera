@@ -24,8 +24,8 @@ android {
         applicationId = "dev.nguekwang.camera"
         minSdk = 26
         targetSdk = 37
-        versionCode = 90
-        versionName = "0.81.1"
+        versionCode = 91
+        versionName = "0.82.0"
     }
 
     // Release builds are signed in GitHub Actions (.github/workflows/release.yml).
@@ -61,7 +61,8 @@ android {
         }
     }
     // The emulator tests (app/src/androidTest) run on r8check; the Robolectric tests stay on debug.
-    testBuildType = "r8check"
+    // SleepPlaybackTest runs with -PtestBuildType=debug (.github/workflows/r8-check.yml).
+    testBuildType = (findProperty("testBuildType") as String?) ?: "r8check"
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
