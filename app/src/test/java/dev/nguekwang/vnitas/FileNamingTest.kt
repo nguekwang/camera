@@ -5,11 +5,11 @@ import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** Event folders are YYYY-MM-DD_{name}; file names are YYYYMMDD-HHMMSS.{ext}, with no prefix and no milliseconds. */
+/** Event folders are YYYYMMDD_{name}; file names are YYYYMMDD-HHMMSS.{ext}, with no prefix and no milliseconds. */
 class FileNamingTest {
     private val at = LocalDateTime.of(2026, 12, 31, 17, 24, 57, 123_000_000)
 
-    @Test fun eventFolder() = assertEquals("2026-12-31_Event", FileNaming.eventFolder("Event", LocalDate.of(2026, 12, 31)))
+    @Test fun eventFolder() = assertEquals("20261231_Event", FileNaming.eventFolder("Event", LocalDate.of(2026, 12, 31)))
 
     @Test fun fileNames() {
         assertEquals("20261231-172457.jpg", FileNaming.photoName(at))

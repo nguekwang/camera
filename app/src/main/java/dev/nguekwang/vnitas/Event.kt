@@ -3,7 +3,7 @@ package dev.nguekwang.vnitas
 import android.content.Context
 import android.net.Uri
 
-/** An event: a folder named YYYY-MM-DD_{event_name} that photos, videos and recordings go into. */
+/** An event: a folder named YYYYMMDD_{event_name} that photos, videos and recordings go into. */
 data class Event(val folderName: String, val folder: Uri, val startedAt: Long)
 
 /** The event in progress, kept across restarts. */
