@@ -73,7 +73,7 @@ Signing keys are not kept in the repository.
 
 ## Release
 
-When `main` has a `versionName` in `app/build.gradle.kts` that has no release yet, GitHub Actions (`.github/workflows/release.yml`) publishes a signed APK `VNITAS-{versionName}.apk` as release `v{versionName}` and makes the tag. Merging a pull request that raises `versionName` is enough; the workflow can also be run by hand from the Actions tab. Pull requests only build.
+When a merge into `main` changes the app, GitHub Actions (`.github/workflows/release.yml`) publishes a signed APK `VNITAS-{version}.apk` as release `v{version}` and makes the tag. The version is the last release's with the third number raised; do not write one in a pull request. To start a new series (0.84 to 0.85), raise `appVersion` in `gradle.properties`. The workflow can also be run by hand on `main` from the Actions tab. Pull requests only build.
 
 The keystore lives in the repository's Actions secret `RELEASE_KEYSTORE_BASE64` (the keystore in base64). `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS` and `RELEASE_KEY_PASSWORD` are optional and fall back to the values of the key shared by the owner's apps. It is the same key as earlier APKs, so an installed app updates in place.
 

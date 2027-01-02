@@ -1,16 +1,21 @@
 name: release
 
-# When main gets a versionName (app/build.gradle.kts) that has no release yet, publish a
-# signed APK as release v{versionName}; the release makes the tag. It can also be run by
-# hand (Actions > release > Run workflow). Pull requests only build, to check the build.
+# When something is merged into main that changes the app, publish a signed APK as release
+# v{version}; the release makes the tag. It can also be run by hand on main (Actions > release >
+# Run workflow). Pull requests only build, to check the build.
 #
-# A pull request keeps its signed APK as an artifact. When main gets exactly the tree that a
-# pull request built (the pull request took main in before it was merged), that APK is
-# published as it is instead of being built again, so the release comes out within a minute
-# of the merge. Otherwise the APK is built here.
+# The version is not written in the code: it is the last release's with the third number raised
+# (.github/version.sh), so pull requests do not conflict over it.
 #
-# When more is merged while a run is building, only the run of the newest commit on main
-# publishes, so the release holds every merge and two runs never make the same tag.
+# A pull request builds its APK with the version it will get when it is merged next, and keeps
+# it as an artifact. When main gets exactly the tree that the pull request built (the pull
+# request took main in before it was merged) and the version is still the next one, that APK is
+# published as it is instead of being built again, so the release comes out within a minute of
+# the merge. Otherwise the APK is built here.
+#
+# When more is merged while a run is building, that run is stopped and only the run of the
+# newest commit on main publishes, so the release holds every merge and two runs never make the
+# same tag.
 #
 # The keystore comes from the secret RELEASE_KEYSTORE_BASE64. The alias and passwords
 # fall back to the values of the shared app key when their secrets are not set.
@@ -26,10 +31,9 @@ permissions:
   actions: read
   pull-requests: read
 
-# A new commit on a pull request stops the run of the commit before it. Runs on main and runs
-# started by hand are never stopped.
+# A new commit on a pull request, or on main, stops the run of the commit before it.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -45,34 +49,37 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Read versionName and look for its release
+      - name: Find the next version and whether to publish it
         id: version
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          name=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
-          echo "version=$name" >> "$GITHUB_OUTPUT"
-          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
-            echo "publish=false" >> "$GITHUB_OUTPUT"
-          elif gh release view "v$name" > /dev/null 2>&1; then
-            echo "Release v$name already exists; nothing to publish."
-            echo "publish=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "publish=true" >> "$GITHUB_OUTPUT"
+          versions=$(.github/version.sh)
+          read -r last next <<< "$versions"
+          echo "version=$next" >> "$GITHUB_OUTPUT"
+          publish=false
+          if [ "$GITHUB_EVENT_NAME" != "pull_request" ] && [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            git fetch --quiet --depth=1 origin "refs/tags/v$last:refs/tags/v$last"
+            if git diff --quiet "v$last" HEAD -- app gradle '*.gradle.kts' gradle.properties gradlew \
+              ':!app/src/test' ':!app/src/androidTest'; then
+              echo "The app is the same as in v$last; nothing to publish."
+            else
+              publish=true
+            fi
           fi
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
 
       - name: Take the APK the pull request built
         id: reuse
         if: steps.version.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
           set +e
           repo="$GITHUB_REPOSITORY"
           head=$(.github/same-as-pr.sh)
           if [ -z "$head" ]; then echo "Building."; exit 0; fi
-          id=$(gh api "repos/$repo/actions/artifacts?name=apk-$head&per_page=1" --jq '.artifacts[0].id // empty')
-          if [ -z "$id" ]; then echo "The pull request's APK is not kept; building."; exit 0; fi
+          id=$(gh api "repos/$repo/actions/artifacts?name=apk-$VERSION-$head&per_page=1" --jq '.artifacts[0].id // empty')
+          if [ -z "$id" ]; then echo "The pull request kept no APK of $VERSION; building."; exit 0; fi
           mkdir -p "$RUNNER_TEMP/apk"
           gh api "repos/$repo/actions/artifacts/$id/zip" > "$RUNNER_TEMP/apk.zip" &&
             unzip -o -q "$RUNNER_TEMP/apk.zip" -d "$RUNNER_TEMP/apk" &&
@@ -99,7 +106,7 @@ jobs:
             echo "The secret RELEASE_KEYSTORE_BASE64 is not set." >&2
             exit 1
           fi
-          ./gradlew --no-daemon assembleRelease
+          ./gradlew --no-daemon assembleRelease "-PappVersion=${{ steps.version.outputs.version }}"
           rm -f "$RUNNER_TEMP/release.keystore"
 
       # Kept for main: the same tree merged into main is released from this APK.
@@ -107,7 +114,7 @@ jobs:
         if: github.event_name == 'pull_request' && steps.build.outputs.signed == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: apk-${{ github.event.pull_request.head.sha }}
+          name: apk-${{ steps.version.outputs.version }}-${{ github.event.pull_request.head.sha }}
           path: app/build/outputs/apk/release/app-release.apk
           retention-days: 14
 

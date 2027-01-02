@@ -24,8 +24,12 @@ android {
         applicationId = "dev.nguekwang.camera"
         minSdk = 26
         targetSdk = 37
-        versionCode = 97
-        versionName = "0.84.2"
+        // Do not write a version here: the release workflow gives it (-PappVersion=0.84.3), so
+        // pull requests do not conflict over it. 0.84.3 has the code 84003.
+        val appVersion = property("appVersion") as String
+        val numbers = appVersion.split('.').map { it.toInt() }
+        versionCode = numbers[0] * 1_000_000 + numbers[1] * 1_000 + (numbers.getOrNull(2) ?: 0)
+        versionName = appVersion
     }
 
     // Release builds are signed in GitHub Actions (.github/workflows/release.yml).
