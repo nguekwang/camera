@@ -60,8 +60,8 @@ import kotlinx.coroutines.launch
  * The snaps taken on the fons tab, shown inside the horrea tab with the same viewer as horrea's
  * photos and videos (owner, 2027-01-01: one viewer; opening content from fons switches the tab).
  * The newest snap first. Photos zoom like horrea's photos; videos and audio play in the same
- * player as horrea's videos. Swipe left or right for the next or previous snap; the player's
- * previous and next buttons move between the videos and audio and the screen follows them.
+ * player as horrea's videos. Swipe left or right for the next or previous snap; when the player
+ * itself moves on to the next video or audio the screen follows it.
  * Back returns to the fons tab ([onBack]).
  */
 @UnstableApi
@@ -90,8 +90,9 @@ fun SnapsScreen(c: AppContainer, onBack: () -> Unit) {
     }
     BackHandler(onBack = onBack)
 
-    Box(Modifier.fillMaxSize().background(Ground).swipe(enabled = !state.zoomed) { state.show(state.index + it) }) {
-        val file = state.snaps.getOrNull(state.index)
+    val file = state.snaps.getOrNull(state.index)
+    // Over a photo the swipe is seen here; over a video or audio the player sees it (and leaves its time bar alone).
+    Box(Modifier.fillMaxSize().background(Ground).swipe(enabled = !state.zoomed && (file == null || Snaps.isPhoto(file))) { state.show(state.index + it) }) {
         if (file == null) {
             Text(stringResource(R.string.no_snaps), color = LightGray, modifier = Modifier.align(Alignment.Center))
         } else if (Snaps.isPhoto(file)) {
@@ -102,7 +103,7 @@ fun SnapsScreen(c: AppContainer, onBack: () -> Unit) {
             AndroidView(
                 modifier = Modifier.fillMaxSize(),
                 factory = { ctx ->
-                    AppPlayer.view(ctx, player, onControls = { state.chrome = it }, onZoomed = { state.zoomed = it }).apply {
+                    AppPlayer.view(ctx, player, onControls = { state.chrome = it }, onZoomed = { state.zoomed = it }, onSwipe = { state.show(state.index + it) }).apply {
                         // An audio snap shows the microphone mark where the picture would be.
                         artworkDisplayMode = PlayerView.ARTWORK_DISPLAY_MODE_FIT
                         defaultArtwork = ContextCompat.getDrawable(ctx, R.drawable.ic_snap_audio)
@@ -188,8 +189,8 @@ private class SnapsState(private val context: android.content.Context) {
 
 /**
  * A sideways swipe of 64 dp calls [onSwipe] with +1 (to the left: next) or -1 (to the right:
- * previous). It looks before the player and the photo do, so a swipe works over both; a pinch
- * or a mostly vertical drag is left to them.
+ * previous). It looks before the photo does; a pinch or a mostly vertical drag is left to it.
+ * The player has the same swipe itself ([AppPlayer.view]).
  */
 private fun Modifier.swipe(enabled: Boolean, onSwipe: (Int) -> Unit): Modifier = if (!enabled) this else pointerInput(Unit) {
     val limit = 64.dp.toPx()

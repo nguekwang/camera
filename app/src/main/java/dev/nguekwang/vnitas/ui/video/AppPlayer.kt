@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.sp
 import dev.nguekwang.vnitas.R
 import dev.nguekwang.vnitas.ui.common.TimeText
 import dev.nguekwang.vnitas.ui.theme.VNITASTheme
+import kotlin.math.abs
 import kotlin.math.hypot
 import kotlinx.coroutines.delay
 import androidx.compose.material.icons.Icons
@@ -78,9 +79,12 @@ object AppPlayer {
             .build()
 
     /**
-     * The player's controls: previous, 10 s back, play, 10 s forward, next, then shuffle and
-     * repeat (the same two the music player has) and the time bar. While paused, a pinch zooms
-     * the picture ([ZoomPlayerView]); [onZoomed] tells whether it is zoomed.
+     * The player's view. Its controls are the time bar, shuffle and repeat (the same two the
+     * music player has), subtitles and full screen; they show while paused. The rest is done on
+     * the picture itself ([ZoomPlayerView]): a tap plays and pauses, taps that follow each other
+     * skip 10 s, a swipe to the left or right calls [onSwipe] with +1 or -1 (the next or previous
+     * in the player's list unless given), and while paused a pinch zooms ([onZoomed] tells
+     * whether it is zoomed).
      */
     fun view(
         context: Context,
@@ -88,15 +92,12 @@ object AppPlayer {
         onControls: (Boolean) -> Unit,
         onFullscreen: ((Boolean) -> Unit)? = null,
         onZoomed: (Boolean) -> Unit = {},
+        onSwipe: (Int) -> Unit = { if (it > 0) player.seekToNextMediaItem() else player.seekToPreviousMediaItem() },
     ): PlayerView =
-        ZoomPlayerView(context, onZoomed).apply {
+        ZoomPlayerView(context, onZoomed, onSwipe).apply {
             this.player = player
             // Behind the picture: the ground (#333333), not Media3's pure black.
             setShutterBackgroundColor(0xFF333333.toInt())
-            setShowPreviousButton(true)
-            setShowNextButton(true)
-            setShowRewindButton(true)
-            setShowFastForwardButton(true)
             setShowShuffleButton(true)
             setRepeatToggleModes(RepeatModeUtil.REPEAT_TOGGLE_MODE_ALL or RepeatModeUtil.REPEAT_TOGGLE_MODE_ONE)
             setShowSubtitleButton(true)
@@ -135,16 +136,30 @@ object AppPlayer {
 /**
  * The player's view, with the picture zoomed while the player is paused (owner, 2027-01-02):
  * pinch to zoom (1x to 5x) and drag to move the zoomed picture, as [dev.nguekwang.vnitas.ui.photo.ZoomableImage]
- * does for photos. A tap still shows and hides the controls. Playing again, or another video,
- * returns to 1x.
+ * does for photos. Playing again, or another video, returns to 1x.
  *
- * Taps that follow each other on one half of the picture skip, as in YouTube (owner, 2027-01-02):
- * the second tap and each one after it goes 10 seconds back (left half) or forward (right half),
- * and the sum so far ("10s", "20s"...) shows on that half until the taps stop.
+ * There are no buttons to play, skip or change the video (owner, 2027-01-02). One tap plays or
+ * pauses; the controls that are left show while paused and go when it plays. Taps that follow
+ * each other on one half of the picture skip, as in YouTube: the second tap and each one after
+ * it goes 10 seconds back (left half) or forward (right half), and the sum so far ("10s",
+ * "20s"...) shows on that half until the taps stop; the first tap's play or pause is undone.
+ * A swipe to the left or right calls [onSwipe] with +1 or -1, unless the picture is zoomed
+ * (then it moves the picture) or the finger started on a control.
  */
 @UnstableApi
-private class ZoomPlayerView(context: Context, private val onZoomed: (Boolean) -> Unit) : PlayerView(context) {
+private class ZoomPlayerView(
+    context: Context,
+    private val onZoomed: (Boolean) -> Unit,
+    private val onSwipe: (Int) -> Unit,
+) : PlayerView(context) {
     private val slop = ViewConfiguration.get(context).scaledTouchSlop
+    private val swipeLimit = 64 * resources.displayMetrics.density
+
+    /** This gesture was a swipe; the rest of it is nobody's. */
+    private var swiped = false
+
+    /** Whether it was set to play before the last tap, to undo that tap when it turns out to start a skip. */
+    private var playedBeforeTap = false
     private var scale = 1f
     private var shiftX = 0f
     private var shiftY = 0f
@@ -167,6 +182,7 @@ private class ZoomPlayerView(context: Context, private val onZoomed: (Boolean) -
         skips = 0
         skipped.visibility = GONE
         controllerAutoShow = true
+        if (player?.playWhenReady == false) showController()
     }
     /** The first tap's controls may still be fading in when the second one hides them: hidden again once they are in. */
     private val hideAgain = Runnable { if (skips > 0) hideController() }
@@ -203,10 +219,11 @@ private class ZoomPlayerView(context: Context, private val onZoomed: (Boolean) -
     /** One more skip of the player's 10 seconds to [side], and the sum shown on that half. */
     private fun skip(side: Int) {
         val p = player ?: return
+        // The controls stay away while skipping, also when paused (pausing and seeking would bring them back).
+        controllerAutoShow = false
+        if (skips == 0) p.playWhenReady = playedBeforeTap
         if (side < 0) p.seekBack() else p.seekForward()
         skips++
-        // The controls stay away while skipping, also when paused (a seek would bring them back).
-        controllerAutoShow = false
         hideController()
         removeCallbacks(hideAgain)
         postDelayed(hideAgain, 300)
@@ -216,6 +233,28 @@ private class ZoomPlayerView(context: Context, private val onZoomed: (Boolean) -
         skipped.visibility = VISIBLE
         removeCallbacks(hideSkipped)
         postDelayed(hideSkipped, SKIP_SHOWN_MS)
+    }
+
+    /** A tap on the picture: play or pause, and the controls are there while paused. */
+    override fun performClick(): Boolean {
+        val p = player ?: return false
+        playedBeforeTap = p.playWhenReady
+        val playing = p.playWhenReady && p.playbackState != Player.STATE_IDLE && p.playbackState != Player.STATE_ENDED
+        if (playing) {
+            p.pause()
+            showController()
+        } else {
+            // Prepares or starts from the beginning when that is needed.
+            androidx.media3.common.util.Util.handlePlayButtonAction(p)
+            hideController()
+        }
+        return true
+    }
+
+    private fun cancelControls(ev: MotionEvent) {
+        val cancel = MotionEvent.obtain(ev).apply { action = MotionEvent.ACTION_CANCEL }
+        super.dispatchTouchEvent(cancel)
+        cancel.recycle()
     }
 
     private val reset = object : Player.Listener {
@@ -243,9 +282,20 @@ private class ZoomPlayerView(context: Context, private val onZoomed: (Boolean) -
         val action = ev.actionMasked
         if (action == MotionEvent.ACTION_DOWN) {
             mine = false
+            swiped = false
             startX = ev.x
             startY = ev.y
             downSide = if (onControl(ev)) 0 else if (ev.x < width / 2f) -1 else 1
+        }
+        if (swiped) return true
+        if (!mine && action == MotionEvent.ACTION_MOVE && ev.pointerCount == 1 && downSide != 0 && scale == 1f) {
+            val dx = ev.x - startX
+            if (abs(dx) > swipeLimit && abs(dx) > 2 * abs(ev.y - startY)) {
+                swiped = true
+                cancelControls(ev)
+                onSwipe(if (dx < 0) 1 else -1)
+                return true
+            }
         }
         if (!mine && action == MotionEvent.ACTION_UP) {
             val tap = hypot(ev.x - startX, ev.y - startY) <= slop && ev.eventTime - ev.downTime < ViewConfiguration.getLongPressTimeout()
@@ -255,10 +305,7 @@ private class ZoomPlayerView(context: Context, private val onZoomed: (Boolean) -
             tapSide = side
             tapTime = ev.eventTime
             if (follows) {
-                // Not a tap for the controls.
-                val cancel = MotionEvent.obtain(ev).apply { this.action = MotionEvent.ACTION_CANCEL }
-                super.dispatchTouchEvent(cancel)
-                cancel.recycle()
+                cancelControls(ev)
                 skip(side)
                 return true
             }
@@ -273,9 +320,7 @@ private class ZoomPlayerView(context: Context, private val onZoomed: (Boolean) -
             mine = true
             fingers = 0
             parent?.requestDisallowInterceptTouchEvent(true)
-            val cancel = MotionEvent.obtain(ev).apply { this.action = MotionEvent.ACTION_CANCEL }
-            super.dispatchTouchEvent(cancel)
-            cancel.recycle()
+            cancelControls(ev)
         }
         // The middle of the fingers that stay down, and how far they are from it.
         val lifted = if (action == MotionEvent.ACTION_POINTER_UP) ev.actionIndex else -1

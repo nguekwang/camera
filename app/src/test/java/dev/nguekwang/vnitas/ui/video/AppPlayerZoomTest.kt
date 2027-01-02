@@ -19,7 +19,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The paused picture is zoomed by a pinch and moved by a drag; a tap is still the controls' (owner, 2027-01-02). */
+/** What fingers do on the player's picture: pinch and drag while paused, a tap, taps that follow each other, a swipe (owner, 2027-01-02). */
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -40,8 +40,7 @@ class AppPlayerZoomTest {
         val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
         val player = AppPlayer.build(activity)
         var zoomed = false
-        var controls = false
-        val view = AppPlayer.view(activity, player, onControls = { controls = it }, onZoomed = { zoomed = it })
+        val view = AppPlayer.view(activity, player, onControls = {}, onZoomed = { zoomed = it })
         activity.setContentView(FrameLayout(activity).apply { addView(view, ViewGroup.LayoutParams(-1, -1)) })
         shadowOf(Looper.getMainLooper()).idle()
         val picture = view.findViewById<View>(androidx.media3.ui.R.id.exo_content_frame)
@@ -65,12 +64,12 @@ class AppPlayerZoomTest {
         event(view, MotionEvent.ACTION_UP, 5000f to 800f)
         assertEquals(picture.width / 2f, picture.translationX, 0.01f)
 
-        // A tap is not a zoom: it shows or hides the controls as before.
-        val before = controls
+        // A tap is not a zoom: it plays (or pauses).
+        assertFalse(player.playWhenReady)
         event(view, MotionEvent.ACTION_DOWN, 400f to 800f)
         event(view, MotionEvent.ACTION_UP, 400f to 800f)
         shadowOf(Looper.getMainLooper()).idle()
-        assertEquals(!before, controls)
+        assertTrue(player.playWhenReady)
         assertEquals(2f, picture.scaleX, 0.01f)
 
         // Pinched together it is back at 1x, in the middle.
@@ -88,14 +87,14 @@ class AppPlayerZoomTest {
     fun tapsOnOneHalfSkip() {
         val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
         val player = AppPlayer.build(activity)
-        var controls = true
-        val view = AppPlayer.view(activity, player, onControls = { controls = it })
+        val view = AppPlayer.view(activity, player, onControls = {})
         activity.setContentView(FrameLayout(activity).apply { addView(view, ViewGroup.LayoutParams(-1, -1)) })
         view.hideController()
         shadowOf(Looper.getMainLooper()).idle()
         fun tap(x: Float) {
             event(view, MotionEvent.ACTION_DOWN, x to 300f)
             event(view, MotionEvent.ACTION_UP, x to 300f)
+            shadowOf(Looper.getMainLooper()).idle()
         }
         fun labels(): List<android.widget.TextView> {
             val found = mutableListOf<android.widget.TextView>()
@@ -107,14 +106,15 @@ class AppPlayerZoomTest {
             return found
         }
 
-        // The first tap is the controls'; the ones after it on the same half skip and add up.
+        // The first tap plays; the ones after it on the same half undo that, skip and add up.
         tap(700f)
         assertTrue(labels().isEmpty())
-        assertTrue(controls)
+        assertTrue(player.playWhenReady)
         tap(700f)
+        assertFalse(player.playWhenReady)
         assertEquals("10s", labels().single().text.toString())
         shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(700))
-        assertFalse(controls)
+        assertFalse(view.isControllerFullyVisible)
         tap(700f)
         assertEquals("20s", labels().single().text.toString())
         assertTrue(labels().single().translationX > 0f)
@@ -131,6 +131,43 @@ class AppPlayerZoomTest {
         shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(900))
         tap(100f)
         assertTrue(labels().isEmpty())
+        player.release()
+    }
+
+    @Test
+    fun noButtonsAndASwipeChangesTheVideo() {
+        val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+        val player = AppPlayer.build(activity)
+        player.setMediaItems(listOf("a", "b", "c").map { androidx.media3.common.MediaItem.fromUri("file:///none/$it.mp4") })
+        val view = AppPlayer.view(activity, player, onControls = {})
+        activity.setContentView(FrameLayout(activity).apply { addView(view, ViewGroup.LayoutParams(-1, -1)) })
+        shadowOf(Looper.getMainLooper()).idle()
+
+        for (id in listOf(androidx.media3.ui.R.id.exo_prev, androidx.media3.ui.R.id.exo_rew, androidx.media3.ui.R.id.exo_play_pause, androidx.media3.ui.R.id.exo_ffwd, androidx.media3.ui.R.id.exo_next)) assertEquals(null, view.findViewById<View>(id))
+
+        fun swipe(from: Float, to: Float, y: Float = 300f) {
+            event(view, MotionEvent.ACTION_DOWN, from to y)
+            event(view, MotionEvent.ACTION_MOVE, (from + to) / 2 to y)
+            event(view, MotionEvent.ACTION_MOVE, to to y)
+            event(view, MotionEvent.ACTION_UP, to to y)
+            shadowOf(Looper.getMainLooper()).idle()
+        }
+        swipe(600f, 200f)
+        assertEquals(1, player.currentMediaItemIndex)
+        swipe(600f, 200f)
+        assertEquals(2, player.currentMediaItemIndex)
+        swipe(200f, 600f)
+        assertEquals(1, player.currentMediaItemIndex)
+        // A swipe is not a tap.
+        assertFalse(player.playWhenReady)
+
+        // A drag along the time bar is the time bar's.
+        view.showController()
+        repeat(10) { shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(100)) }
+        val bar = view.findViewById<View>(androidx.media3.ui.R.id.exo_progress)
+        val at = IntArray(2).also { bar.getLocationInWindow(it) }
+        swipe(600f, 200f, at[1] + bar.height / 2f)
+        assertEquals(1, player.currentMediaItemIndex)
         player.release()
     }
 }
