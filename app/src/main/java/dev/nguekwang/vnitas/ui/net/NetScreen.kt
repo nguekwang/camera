@@ -7,10 +7,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -19,12 +17,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckBox
 import androidx.compose.material.icons.filled.CheckBoxOutlineBlank
 import androidx.compose.material.icons.filled.Close
@@ -34,14 +30,12 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.DownloadDone
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.Storage
-import androidx.compose.material.icons.filled.TravelExplore
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.Warning
@@ -78,7 +72,6 @@ import dev.nguekwang.vnitas.core.Format
 import dev.nguekwang.vnitas.core.NotConfiguredException
 import dev.nguekwang.vnitas.data.local.StorageAccess
 import dev.nguekwang.vnitas.net.NetFilter
-import dev.nguekwang.vnitas.net.NetFound
 import dev.nguekwang.vnitas.net.NetItem
 import dev.nguekwang.vnitas.net.NetKind
 import dev.nguekwang.vnitas.net.NetQueue
@@ -108,10 +101,7 @@ import kotlinx.coroutines.sync.withLock
 /** One list of one source. [items] is null while it is being read. */
 data class NetList(val items: List<NetItem>? = null, val error: String? = null)
 
-/** What a search by name found. [found] is null while it runs. */
-data class NetHits(val found: List<NetFound>? = null, val error: String? = null)
-
-/** Finds the channel IDs of what was added, one after another, and searches by name. */
+/** Finds the channel IDs of what was added, one after another. */
 @UnstableApi
 class NetSourcesViewModel(private val c: AppContainer) : ViewModel() {
     private val tried = mutableSetOf<String>()
@@ -119,30 +109,6 @@ class NetSourcesViewModel(private val c: AppContainer) : ViewModel() {
     /** The [NetSource.key] of those being looked up. */
     var finding by mutableStateOf(emptySet<String>())
         private set
-
-    /** The last search; null when there is none. */
-    var hits by mutableStateOf<NetHits?>(null)
-        private set
-    private var searching: Job? = null
-
-    fun search(name: String) {
-        endSearch()
-        hits = NetHits()
-        searching = viewModelScope.launch {
-            hits = try {
-                NetHits(c.ytDlp.search(name))
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                NetHits(error = ErrorText.of(e))
-            }
-        }
-    }
-
-    fun endSearch() {
-        searching?.cancel()
-        hits = null
-    }
 
     fun add(source: NetSource) {
         tried -= source.key
@@ -211,16 +177,14 @@ fun NetSourcesScreen(a: Actions) {
     val sources by a.c.net.sources.collectAsState()
     androidx.compose.runtime.LaunchedEffect(Unit) { vm.findRest() }
     NetSources(
-        sources, vm.finding, vm.hits,
+        sources, vm.finding,
         onOpen = { a.nav.navigate("indago/" + android.net.Uri.encode(it.key)) },
         onAdd = {
             vm.add(it)
-            // An address is pasted to save what is there, so it opens at once.
-            if (!it.isChannel) a.nav.navigate("indago/" + android.net.Uri.encode(it.key))
+            // Something is added to see what it lists, so it opens at once.
+            a.nav.navigate("indago/" + android.net.Uri.encode(it.key))
         },
         onRemove = a.c.net::remove,
-        onSearch = vm::search,
-        onSearchEnd = vm::endSearch,
     )
 }
 
@@ -228,35 +192,31 @@ fun NetSourcesScreen(a: Actions) {
 fun NetSources(
     sources: List<NetSource>,
     finding: Set<String>,
-    hits: NetHits? = null,
     onOpen: (NetSource) -> Unit = {},
     onAdd: (NetSource) -> Unit = {},
     onRemove: (NetSource) -> Unit = {},
-    onSearch: (String) -> Unit = {},
-    onSearchEnd: () -> Unit = {},
 ) {
     var text by rememberSaveable { mutableStateOf("") }
     var removing by remember { mutableStateOf<NetSource?>(null) }
     val keyboard = LocalSoftwareKeyboardController.current
-    val clear = { text = ""; onSearchEnd() }
-    // An address or ID is added as it is; anything else is a name to look for on YouTube.
+    // Only an address, a handle or an ID can be added; anything else just narrows the list below.
+    val typed = NetSource.of(text)
     val go = {
-        val typed = text.trim()
-        if (typed.isNotEmpty()) {
+        if (typed != null) {
             keyboard?.hide()
-            NetSource.of(typed)?.let { onAdd(it); clear() } ?: onSearch(typed)
+            text = ""
+            onAdd(typed)
         }
     }
-    BackHandler(enabled = text.isNotEmpty()) { clear() }
+    BackHandler(enabled = text.isNotEmpty()) { text = "" }
     Column(Modifier.fillMaxSize()) {
         OutlinedTextField(
-            value = text, onValueChange = { text = it; onSearchEnd() }, singleLine = true,
+            value = text, onValueChange = { text = it }, singleLine = true,
             leadingIcon = { Icon(Icons.Filled.Search, null) },
-            // Typing alone narrows the list below; this one goes out to YouTube.
-            trailingIcon = if (text.isBlank()) null else ({ IconButton(onClick = go) { Icon(Icons.Filled.TravelExplore, "Search or add") } }),
-            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { go() }),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).semantics { contentDescription = "Name, address or ID" },
+            trailingIcon = if (typed == null) null else ({ IconButton(onClick = go) { Icon(Icons.Filled.Add, "Add") } }),
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Go),
+            keyboardActions = KeyboardActions(onGo = { go() }),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).semantics { contentDescription = "Address, handle or ID" },
         )
         val own = sources.filter { s -> listOf(s.name, s.key, s.channelId.orEmpty()).any { it.contains(text.trim(), ignoreCase = true) } }
         LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
@@ -270,26 +230,6 @@ fun NetSources(
                         }
                     },
                 ) { if (s.key in finding) CircularProgressIndicator(Modifier.size(18.dp)) }
-            }
-            if (hits != null) {
-                if (own.isNotEmpty()) item { Spacer(Modifier.height(16.dp)) }
-                when {
-                    hits.error != null -> item { ErrorBanner(hits.error, go) }
-                    hits.found == null -> item { Reading() }
-                    hits.found.isEmpty() -> item { Nothing() }
-                    else -> items(hits.found, key = { "found " + it.source.same }) { f ->
-                        val have = sources.firstOrNull { it.same == f.source.same }
-                        ListRow(
-                            title = if (f.source.isChannel) f.by else f.source.name,
-                            subtitle = if (f.source.isChannel) f.source.channelId.orEmpty() else f.by,
-                            onClick = { if (have != null) onOpen(have) else onAdd(f.source) }, quiet = true,
-                            leading = {
-                                if (f.source.isChannel) ThumbBox(f.thumb, Icons.Filled.Person, corner = 24.dp)
-                                else ThumbBox(f.thumb, if ("list=" in f.source.page) Icons.AutoMirrored.Filled.QueueMusic else Icons.Filled.Videocam)
-                            },
-                        ) { Icon(if (have != null) Icons.Filled.Check else Icons.Filled.Add, if (have != null) "Added" else "Add") }
-                    }
-                }
             }
         }
     }

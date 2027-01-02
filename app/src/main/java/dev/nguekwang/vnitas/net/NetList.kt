@@ -98,9 +98,6 @@ data class NetSource(
     }
 }
 
-/** Something a search by name found: [source] as it would be added, and whose it is ([by]). */
-data class NetFound(val source: NetSource, val by: String, val thumb: String? = null)
-
 /** The filter as typed. An empty field lets everything through. */
 data class NetFilter(
     val kinds: Set<NetKind> = NetKind.entries.toSet(),
@@ -187,18 +184,6 @@ object NetJson {
         fun text(key: String) = (o[key] as? JsonPrimitive)?.contentOrNull
         return text("channel_id")?.takeIf(NetSource::isChannelId) to if (isChannel) text("uploader_id")?.takeIf { it.startsWith("@") } ?: text("channel") else text("title")
     }
-
-    /**
-     * What a search found. What is going on or not begun is left out, as in a list, and so are
-     * channels with no handle: those YouTube makes for artists ("{name} - Topic"), which list nothing.
-     */
-    fun found(out: String): List<NetFound> = out.lineSequence().filter { it.startsWith("{") }.mapNotNull { line ->
-        val i = item(line, "") ?: return@mapNotNull null
-        val source = NetSource.of(i.url) ?: return@mapNotNull null
-        val (id, title) = about(line, source.isChannel)
-        if (source.isChannel && title?.startsWith("@") != true) return@mapNotNull null
-        NetFound(source.copy(channelId = id, title = title), if (source.isChannel) i.title else i.channel, i.thumb)
-    }.toList()
 
     private fun item(line: String, source: String): NetItem? {
         val o = runCatching { Json.parseToJsonElement(line) as JsonObject }.getOrNull() ?: return null

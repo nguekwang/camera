@@ -9,7 +9,6 @@ import com.yausername.youtubedl_android.YoutubeDLRequest
 import dev.nguekwang.vnitas.core.UserError
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.sync.Mutex
@@ -98,23 +97,6 @@ class YtDlp(private val context: Context, private val http: OkHttpClient) {
         return found
     }
 
-    /** Channels, songs and other videos, and albums and playlists of YouTube that go by [name]. */
-    suspend fun search(name: String): List<NetFound> = coroutineScope {
-        val query = java.net.URLEncoder.encode(name, "UTF-8")
-        // YouTube's own marks for "only channels", "only videos" and "only playlists".
-        listOf("EgIQAg%3D%3D" to 6, "EgIQAQ%3D%3D" to 20, "EgIQAw%3D%3D" to 10).map { (only, most) ->
-            async {
-                NetJson.found(
-                    run(YoutubeDLRequest("https://www.youtube.com/results?search_query=$query&sp=$only").apply {
-                        addOption("--flat-playlist")
-                        addOption("--playlist-items", "1:$most")
-                        addOption("--print", NetJson.TEMPLATE)
-                    }) {},
-                )
-            }
-        }.awaitAll().flatten().distinctBy { it.source.same }
-    }
-
     /** Everything in the list of [source], the newest first. A channel must have its ID ([identify]). */
     suspend fun list(source: NetSource): List<NetItem> = coroutineScope {
         // The uploads hold every kind in their true order, and only the other two lists tell which is which.
@@ -175,6 +157,9 @@ class YtDlp(private val context: Context, private val http: OkHttpClient) {
     private suspend fun run(request: YoutubeDLRequest, progress: (Float) -> Unit): String {
         ready()
         request.addOption("--ignore-config")
+        // A phone's network drops for a moment now and then; one lost page must not lose the whole list.
+        request.addOption("--extractor-retries", "8")
+        request.addOption("--retry-sleep", "extractor:exp=1:8")
         val id = UUID.randomUUID().toString()
         return try {
             runInterruptible(Dispatchers.IO) {
