@@ -51,6 +51,9 @@ data class NetSource(
 
     fun tab(kind: NetKind) = "https://www.youtube.com/channel/$channelId/${kind.tab}"
 
+    /** Equal for two that are the same channel or page, however they were typed. */
+    val same get() = channelId?.takeIf { isChannel } ?: page
+
     fun line() = listOf(key, channelId.orEmpty(), title.orEmpty().replace(Regex("\\s+"), " ")).joinToString("\t")
 
     companion object {
@@ -87,6 +90,9 @@ data class NetSource(
         private fun channel(key: String, path: String) = NetSource(key, "https://www.youtube.com/$path", true)
     }
 }
+
+/** Something a search by name found: [source] as it would be added, and whose it is ([by]). */
+data class NetFound(val source: NetSource, val by: String, val thumb: String? = null)
 
 /** The filter as typed. An empty field lets everything through. */
 data class NetFilter(
@@ -159,7 +165,7 @@ data class NetFilter(
 /** Reads yt-dlp's list: one JSON object per line ([TEMPLATE]). */
 object NetJson {
     const val TEMPLATE = "%(.{id,title,webpage_url,url,duration,timestamp,view_count,live_status,channel," +
-        "playlist_channel,playlist_uploader,playlist_title,uploader,thumbnails})j"
+        "playlist_channel,playlist_uploader,playlist_title,uploader,channel_id,uploader_id,thumbnails})j"
 
     fun items(out: String, source: String): List<NetItem> =
         out.lineSequence().filter { it.startsWith("{") }.mapNotNull { item(it, source) }.distinctBy { it.id }.toList()
@@ -171,6 +177,18 @@ object NetJson {
         fun text(key: String) = (o[key] as? JsonPrimitive)?.contentOrNull
         return text("channel_id")?.takeIf(NetSource::isChannelId) to if (isChannel) text("uploader_id")?.takeIf { it.startsWith("@") } ?: text("channel") else text("title")
     }
+
+    /**
+     * What a search found. What is going on or not begun is left out, as in a list, and so are
+     * channels with no handle: those YouTube makes for artists ("{name} - Topic"), which list nothing.
+     */
+    fun found(out: String): List<NetFound> = out.lineSequence().filter { it.startsWith("{") }.mapNotNull { line ->
+        val i = item(line, "") ?: return@mapNotNull null
+        val source = NetSource.of(i.url) ?: return@mapNotNull null
+        val (id, title) = about(line, source.isChannel)
+        if (source.isChannel && title?.startsWith("@") != true) return@mapNotNull null
+        NetFound(source.copy(channelId = id, title = title), if (source.isChannel) i.title else i.channel, i.thumb)
+    }.toList()
 
     private fun item(line: String, source: String): NetItem? {
         val o = runCatching { Json.parseToJsonElement(line) as JsonObject }.getOrNull() ?: return null
@@ -194,7 +212,7 @@ object NetJson {
     private fun thumb(all: JsonArray?): String? {
         val list = all.orEmpty().mapNotNull { it as? JsonObject }.mapNotNull { t ->
             val url = (t["url"] as? JsonPrimitive)?.contentOrNull ?: return@mapNotNull null
-            url to ((t["width"] as? JsonPrimitive)?.doubleOrNull ?: 0.0)
+            (if (url.startsWith("//")) "https:$url" else url) to ((t["width"] as? JsonPrimitive)?.doubleOrNull ?: 0.0)
         }
         return (list.filter { it.second >= 160 }.minByOrNull { it.second } ?: list.firstOrNull())?.first
     }

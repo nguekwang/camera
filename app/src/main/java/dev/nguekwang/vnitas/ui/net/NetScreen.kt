@@ -14,12 +14,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckBox
 import androidx.compose.material.icons.filled.CheckBoxOutlineBlank
 import androidx.compose.material.icons.filled.Close
@@ -29,12 +32,14 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.DownloadDone
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.filled.TravelExplore
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.Warning
@@ -55,8 +60,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -69,6 +76,7 @@ import dev.nguekwang.vnitas.core.Format
 import dev.nguekwang.vnitas.core.NotConfiguredException
 import dev.nguekwang.vnitas.data.local.StorageAccess
 import dev.nguekwang.vnitas.net.NetFilter
+import dev.nguekwang.vnitas.net.NetFound
 import dev.nguekwang.vnitas.net.NetItem
 import dev.nguekwang.vnitas.net.NetKind
 import dev.nguekwang.vnitas.net.NetQueue
@@ -81,11 +89,9 @@ import dev.nguekwang.vnitas.ui.common.AppMenuItem
 import dev.nguekwang.vnitas.ui.common.CancelButton
 import dev.nguekwang.vnitas.ui.common.ConfirmDialog
 import dev.nguekwang.vnitas.ui.common.DialogTitle
-import dev.nguekwang.vnitas.ui.common.EmptyState
 import dev.nguekwang.vnitas.ui.common.ErrorBanner
 import dev.nguekwang.vnitas.ui.common.FillButton
 import dev.nguekwang.vnitas.ui.common.ListRow
-import dev.nguekwang.vnitas.ui.common.NameDialog
 import dev.nguekwang.vnitas.ui.common.OkButton
 import dev.nguekwang.vnitas.ui.common.RowProgress
 import dev.nguekwang.vnitas.ui.common.SectionDivider
@@ -101,7 +107,10 @@ import kotlinx.coroutines.sync.withLock
 /** One list of one source. [items] is null while it is being read. */
 data class NetList(val items: List<NetItem>? = null, val error: String? = null)
 
-/** Finds the channel IDs of what was added, one after another. */
+/** What a search by name found. [found] is null while it runs. */
+data class NetHits(val found: List<NetFound>? = null, val error: String? = null)
+
+/** Finds the channel IDs of what was added, one after another, and searches by name. */
 @UnstableApi
 class NetSourcesViewModel(private val c: AppContainer) : ViewModel() {
     private val tried = mutableSetOf<String>()
@@ -109,6 +118,30 @@ class NetSourcesViewModel(private val c: AppContainer) : ViewModel() {
     /** The [NetSource.key] of those being looked up. */
     var finding by mutableStateOf(emptySet<String>())
         private set
+
+    /** The last search; null when there is none. */
+    var hits by mutableStateOf<NetHits?>(null)
+        private set
+    private var searching: Job? = null
+
+    fun search(name: String) {
+        endSearch()
+        hits = NetHits()
+        searching = viewModelScope.launch {
+            hits = try {
+                NetHits(c.ytDlp.search(name))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                NetHits(error = ErrorText.of(e))
+            }
+        }
+    }
+
+    fun endSearch() {
+        searching?.cancel()
+        hits = null
+    }
 
     fun add(source: NetSource) {
         tried -= source.key
@@ -174,10 +207,12 @@ fun NetSourcesScreen(a: Actions) {
     val sources by a.c.net.sources.collectAsState()
     androidx.compose.runtime.LaunchedEffect(Unit) { vm.findRest() }
     NetSources(
-        sources, vm.finding,
+        sources, vm.finding, vm.hits,
         onOpen = { a.nav.navigate("indago/" + android.net.Uri.encode(it.key)) },
         onAdd = vm::add,
         onRemove = a.c.net::remove,
+        onSearch = vm::search,
+        onSearchEnd = vm::endSearch,
     )
 }
 
@@ -185,45 +220,70 @@ fun NetSourcesScreen(a: Actions) {
 fun NetSources(
     sources: List<NetSource>,
     finding: Set<String>,
+    hits: NetHits? = null,
     onOpen: (NetSource) -> Unit = {},
     onAdd: (NetSource) -> Unit = {},
     onRemove: (NetSource) -> Unit = {},
+    onSearch: (String) -> Unit = {},
+    onSearchEnd: () -> Unit = {},
 ) {
-    var find by rememberSaveable { mutableStateOf("") }
-    var adding by remember { mutableStateOf(false) }
+    var text by rememberSaveable { mutableStateOf("") }
     var removing by remember { mutableStateOf<NetSource?>(null) }
-    if (sources.isEmpty()) {
-        EmptyState(Icons.Filled.Public, Icons.Filled.Add to { adding = true })
-    } else {
-        Column(Modifier.fillMaxSize()) {
-            Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(
-                    value = find, onValueChange = { find = it }, singleLine = true,
-                    leadingIcon = { Icon(Icons.Filled.Search, "Find a channel") },
-                    keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
-                    modifier = Modifier.weight(1f),
-                )
-                IconButton(onClick = { adding = true }) { Icon(Icons.Filled.Add, "Add channel") }
+    val keyboard = LocalSoftwareKeyboardController.current
+    val clear = { text = ""; onSearchEnd() }
+    // An address or ID is added as it is; anything else is a name to look for on YouTube.
+    val go = {
+        val typed = text.trim()
+        if (typed.isNotEmpty()) {
+            keyboard?.hide()
+            NetSource.of(typed)?.let { onAdd(it); clear() } ?: onSearch(typed)
+        }
+    }
+    BackHandler(enabled = text.isNotEmpty()) { clear() }
+    Column(Modifier.fillMaxSize()) {
+        OutlinedTextField(
+            value = text, onValueChange = { text = it; onSearchEnd() }, singleLine = true,
+            leadingIcon = { Icon(Icons.Filled.Search, null) },
+            // Typing alone narrows the list below; this one goes out to YouTube.
+            trailingIcon = if (text.isBlank()) null else ({ IconButton(onClick = go) { Icon(Icons.Filled.TravelExplore, "Search or add") } }),
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { go() }),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).semantics { contentDescription = "Name, address or ID" },
+        )
+        val own = sources.filter { s -> listOf(s.name, s.key, s.channelId.orEmpty()).any { it.contains(text.trim(), ignoreCase = true) } }
+        LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
+            items(own, key = { it.key }) { s ->
+                ListRow(
+                    title = s.name, subtitle = s.channelId.orEmpty(),
+                    onClick = { onOpen(s) }, onLongClick = { removing = s }, quiet = true,
+                    leading = {
+                        Box(Modifier.size(40.dp).clip(CircleShape).background(DarkGray), contentAlignment = Alignment.Center) {
+                            if (s.isChannel) Text(s.name.removePrefix("@").take(1).uppercase()) else Icon(Icons.Filled.Public, null)
+                        }
+                    },
+                ) { if (s.key in finding) CircularProgressIndicator(Modifier.size(18.dp)) }
             }
-            val shown = sources.filter { s -> listOf(s.name, s.key, s.channelId.orEmpty()).any { it.contains(find.trim(), ignoreCase = true) } }
-            LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
-                items(shown, key = { it.key }) { s ->
-                    ListRow(
-                        title = s.name, subtitle = s.channelId.orEmpty(),
-                        onClick = { onOpen(s) }, onLongClick = { removing = s }, quiet = true,
-                        leading = {
-                            Box(Modifier.size(40.dp).clip(CircleShape).background(DarkGray), contentAlignment = Alignment.Center) {
-                                if (s.isChannel) Text(s.name.removePrefix("@").take(1).uppercase()) else Icon(Icons.Filled.Public, null)
-                            }
-                        },
-                    ) { if (s.key in finding) CircularProgressIndicator(Modifier.size(18.dp)) }
+            if (hits != null) {
+                if (own.isNotEmpty()) item { SectionDivider() }
+                when {
+                    hits.error != null -> item { ErrorBanner(hits.error, go) }
+                    hits.found == null -> item { Reading() }
+                    hits.found.isEmpty() -> item { Nothing() }
+                    else -> items(hits.found, key = { "found " + it.source.same }) { f ->
+                        val have = sources.firstOrNull { it.same == f.source.same }
+                        ListRow(
+                            title = if (f.source.isChannel) f.by else f.source.name,
+                            subtitle = if (f.source.isChannel) f.source.channelId.orEmpty() else f.by,
+                            onClick = { if (have != null) onOpen(have) else onAdd(f.source) }, quiet = true,
+                            leading = {
+                                if (f.source.isChannel) ThumbBox(f.thumb, Icons.Filled.Person, corner = 24.dp)
+                                else ThumbBox(f.thumb, if ("list=" in f.source.page) Icons.AutoMirrored.Filled.QueueMusic else Icons.Filled.Videocam)
+                            },
+                        ) { Icon(if (have != null) Icons.Filled.Check else Icons.Filled.Add, if (have != null) "Added" else "Add") }
+                    }
                 }
             }
         }
-    }
-    if (adding) NameDialog(Icons.Filled.Add, "", { adding = false }, valid = { NetSource.of(it) != null }) { typed ->
-        adding = false
-        NetSource.of(typed)?.let(onAdd)
     }
     removing?.let { s ->
         ConfirmDialog(Icons.Filled.Delete, s.name, { removing = null }, danger = true) {
@@ -296,10 +356,8 @@ fun NetContent(
             if (showFilter && all != null) item(key = "filter") { FilterFields(filter, channel) { filter = it } }
             when {
                 list.error != null -> item { ErrorBanner(list.error, onRetry) }
-                all == null -> item {
-                    Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(24.dp)) }
-                }
-                shown.isEmpty() -> item { Text("\u2205", Modifier.fillMaxWidth().padding(24.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+                all == null -> item { Reading() }
+                shown.isEmpty() -> item { Nothing() }
                 else -> items(shown, key = { it.id }) { i ->
                     NetRow(i, i.id in picked, i.id in saved, running[i.id]) {
                         if (i.id !in running) picked = if (i.id in picked) picked - i.id else picked + i.id
@@ -348,6 +406,12 @@ fun NetContent(
         dismissButton = { CancelButton { saving = false } },
     )
 }
+
+@Composable
+private fun Reading() = Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(24.dp)) }
+
+@Composable
+private fun Nothing() = Text("\u2205", Modifier.fillMaxWidth().padding(24.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
 
 private fun box(on: Boolean): ImageVector = if (on) Icons.Filled.CheckBox else Icons.Filled.CheckBoxOutlineBlank
 

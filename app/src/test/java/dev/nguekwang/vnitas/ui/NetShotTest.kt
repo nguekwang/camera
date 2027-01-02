@@ -10,10 +10,12 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.snapshots.Snapshot
 import dev.nguekwang.vnitas.OwnClock
+import dev.nguekwang.vnitas.net.NetFound
 import dev.nguekwang.vnitas.net.NetItem
 import dev.nguekwang.vnitas.net.NetKind
 import dev.nguekwang.vnitas.net.NetSource
 import dev.nguekwang.vnitas.ui.net.NetContent
+import dev.nguekwang.vnitas.ui.net.NetHits
 import dev.nguekwang.vnitas.ui.net.NetList
 import dev.nguekwang.vnitas.ui.net.NetSources
 import dev.nguekwang.vnitas.ui.theme.VNITASTheme
@@ -91,6 +93,20 @@ class NetShotTest {
         var opened: NetSource? = null
         shoot("net-0-channels", taps = listOf(200f to 168f)) { NetSources(sources, setOf("@nightferry"), onOpen = { opened = it }) }
         assertEquals(sources[1], opened)
+    }
+
+    /** A name was searched: a tap on one adds it, and on one that is there already opens it. */
+    @Test fun search() {
+        val band = NetSource.of("UC" + "b".repeat(22))!!.copy(title = "@harborband")
+        val song = NetSource.of("https://www.youtube.com/watch?v=v1")!!.copy(title = "Harbor Light (Official Video)")
+        val list = NetSource.of("https://www.youtube.com/playlist?list=PL1")!!.copy(title = "Harbor Album")
+        val hits = NetHits(listOf(NetFound(sources[0], "Sample Music"), NetFound(band, "Harbor Band"), NetFound(song, "Harbor Band"), NetFound(list, "Harbor Band")))
+        val did = mutableListOf<String>()
+        // Below the field (64), the one channel (56) and the divider (17), each found row is 64 high.
+        shoot("net-5-search", taps = listOf(200f to 170f, 200f to 234f)) {
+            NetSources(sources.take(1), emptySet(), hits, onOpen = { did += "open ${it.key}" }, onAdd = { did += "add ${it.key}" })
+        }
+        assertEquals(listOf("open @samplemusic", "add ${band.key}"), did)
     }
 
     @Test fun filterFields() = shoot("net-1-filter") { NetContent(true, NetList(items), setOf("i2"), emptyMap(), filterOpen = true) }

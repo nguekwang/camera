@@ -21,15 +21,16 @@ class NetStore(context: Context) {
     /** The lists read since the app started, by [NetSource.key], so opening a channel again is quick. */
     val lists = java.util.concurrent.ConcurrentHashMap<String, List<NetItem>>()
 
-    fun add(source: NetSource) = set(_sources.value.filter { it.key != source.key } + source)
+    fun add(source: NetSource) = set(once(_sources.value + source))
 
     fun remove(source: NetSource) = set(_sources.value.filter { it.key != source.key })
 
     /** Puts in what was found out about [source]. A channel added twice, as by handle and by ID, stays once. */
     fun update(source: NetSource) = set(
-        _sources.value.map { if (it.key == source.key) source else it }
-            .distinctBy { if (it.isChannel && it.channelId != null) it.channelId else it.key },
+        once(_sources.value.map { if (it.key == source.key) source else it }),
     )
+
+    private fun once(list: List<NetSource>) = list.distinctBy { it.key }.distinctBy { it.same }
 
     @Synchronized
     private fun set(list: List<NetSource>) {

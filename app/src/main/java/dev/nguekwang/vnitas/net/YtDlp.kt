@@ -9,6 +9,7 @@ import com.yausername.youtubedl_android.YoutubeDLRequest
 import dev.nguekwang.vnitas.core.UserError
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.sync.Mutex
@@ -97,6 +98,23 @@ class YtDlp(private val context: Context, private val http: OkHttpClient) {
         return found
     }
 
+    /** Channels, songs and other videos, and albums and playlists of YouTube that go by [name]. */
+    suspend fun search(name: String): List<NetFound> = coroutineScope {
+        val query = java.net.URLEncoder.encode(name, "UTF-8")
+        // YouTube's own marks for "only channels", "only videos" and "only playlists".
+        listOf("EgIQAg%3D%3D" to 6, "EgIQAQ%3D%3D" to 20, "EgIQAw%3D%3D" to 10).map { (only, most) ->
+            async {
+                NetJson.found(
+                    run(YoutubeDLRequest("https://www.youtube.com/results?search_query=$query&sp=$only").apply {
+                        addOption("--flat-playlist")
+                        addOption("--playlist-items", "1:$most")
+                        addOption("--print", NetJson.TEMPLATE)
+                    }) {},
+                )
+            }
+        }.awaitAll().flatten().distinctBy { it.source.same }
+    }
+
     /** Everything in the list of [source], the newest first. A channel must have its ID ([identify]). */
     suspend fun list(source: NetSource): List<NetItem> = coroutineScope {
         // The uploads hold every kind in their true order, and only the other two lists tell which is which.
@@ -116,8 +134,9 @@ class YtDlp(private val context: Context, private val http: OkHttpClient) {
         val out = try {
             run(request) {}
         } catch (e: NetException) {
-            // A channel that has never made any of a kind has no such tab.
-            if (e.message.orEmpty().contains(Regex("does not have an? \\w+ tab"))) "" else throw e
+            // A channel that has never made any of a kind has no such tab, and with no uploads at all no such playlist.
+            val none = e.message.orEmpty().let { it.contains(Regex("does not have an? \\w+ tab")) || source.isChannel && "playlist does not exist" in it }
+            if (none) "" else throw e
         }
         return NetJson.items(out, source.name)
     }
