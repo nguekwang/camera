@@ -192,7 +192,10 @@ fun ListRow(
 fun KeyField(value: String, onValueChange: (String) -> Unit, icon: ImageVector, label: String, placeholder: String, secret: Boolean = false) {
     androidx.compose.material3.OutlinedTextField(
         value = value, onValueChange = { onValueChange(it.trim()) }, singleLine = true,
-        leadingIcon = { Icon(icon, label) }, placeholder = { Text(placeholder) },
+        // Centered (AGENTS.md); the empty right end is as wide as the symbol, so it is the middle of the field.
+        leadingIcon = { Icon(icon, label) }, trailingIcon = { Spacer(Modifier.size(24.dp)) },
+        placeholder = { Text(placeholder, Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center) },
+        textStyle = androidx.compose.material3.LocalTextStyle.current.copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center),
         visualTransformation = if (secret) androidx.compose.ui.text.input.PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
             keyboardType = if (secret) androidx.compose.ui.text.input.KeyboardType.Password else androidx.compose.ui.text.input.KeyboardType.Ascii,
@@ -389,6 +392,43 @@ fun DialogTitle(icon: ImageVector, text: String? = null) {
         if (text != null) {
             Spacer(Modifier.width(10.dp))
             Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** A round-cornered #666666 outline around one group of the temperatio tab. Groups in frames need no divider between them. */
+@Composable
+fun GroupFrame(onClick: (() -> Unit)? = null, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    val shape = androidx.compose.material3.OutlinedTextFieldDefaults.shape
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+            .clip(shape).border(1.dp, dev.nguekwang.vnitas.ui.theme.DarkGray, shape)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+        content = content,
+    )
+}
+
+/** The first line of a [GroupFrame]: whose group it is as a symbol, its main [value] in the middle, and a symbol button at the right end if any. */
+@Composable
+fun GroupLine(icon: ImageVector, label: String, value: String, trailing: (@Composable () -> Unit)? = null) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { Icon(icon, label, tint = MaterialTheme.colorScheme.onSurface) }
+        Text(value, Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
+        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { trailing?.invoke() }
+    }
+}
+
+/** A page over the whole screen, opened from a symbol. The device's back gesture closes it. */
+@Composable
+fun FullPage(onClose: () -> Unit, content: @Composable () -> Unit) {
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = onClose, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        androidx.compose.material3.Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            NoDimBehind()
+            content()
         }
     }
 }

@@ -3,31 +3,24 @@ package dev.nguekwang.vnitas.ui.temperatio
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import dev.nguekwang.vnitas.ui.common.KeyField
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.CloudSync
+import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import dev.nguekwang.vnitas.core.ErrorText
 import dev.nguekwang.vnitas.data.api.GitHub
+import dev.nguekwang.vnitas.data.local.AppHistory
+import dev.nguekwang.vnitas.data.local.HistoryEntry
 import dev.nguekwang.vnitas.ui.Actions
+import dev.nguekwang.vnitas.ui.common.GroupFrame
+import dev.nguekwang.vnitas.ui.common.GroupLine
 import dev.nguekwang.vnitas.ui.common.InfoLine
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -40,40 +33,54 @@ import kotlinx.coroutines.withContext
  * A new token pasted over it replaces it (there is no delete button, like the B2 key).
  */
 @Composable
-fun GitHubSettings(a: Actions) {
-    val scope = rememberCoroutineScope()
-    var token by remember { mutableStateOf("") }
-    var testing by remember { mutableStateOf(false) }
-    var result by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
+internal fun GitHubSettings(a: Actions, f: GitHubForm, scope: CoroutineScope) {
     LaunchedEffect(Unit) {
-        if (withContext(Dispatchers.IO) { a.c.ghToken.hasStored() }) token = TOKEN_MASK
+        if (f.loaded) return@LaunchedEffect
+        if (withContext(Dispatchers.IO) { a.c.ghToken.hasStored() }) {
+            f.token = TOKEN_MASK
+            // Whose token it is, as of the last time it worked.
+            f.user = runCatching { a.c.history.of(AppHistory.GITHUB) }.getOrNull()?.firstOrNull { it.ok }?.account.orEmpty()
+        }
+        f.loaded = true
     }
 
-    Column(Modifier.padding(horizontal = 16.dp)) {
-        KeyField(token, { token = it }, Icons.Filled.Code, "GitHub token", "github_pat_", secret = true)
+    GroupFrame {
+        GroupLine(Icons.Filled.Code, "GitHub", f.user.ifEmpty { "\u2014" })
+        KeyField(f.token, { f.token = it }, Icons.Filled.Key, "GitHub token", "github_pat_", secret = true)
         // Connect and Guide side by side, the same as the B2 key's.
-        KeyButtons(Guides.GH, testing, "Save and check the GitHub token", onConnect = {
-                if (token.isBlank()) {
-                    result = false to ErrorText.of(GitHub.NoTokenException())
-                    return@KeyButtons
+        KeyButtons(Guides.GH, f.testing, "Save and check the GitHub token", onConnect = {
+            if (f.token.isBlank()) {
+                f.result = false to ErrorText.of(GitHub.NoTokenException())
+                return@KeyButtons
+            }
+            f.testing = true
+            scope.launch {
+                val (ok, text) = try {
+                    if (f.token != TOKEN_MASK) withContext(Dispatchers.IO) { a.c.ghToken.set(f.token) }
+                    f.token = TOKEN_MASK
+                    true to a.c.github.login()
+                } catch (e: Exception) {
+                    false to ErrorText.of(e)
                 }
-                testing = true
-                scope.launch {
-                    result = try {
-                        if (token != TOKEN_MASK) withContext(Dispatchers.IO) { a.c.ghToken.set(token) }
-                        token = TOKEN_MASK
-                        true to a.c.github.login()
-                    } catch (e: Exception) {
-                        false to ErrorText.of(e)
-                    }
-                    testing = false
-                }
+                f.result = ok to text
+                if (ok) f.user = text
+                a.c.history.add(HistoryEntry(AppHistory.GITHUB, "connect", ok, account = text.takeIf { ok }, error = text.takeIf { !ok }))
+                f.testing = false
+            }
         })
-        when (val r = result) {
-            null -> {}
-            else -> if (r.first) InfoLine(Icons.Filled.CheckCircle, r.second, "Connected. GitHub user")
+        f.result?.let { (ok, text) ->
+            if (ok) InfoLine(Icons.Filled.CheckCircle, text, "Connected. GitHub user")
             // The reason stays as text: the warning sign alone would not say how to fix it.
-            else InfoLine(Icons.Filled.Warning, r.second, "Could not connect", MaterialTheme.colorScheme.error)
+            else InfoLine(Icons.Filled.Warning, text, "Could not connect", MaterialTheme.colorScheme.error)
         }
     }
+}
+
+/** What the GitHub field holds, and how the last check ended. */
+internal class GitHubForm {
+    var loaded = false
+    var user by mutableStateOf("")
+    var token by mutableStateOf("")
+    var testing by mutableStateOf(false)
+    var result by mutableStateOf<Pair<Boolean, String>?>(null)
 }
