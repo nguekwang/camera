@@ -1,7 +1,9 @@
 <resources>
     <!-- The shutter row and the audio controls take turns at the bottom. With the
-         same height, the mode strip above them stays put when the mode changes. -->
-    <dimen name="bottom_bar_height">132dp</dimen>
+         same height, the mode strip above them stays put when the mode changes.
+         Low enough that a 3:4 preview fits at the full width of the owner's phone: at 132dp it
+         was 9px short, which left a thin line of the ground on each side (2027-01-02). -->
+    <dimen name="bottom_bar_height">124dp</dimen>
     <!-- One pill (a rectangle with a half circle at each end) for every control
          drawn as a shape: the snap/save toggle, the selected mode in the mode
          strip and the four buttons. All of them have this size. -->
