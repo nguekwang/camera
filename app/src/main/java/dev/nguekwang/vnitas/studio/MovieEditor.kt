@@ -4,6 +4,7 @@ import dev.nguekwang.vnitas.ui.common.ToggleSymbol
 import dev.nguekwang.vnitas.ui.common.AppAlertDialog
 import dev.nguekwang.vnitas.ui.common.PlayIcon
 import dev.nguekwang.vnitas.ui.common.EditorBar
+import dev.nguekwang.vnitas.ui.common.ExportButton
 import dev.nguekwang.vnitas.ui.common.ShownIconButton
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
@@ -59,7 +60,6 @@ import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.MusicOff
 import androidx.compose.material.icons.filled.Piano
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Title
@@ -257,7 +257,7 @@ private fun MovieEditor(a: Actions, project: Project, store: ProjectStore, initi
             IconButton(onClick = { choosing = StudioKind.IMAGE }) { Icon(Icons.Filled.Brush, "Add a studio picture") }
             IconButton(onClick = { pickMusic.launch(arrayOf("audio/*")) }) { Icon(Icons.Filled.LibraryMusic, "Music from a file") }
             IconButton(onClick = { choosing = StudioKind.MUSIC }) { Icon(Icons.Filled.Piano, "Music from a studio song") }
-            ShownIconButton(enabled = movie.clips.isNotEmpty() && exporting == null, onClick = {
+            ExportButton("Save as a video", enabled = movie.clips.isNotEmpty() && exporting == null) {
                 save()
                 val m = movie
                 exporting = 0f
@@ -272,7 +272,7 @@ private fun MovieEditor(a: Actions, project: Project, store: ProjectStore, initi
                     exporting = null
                     if (out == null) a.message("\u26A0")
                 }
-            }) { Icon(Icons.Filled.Save, "Save as a video") }
+            }
         }
         exporting?.let { LinearProgressIndicator(progress = { it }, modifier = Modifier.fillMaxWidth()) }
 
