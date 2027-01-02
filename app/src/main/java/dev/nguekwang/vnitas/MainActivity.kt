@@ -225,9 +225,16 @@ class MainActivity : AppCompatActivity(), DialogHost {
         library = findViewById(R.id.library)
         // Back on officina, horrea or temperatio (with nothing open there) returns to fons.
         // Added before the Compose screens, so their own back handling comes first.
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(false) {
-            override fun handleOnBackPressed() = showTab(Tab.FONS)
-        }.also { back -> lifecycleScope.launch { tab.collect { back.isEnabled = it != Tab.FONS } } })
+        // On fons it stays on and hands over to Android's plain way out, so that Android does not
+        // shrink the screen during the gesture.
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (tab.value != Tab.FONS) return showTab(Tab.FONS)
+                isEnabled = false
+                onBackPressedDispatcher.onBackPressed()
+                isEnabled = true
+            }
+        })
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {

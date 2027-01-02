@@ -95,10 +95,13 @@ fun FileActionsSheet(a: Actions, paths: List<String>, onDismiss: () -> Unit, onC
         // No see-through shade behind the sheet (owner, 2026-12-31): a #666666 outline marks its edge.
         ModalBottomSheet(
             onDismissRequest = onDismiss,
+            // Material shrinks the sheet during the back gesture; the BackHandler below closes it without that.
+            properties = androidx.compose.material3.ModalBottomSheetProperties(shouldDismissOnBackPress = false),
             scrimColor = androidx.compose.ui.graphics.Color.Transparent,
             modifier = Modifier.border(1.dp, dev.nguekwang.vnitas.ui.theme.DarkGray, BottomSheetDefaults.ExpandedShape),
         ) {
             dev.nguekwang.vnitas.ui.common.NoDimBehind()
+            androidx.activity.compose.BackHandler(onBack = onDismiss)
             Column(Modifier.navigationBarsPadding()) {
                 Text(
                     single?.name ?: "${files.size}",

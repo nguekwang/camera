@@ -37,7 +37,8 @@
         </intent>
     </queries>
 
-    <!-- enableOnBackInvokedCallback is off: Android does not shrink the screen during the back gesture. -->
+    <!-- enableOnBackInvokedCallback: off, so that Android does not shrink the screen during the back
+         gesture. On in MainActivity only, whose screens follow the finger themselves (Slide.kt). -->
     <application
         android:name=".App"
         android:allowBackup="false"
@@ -53,6 +54,7 @@
         android:theme="@style/Theme.VNITAS">
         <activity
             android:name=".MainActivity"
+            android:enableOnBackInvokedCallback="true"
             android:exported="true"
             android:taskAffinity="dev.nguekwang.vnitas"
             android:launchMode="singleTask"

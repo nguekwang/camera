@@ -7,7 +7,6 @@ import androidx.compose.material.icons.filled.*
 import android.content.pm.ActivityInfo
 import android.content.Context
 import dev.nguekwang.vnitas.Fixed
-import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -82,10 +81,6 @@ class VideoPlayerActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Going back closes the player at once, like every other screen (AppRoot.kt).
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, 0)
-        }
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val path = intent.getStringExtra(EXTRA_PATH) ?: return finish()

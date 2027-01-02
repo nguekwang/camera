@@ -3,7 +3,9 @@ package dev.nguekwang.vnitas.ui
 import dev.nguekwang.vnitas.ui.common.NoticeSnackbar
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -19,6 +21,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NamedNavArgument
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -64,7 +68,6 @@ fun AppRoot(
         val actions = remember(nav) { Actions(container, player, nav, context, scope, snackbar) }
         val backStack by nav.currentBackStackEntryAsState()
         val route = backStack?.destination?.route
-        val now by player.state.collectAsState()
         val wantPlayer by openPlayer.collectAsState()
         val searchToPlay by playFromSearch.collectAsState()
         val controller by player.controller.collectAsState()
@@ -106,85 +109,92 @@ fun AppRoot(
             }
         }
 
-        // The bar is there from the first frame (route is still null then), so nothing jumps.
-        val r = route ?: start
-        val showBars = !r.startsWith("photo/") && r != "nowplaying" && r != "snaps" && !r.startsWith("studio/")
-        Scaffold(
-            snackbarHost = { SnackbarHost(snackbar) { NoticeSnackbar(it) } },
-            bottomBar = {
-                if (showBars) Column {
-                    if (now.mediaId != null) MiniPlayer(now, player, onOpen = { nav.navigate("nowplaying") { launchSingleTop = true } })
-                    TabsBar(
-                        selected = when {
-                            r.startsWith("studio") -> Tab.OFFICINA
-                            r == "temperatio" -> Tab.TEMPERATIO
-                            else -> Tab.HORREA
-                        },
-                        onSelect = { t ->
-                            val r = t.route
-                            if (r == null) onFons() else actions.openTab(r)
-                        },
-                    )
+        NavHost(
+            nav, startDestination = start, modifier = Modifier.fillMaxSize(),
+            enterTransition = { if (actions.isTabSwitch(initialState, targetState)) EnterTransition.None else Slide.open },
+            exitTransition = { if (actions.isTabSwitch(initialState, targetState)) ExitTransition.None else Slide.cover },
+            popEnterTransition = { if (actions.isTabSwitch(initialState, targetState)) EnterTransition.None else Slide.uncover },
+            popExitTransition = { if (actions.isTabSwitch(initialState, targetState)) ExitTransition.None else Slide.close },
+            predictivePopEnterTransition = { edge -> Slide.uncoverByFinger(edge) },
+            predictivePopExitTransition = { edge -> Slide.closeByFinger(edge) },
+        ) {
+            fun page(route: String, arguments: List<NamedNavArgument> = emptyList(), content: @Composable (NavBackStackEntry) -> Unit) =
+                composable(route, arguments) { e -> Page(actions, route, onFons) { content(e) } }
+
+            page("horrea") { HorreaScreen(actions) }
+            page("studio") { dev.nguekwang.vnitas.studio.StudioScreen(actions) }
+            page("studio/image/{id}") { e -> dev.nguekwang.vnitas.studio.ImageEditorScreen(actions, e.arguments?.getString("id") ?: "") }
+            page("studio/music/{id}") { e -> dev.nguekwang.vnitas.studio.MusicEditorScreen(actions, e.arguments?.getString("id") ?: "") }
+            page("studio/video/{id}") { e -> dev.nguekwang.vnitas.studio.MovieEditorScreen(actions, e.arguments?.getString("id") ?: "") }
+            page("studio/doc/{name}") { e -> dev.nguekwang.vnitas.studio.DocEditorScreen(actions, e.arguments?.getString("name") ?: "") }
+            page("search") { SearchScreen(actions) }
+            page("temperatio") { TemperatioScreen(actions) }
+            page("nowplaying") { NowPlayingScreen(actions) }
+            page("snaps") {
+                dev.nguekwang.vnitas.ui.snaps.SnapsScreen(container) {
+                    nav.popBackStack()
+                    onFons()
                 }
-            },
-        ) { padding ->
-            // Going back shows the screen before at once: no shrinking, no fading, also during the back gesture.
-            NavHost(
-                nav, startDestination = start, modifier = Modifier.padding(padding),
-                popEnterTransition = { EnterTransition.None },
-                popExitTransition = { ExitTransition.None },
-                predictivePopEnterTransition = { EnterTransition.None },
-                predictivePopExitTransition = { ExitTransition.None },
-            ) {
-                composable("horrea") { HorreaScreen(actions) }
-                composable("studio") { dev.nguekwang.vnitas.studio.StudioScreen(actions) }
-                composable("studio/image/{id}") { e -> dev.nguekwang.vnitas.studio.ImageEditorScreen(actions, e.arguments?.getString("id") ?: "") }
-                composable("studio/music/{id}") { e -> dev.nguekwang.vnitas.studio.MusicEditorScreen(actions, e.arguments?.getString("id") ?: "") }
-                composable("studio/video/{id}") { e -> dev.nguekwang.vnitas.studio.MovieEditorScreen(actions, e.arguments?.getString("id") ?: "") }
-                composable("studio/doc/{name}") { e -> dev.nguekwang.vnitas.studio.DocEditorScreen(actions, e.arguments?.getString("name") ?: "") }
-                composable("search") { SearchScreen(actions) }
-                composable("temperatio") { TemperatioScreen(actions) }
-                composable("nowplaying") { NowPlayingScreen(actions) }
-                composable("snaps") {
-                    dev.nguekwang.vnitas.ui.snaps.SnapsScreen(container) {
-                        nav.popBackStack()
-                        onFons()
-                    }
-                }
-                composable("downloads") { DownloadsScreen(actions) }
-                composable("local") { LocalScreen(actions) }
-                composable(
-                    "github?repo={repo}&branch={branch}&path={path}",
-                    arguments = listOf("repo", "branch", "path").map { n -> navArgument(n) { type = NavType.StringType; defaultValue = "" } },
-                ) { e ->
-                    val arg = { n: String -> e.arguments?.getString(n) ?: "" }
-                    dev.nguekwang.vnitas.ui.roots.GitHubScreen(actions, arg("repo"), arg("branch"), arg("path"))
-                }
-                composable("list/{source}") { e -> ListScreen(actions, e.arguments?.getString("source") ?: "other") }
-                composable(
-                    "browse?path={path}",
-                    arguments = listOf(navArgument("path") { type = NavType.StringType; defaultValue = "" }),
-                ) { e -> BrowseScreen(actions, e.arguments?.getString("path") ?: "") }
-                composable("tracks/{type}/{key}") { e ->
-                    TrackListScreen(actions, e.arguments?.getString("type") ?: "album", e.arguments?.getString("key") ?: "")
-                }
-                composable(
-                    "photo/{qid}/{index}?path={path}",
-                    arguments = listOf(
-                        navArgument("qid") { type = NavType.IntType },
-                        navArgument("index") { type = NavType.IntType },
-                        navArgument("path") { type = NavType.StringType; defaultValue = "" },
-                    ),
-                ) { e ->
-                    PhotoViewerScreen(
-                        actions,
-                        e.arguments?.getInt("qid") ?: 0,
-                        e.arguments?.getInt("index") ?: -1,
-                        e.arguments?.getString("path") ?: "",
-                    )
-                }
+            }
+            page("downloads") { DownloadsScreen(actions) }
+            page("local") { LocalScreen(actions) }
+            page(
+                "github?repo={repo}&branch={branch}&path={path}",
+                arguments = listOf("repo", "branch", "path").map { n -> navArgument(n) { type = NavType.StringType; defaultValue = "" } },
+            ) { e ->
+                val arg = { n: String -> e.arguments?.getString(n) ?: "" }
+                dev.nguekwang.vnitas.ui.roots.GitHubScreen(actions, arg("repo"), arg("branch"), arg("path"))
+            }
+            page("list/{source}") { e -> ListScreen(actions, e.arguments?.getString("source") ?: "other") }
+            page(
+                "browse?path={path}",
+                arguments = listOf(navArgument("path") { type = NavType.StringType; defaultValue = "" }),
+            ) { e -> BrowseScreen(actions, e.arguments?.getString("path") ?: "") }
+            page("tracks/{type}/{key}") { e ->
+                TrackListScreen(actions, e.arguments?.getString("type") ?: "album", e.arguments?.getString("key") ?: "")
+            }
+            page(
+                "photo/{qid}/{index}?path={path}",
+                arguments = listOf(
+                    navArgument("qid") { type = NavType.IntType },
+                    navArgument("index") { type = NavType.IntType },
+                    navArgument("path") { type = NavType.StringType; defaultValue = "" },
+                ),
+            ) { e ->
+                PhotoViewerScreen(
+                    actions,
+                    e.arguments?.getInt("qid") ?: 0,
+                    e.arguments?.getInt("index") ?: -1,
+                    e.arguments?.getString("path") ?: "",
+                )
             }
         }
     }
 }
 
+/**
+ * One screen with its own bottom bar. The bar belongs to the screen, so it moves with it and the
+ * screen never changes size halfway. Its ground is solid: two screens overlap while they move.
+ */
+@UnstableApi
+@Composable
+private fun Page(actions: Actions, route: String, onFons: () -> Unit, content: @Composable () -> Unit) {
+    val now by actions.player.state.collectAsState()
+    val showBars = !route.startsWith("photo/") && route != "nowplaying" && route != "snaps" && !route.startsWith("studio/")
+    Scaffold(
+        snackbarHost = { SnackbarHost(actions.snackbar) { NoticeSnackbar(it) } },
+        bottomBar = {
+            if (showBars) Column {
+                if (now.mediaId != null) MiniPlayer(now, actions.player, onOpen = { actions.nav.navigate("nowplaying") { launchSingleTop = true } })
+                TabsBar(
+                    selected = when {
+                        route.startsWith("studio") -> Tab.OFFICINA
+                        route == "temperatio" -> Tab.TEMPERATIO
+                        else -> Tab.HORREA
+                    },
+                    onSelect = { t -> t.route?.let { actions.openTab(it) } ?: onFons() },
+                )
+            }
+        },
+    ) { padding -> Box(Modifier.fillMaxSize().padding(padding)) { content() } }
+}
