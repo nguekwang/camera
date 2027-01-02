@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -161,7 +163,7 @@ fun KeyButtons(guide: Guide, testing: Boolean, connectDescription: String, onCon
 
 /**
  * The guide page, full screen. The device's back gesture closes it. No headings (AGENTS.md): the
- * first-time steps and the later-time steps are two groups split by the shared divider, centered
+ * first-time steps and the later-time steps are two groups set apart by space, centered
  * down. The steps are sentences, left-aligned.
  */
 @Composable
@@ -177,7 +179,7 @@ fun GuidePage(guide: Guide, onClose: () -> Unit) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Steps(guide.firstTime)
-                    dev.nguekwang.vnitas.ui.common.SectionDivider()
+                    Spacer(Modifier.height(16.dp))
                     Steps(guide.laterTimes)
                 }
             }

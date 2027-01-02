@@ -80,7 +80,6 @@ import dev.nguekwang.vnitas.ui.common.EmptyState
 import dev.nguekwang.vnitas.ui.common.FileRow
 import dev.nguekwang.vnitas.ui.common.ProgressLine
 import dev.nguekwang.vnitas.ui.common.ValueBar
-import dev.nguekwang.vnitas.ui.common.SectionDivider
 import dev.nguekwang.vnitas.data.db.MediaFile
 import dev.nguekwang.vnitas.data.db.PlaybackPosition
 import dev.nguekwang.vnitas.ui.common.FolderRow
@@ -184,18 +183,15 @@ fun StoragePanel(a: Actions) {
 /** The entry at the top of a folder (B2 or this phone) that goes on with the file played last, [at] where it stopped. */
 @Composable
 fun ContinueRow(title: String, at: PlaybackPosition, onClick: () -> Unit) {
-    Column {
-        ListItem(
-            modifier = Modifier.clickable(interactionSource = null, indication = null, onClick = onClick),
-            leadingContent = { Icon(Icons.Filled.Restore, "Continue", tint = MaterialTheme.colorScheme.onSurface) },
-            headlineContent = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-            supportingContent = {
-                if (at.durationMs > 0) ValueBar(Format.duration(at.positionMs), Format.duration(at.durationMs), at.positionMs.toFloat() / at.durationMs)
-                else Text(Format.duration(at.positionMs), style = MaterialTheme.typography.bodySmall)
-            },
-        )
-        SectionDivider()
-    }
+    ListItem(
+        modifier = Modifier.clickable(interactionSource = null, indication = null, onClick = onClick),
+        leadingContent = { Icon(Icons.Filled.Restore, "Continue", tint = MaterialTheme.colorScheme.onSurface) },
+        headlineContent = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        supportingContent = {
+            if (at.durationMs > 0) ValueBar(Format.duration(at.positionMs), Format.duration(at.durationMs), at.positionMs.toFloat() / at.durationMs)
+            else Text(Format.duration(at.positionMs), style = MaterialTheme.typography.bodySmall)
+        },
+    )
 }
 
 /** Folder browser with multi-select, upload and new folder. */
