@@ -77,6 +77,7 @@ import dev.nguekwang.vnitas.net.NetKind
 import dev.nguekwang.vnitas.net.NetQueue
 import dev.nguekwang.vnitas.net.NetSort
 import dev.nguekwang.vnitas.net.NetSource
+import dev.nguekwang.vnitas.ui.files.Selection
 import dev.nguekwang.vnitas.ui.files.SelectionRow
 import dev.nguekwang.vnitas.ui.files.rememberSelection
 import dev.nguekwang.vnitas.ui.Actions
@@ -294,14 +295,15 @@ fun NetContent(
     var showFilter by rememberSaveable { mutableStateOf(filterOpen) }
     var audio by rememberSaveable { mutableStateOf(false) }
     var b2 by rememberSaveable { mutableStateOf(true) }
-    var picked by remember(filter) { mutableStateOf(emptySet<String>()) }
+    // Picked entries, by id (the shared selection: a long press starts it); a new filter starts with none.
+    val selection = remember(filter) { Selection() }
+    val picked = selection.paths
     var saving by remember { mutableStateOf(false) }
 
     // The only thing on a page is what was wanted.
     androidx.compose.runtime.LaunchedEffect(list.items) {
-        list.items?.singleOrNull()?.let { if (!channel && it.id !in saved && it.id !in running) picked = setOf(it.id) }
+        list.items?.singleOrNull()?.let { if (!channel && it.id !in saved && it.id !in running) selection.set(setOf(it.id)) }
     }
-    BackHandler(enabled = picked.isNotEmpty()) { picked = emptySet() }
     val all = list.items
     val shown = remember(all, filter, sort) { filter.apply(all.orEmpty(), sort) }
     Column(Modifier.fillMaxSize()) {
@@ -309,7 +311,7 @@ fun NetContent(
             // Select all takes what the filter shows, without what is saved already or on its way.
             val free = shown.filter { it.id !in saved && it.id !in running }.map { it.id }
             val full = free.isNotEmpty() && picked.containsAll(free)
-            IconButton(onClick = { picked = if (full) emptySet() else picked + free }) { Icon(box(full), "Select all") }
+            IconButton(onClick = { selection.set(if (full) emptySet() else picked + free) }) { Icon(box(full), "Select all") }
             Text("${shown.size} / ${all.size}", Modifier.weight(1f))
             SortButton(sort) { sort = it }
             ToggleSymbol(showFilter, { showFilter = it }) { Icon(Icons.Filled.FilterList, "Filter") }
@@ -322,16 +324,15 @@ fun NetContent(
                 all == null -> item { Reading() }
                 shown.isEmpty() -> item { Nothing() }
                 else -> items(shown, key = { it.id }) { i ->
-                    NetRow(i, i.id in picked, i.id in saved, running[i.id]) {
-                        if (i.id !in running) picked = if (i.id in picked) picked - i.id else picked + i.id
-                    }
+                    // Nothing to open here: a tap only picks or drops once a long press has started.
+                    NetRow(i, selection.checked(i.id), i.id in saved, running[i.id],
+                        onClick = { if (i.id !in running) selection.tap(i.id) {} },
+                        onLongClick = { if (i.id !in running) selection.toggle(i.id) })
                 }
             }
         }
-        if (picked.isNotEmpty()) {
-            BottomRow {
-                IconButton(onClick = { picked = emptySet() }) { Icon(Icons.Filled.Close, "Clear selection") }
-                Text("${picked.size}")
+        if (selection.active) {
+            SelectionRow(selection) {
                 FillButton(onClick = { saving = true }) { Icon(Icons.Filled.Download, "Save") }
             }
         } else if (running.isNotEmpty()) {
@@ -361,7 +362,7 @@ fun NetContent(
         confirmButton = {
             OkButton({
                 saving = false
-                if (onSave(list.items.orEmpty().filter { it.id in picked }, audio, b2)) picked = emptySet()
+                if (onSave(list.items.orEmpty().filter { it.id in picked }, audio, b2)) selection.clear()
             })
         },
         dismissButton = { CancelButton { saving = false } },
@@ -383,21 +384,16 @@ private fun BottomRow(content: @Composable RowScope.() -> Unit) = Row(
 )
 
 @Composable
-private fun NetRow(i: NetItem, picked: Boolean, saved: Boolean, progress: Float?, onClick: () -> Unit) {
+private fun NetRow(i: NetItem, checked: Boolean?, saved: Boolean, progress: Float?, onClick: () -> Unit, onLongClick: () -> Unit) {
     ListRow(
         title = i.title,
         subtitle = listOfNotNull(
             i.at?.let(Format::date), i.seconds?.let { Format.duration(it * 1000) }, i.views?.let { "%,d".format(java.util.Locale.US, it) },
         ).joinToString("  "),
-        onClick = onClick,
+        onClick = onClick, onLongClick = onLongClick, checked = checked, quiet = true,
         leading = {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Icon(box(picked), if (picked) "Picked" else "Not picked")
-                Box {
-                    ThumbBox(i.thumb, KINDS.first { it.first == i.kind }.second.first)
-                    RowProgress(progress)
-                }
-            }
+            ThumbBox(i.thumb, KINDS.first { it.first == i.kind }.second.first)
+            RowProgress(progress)
         },
     ) {
         if (saved) Icon(Icons.Filled.DownloadDone, "Saved", Modifier.size(18.dp))
