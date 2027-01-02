@@ -6,6 +6,7 @@
 -keep,allowobfuscation class kotlin.io.ByteStreamsKt { *; }
 -keep,allowobfuscation class kotlin.io.CloseableKt { *; }
 -keep,allowobfuscation class kotlin.jvm.internal.DefaultConstructorMarker
+-keep,allowobfuscation class kotlin.jvm.internal.Lambda { *; }
 -keep,allowobfuscation class kotlin.ranges.RangesKt* { *; }
 -keep,allowobfuscation class com.yausername.ffmpeg.FFmpeg { *** INSTANCE; public void init(android.content.Context); }
 -keep,allowobfuscation class com.yausername.youtubedl_android.YoutubeDLRequest { public <init>(java.lang.String); public *** addOption(...); }
