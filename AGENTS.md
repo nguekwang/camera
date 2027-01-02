@@ -42,7 +42,7 @@ These rules apply to every screen of the app. When a rule cannot be met, tell th
 
 ## Behavior
 
-- Silent everywhere: no sounds, vibration, ripples or focus frames on tap. Do not announce successful saves; report only failures.
+- Silent everywhere: no sounds, vibration, ripples or focus frames on tap.
 - The same kind of content always uses the same screen and the same gestures, whichever tab or list it is opened from. Build one viewer per content type and reuse it everywhere.
 - No authentication inside the app.
 - Always save the playback position, with no setting for it. Show a progress line up to the last position in lists, and a "continue" entry at the top of the folder.
