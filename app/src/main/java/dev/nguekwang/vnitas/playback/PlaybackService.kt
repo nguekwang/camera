@@ -290,6 +290,8 @@ class PlaybackService : MediaLibraryService() {
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         savePosition()
+        // A video ends with the app's screens, as it did when it belonged to its own screen.
+        c.video.close()
         if (!exo.playWhenReady || exo.mediaItemCount == 0) stopSelf()
     }
 

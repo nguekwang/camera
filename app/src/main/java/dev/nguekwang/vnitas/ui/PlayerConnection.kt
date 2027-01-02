@@ -68,24 +68,7 @@ class PlayerConnection(private val context: Context) {
     }
 
     private fun update(p: Player) {
-        val md = p.mediaMetadata
-        _state.value = NowPlaying(
-            mediaId = p.currentMediaItem?.mediaId,
-            title = (md.displayTitle ?: md.title ?: "").toString(),
-            artist = (md.artist ?: "").toString(),
-            album = (md.albumTitle ?: "").toString(),
-            artUri = md.artworkUri,
-            isPlaying = p.isPlaying,
-            playWhenReady = p.playWhenReady,
-            buffering = p.playbackState == Player.STATE_BUFFERING,
-            durationMs = p.duration.takeIf { it != C.TIME_UNSET } ?: 0,
-            shuffle = p.shuffleModeEnabled,
-            repeatMode = p.repeatMode,
-            hasNext = p.hasNextMediaItem(),
-            hasPrevious = p.hasPreviousMediaItem(),
-            queueSize = p.mediaItemCount,
-            error = p.playerError?.let { dev.nguekwang.vnitas.core.ErrorText.of(it) },
-        )
+        _state.value = nowPlaying(p)
     }
 
     /** Replaces the queue and starts playback (the service checks the Bluetooth rule). */
@@ -97,16 +80,42 @@ class PlayerConnection(private val context: Context) {
     }
 
     fun togglePlay() {
-        val c = _controller.value ?: return
-        if (c.playWhenReady) c.pause() else {
-            if (c.playbackState == Player.STATE_IDLE) c.prepare()
-            c.play()
-        }
+        _controller.value?.togglePlay()
     }
 
     fun retry() {
         val c = _controller.value ?: return
         c.prepare()
         c.play()
+    }
+}
+
+/** What [p] plays now, for the bar above the tabs and the players: the music's and the video's. */
+fun nowPlaying(p: Player): NowPlaying {
+    val md = p.mediaMetadata
+    return NowPlaying(
+        mediaId = p.currentMediaItem?.mediaId,
+        title = (md.displayTitle ?: md.title ?: "").toString(),
+        artist = (md.artist ?: "").toString(),
+        album = (md.albumTitle ?: "").toString(),
+        artUri = md.artworkUri,
+        isPlaying = p.isPlaying,
+        playWhenReady = p.playWhenReady,
+        buffering = p.playbackState == Player.STATE_BUFFERING,
+        durationMs = p.duration.takeIf { it != C.TIME_UNSET } ?: 0,
+        shuffle = p.shuffleModeEnabled,
+        repeatMode = p.repeatMode,
+        hasNext = p.hasNextMediaItem(),
+        hasPrevious = p.hasPreviousMediaItem(),
+        queueSize = p.mediaItemCount,
+        error = p.playerError?.let { dev.nguekwang.vnitas.core.ErrorText.of(it) },
+    )
+}
+
+/** Pauses what plays, or plays on what is paused. */
+fun Player.togglePlay() {
+    if (playWhenReady) pause() else {
+        if (playbackState == Player.STATE_IDLE) prepare()
+        play()
     }
 }

@@ -112,6 +112,14 @@ class Actions(
         context.startActivity(Intent(context, VideoPlayerActivity::class.java).putExtra(VideoPlayerActivity.EXTRA_PATH, file.path))
     }
 
+    /** The bar's video: its player screen comes up from the bottom, over the screen that stays. */
+    fun openDockedVideo() {
+        context.startActivity(
+            Intent(context, VideoPlayerActivity::class.java),
+            android.app.ActivityOptions.makeCustomAnimation(context, dev.nguekwang.vnitas.R.anim.slide_up, dev.nguekwang.vnitas.R.anim.slide_stay).toBundle(),
+        )
+    }
+
     /**
      * Plays the music of [query] starting at [index]. The queue holds up to
      * 1000 songs around the chosen one, so huge libraries stay light.

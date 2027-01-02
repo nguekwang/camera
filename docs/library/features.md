@@ -37,7 +37,7 @@ What was built for each chapter of the specification, and where it lives. For ch
 
 ## 4. Video player (`ui/video/VideoPlayerActivity.kt`)
 
-List (thumbnail grid, sorting), full screen, play/pause, seek bar, 10 seconds back/forward, playback speed (player settings button; initial value in temperatio), previous/next video (videos in the same folder), saving the playback position and resuming, keeps playing across rotation, full-screen button in landscape, subtitles (embedded in MKV and similar, and .srt/.vtt/.ass/.ssa/.ttml with the same name), display of network errors and unsupported codecs with retry.
+List (thumbnail grid, sorting), full screen, play/pause, seek bar, 10 seconds back/forward (double taps on the left and right half; no buttons for it), playback speed (player settings button; initial value in temperatio), previous/next video (videos in the same folder), saving the playback position and resuming, keeps playing across rotation, full-screen button in landscape, subtitles (embedded in MKV and similar, and .srt/.vtt/.ass/.ssa/.ttml with the same name), display of network errors and unsupported codecs with retry.
 
 ## 5. Music player
 
@@ -48,7 +48,7 @@ List (thumbnail grid, sorting), full screen, play/pause, seek bar, 10 seconds ba
 | Background, screen off, lock screen, notification shade | Media3 `MediaLibraryService` (foreground service, type mediaPlayback) and the default media notification (art, title, artist, play/pause, previous, next) |
 | Bluetooth earphone controls | No vendor-specific SDKs. Earphone buttons arrive through AVRCP at the MediaSession as standard Android media commands (play, pause, play/pause, previous, next), and Media3 turns them into Player actions. A play button that starts the app puts the service in the foreground at once, before anything plays; Android ends the app otherwise. If nothing plays within 10 seconds, it leaves the foreground |
 | Android Auto and similar | MediaLibraryService browse tree (recent, all songs), voice search (MEDIA_PLAY_FROM_SEARCH) |
-| Mini player | Above the bottom navigation. Play/pause, previous, next |
+| Mini player | Above the bottom navigation, one for the music and the video, whichever played last (`ui/video/VideoDock.kt`). Play/pause, previous, next; a tap brings the player up from the bottom |
 
 ### 5-4. Play only while connected to Bluetooth (`playback/AudioOutput.kt`, `playback/BluetoothGate.kt`)
 
