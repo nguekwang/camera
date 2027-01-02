@@ -16,6 +16,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
+import java.io.File
 
 /**
  * Runs on an emulator against the r8check build (the release build after R8), so code that R8
@@ -52,7 +53,14 @@ class R8TabsTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         YoutubeDL.init(context)
         FFmpeg.init(context)
-        val out = YoutubeDL.execute(YoutubeDLRequest("").addOption("--version"), null, null).out
-        assertTrue(out, Regex("20\\d\\d\\.\\d+\\.\\d+").containsMatchIn(out))
+        // No network: yt-dlp reads a file on the device, and FFmpeg takes its sound out.
+        val dir = File(context.cacheDir, "net-test").apply { deleteRecursively(); mkdirs() }
+        val clip = File(dir, "clip.mp4")
+        InstrumentationRegistry.getInstrumentation().context.assets.open("clip.mp4").use { from -> clip.outputStream().use { from.copyTo(it) } }
+        val request = YoutubeDLRequest("file://${clip.absolutePath}")
+            .addOption("--enable-file-urls").addOption("-x").addOption("--audio-format", "m4a")
+            .addOption("--embed-metadata").addOption("-o", "${dir.absolutePath}/media.%(ext)s")
+        val out = YoutubeDL.execute(request, null, null).out
+        assertTrue(out, File(dir, "media.m4a").length() > 0)
     }
 }

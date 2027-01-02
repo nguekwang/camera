@@ -24,7 +24,7 @@ android {
         applicationId = "dev.nguekwang.camera"
         minSdk = 26
         targetSdk = 37
-        versionCode = 96
+        versionCode = 97
         versionName = "0.85.0"
         // Built for the owner's phone only (arm64), as README.md says under Size. Without this the
         // native code of the OCR library and of yt-dlp (net://) is packed four times.
