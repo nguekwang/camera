@@ -8,10 +8,21 @@ import android.util.Log
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.platform.app.InstrumentationRegistry
 
-/** Using the app from outside, as a finger does: what the emulator tests that run on the debug build share. */
+/** Using the app from outside, as a finger does: what the emulator tests share. */
 abstract class PhoneTest {
     protected val instrumentation: Instrumentation = InstrumentationRegistry.getInstrumentation()
     protected val app = instrumentation.targetContext
+
+    /** Gives the app what it would ask for on its first start. */
+    protected fun grantAll() {
+        for (p in listOf("CAMERA", "RECORD_AUDIO", "POST_NOTIFICATIONS")) shell("pm grant ${app.packageName} android.permission.$p")
+    }
+
+    /** The self-update would open its own screens over the app. */
+    protected fun offline() {
+        shell("svc wifi disable")
+        shell("svc data disable")
+    }
 
     protected fun shell(command: String): String =
         android.os.ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command))

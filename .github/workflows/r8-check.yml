@@ -51,19 +51,12 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
-          script: ./gradlew --no-daemon connectedR8checkAndroidTest
-
-      - name: Keep the test report
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: r8-check-report
-          path: app/build/reports/androidTests/
+          script: .github/phone-tests.sh r8check dev.nguekwang.vnitas.R8TabsTest,dev.nguekwang.vnitas.R8DocumentTest
 
   # Shows a picture in a document's preview (DocPictureTest), then
   # plays a video, a snap, a studio song and a studio movie with the screen off and the phone in
   # deep sleep (SleepPlaybackTest). On the debug build: R8 removes classes the test tools need.
-  # Started with adb (.github/sleep-playback.sh).
+  # Started with adb (.github/phone-tests.sh).
   sleep-playback:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -96,6 +89,6 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
-          script: .github/sleep-playback.sh
+          script: .github/phone-tests.sh debug dev.nguekwang.vnitas.DocPictureTest,dev.nguekwang.vnitas.SleepPlaybackTest
         env:
           REPEAT: ${{ inputs.repeat || 1 }}

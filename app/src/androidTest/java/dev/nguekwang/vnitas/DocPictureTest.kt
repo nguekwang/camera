@@ -21,7 +21,7 @@ class DocPictureTest : PhoneTest() {
     private val doc = File(app.filesDir, "studio/doc/picture-test.md")
 
     @Before fun prepare() {
-        for (p in listOf("CAMERA", "RECORD_AUDIO", "POST_NOTIFICATIONS")) shell("pm grant ${app.packageName} android.permission.$p")
+        grantAll()
     }
 
     @After fun clean() {
