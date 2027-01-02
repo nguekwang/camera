@@ -153,7 +153,7 @@ class PlaybackService : MediaLibraryService() {
                 .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        session = MediaLibrarySession.Builder(this, exo, LibraryCallback())
+        session = MediaLibrarySession.Builder(this, SessionPlayer(exo), LibraryCallback())
             .setSessionActivity(open)
             .build()
 
