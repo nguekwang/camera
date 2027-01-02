@@ -13,10 +13,13 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
-import dev.nguekwang.vnitas.playback.HostPlayback
+import dev.nguekwang.vnitas.playback.WorkPlayer
+import dev.nguekwang.vnitas.playback.rememberWorkPlayer
 import dev.nguekwang.vnitas.ui.video.AppPlayer
 import java.io.File
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -107,25 +110,58 @@ fun Instrument.icon(): ImageVector = when (this) {
     Instrument.DRUMS -> Icons.Filled.TripOrigin
 }
 
-/** Plays a rendered song over and over until stopped, with the app's one player. */
+/** Plays the song of [project] over and over until stopped, with the app's one player. */
 @UnstableApi
-class SongPlayer(context: Context) {
-    val player: ExoPlayer = AppPlayer.build(context).apply { repeatMode = Player.REPEAT_MODE_ONE }
-    private val dir = File(context.cacheDir, "song").apply { deleteRecursively() }
+class SongPlayer(context: Context, private val project: Project) : WorkPlayer {
+    override val player: ExoPlayer = AppPlayer.build(context).apply { repeatMode = Player.REPEAT_MODE_ONE }
+
+    /** The work's own folder: another song may still play from its own. */
+    private val dir = File(context.cacheDir, "song/${project.meta.id}").apply { deleteRecursively() }
+
+    /** Not the editor's: an edit made just before leaving is still heard. */
+    private val scope = MainScope()
+    private var rendering: Job? = null
+
+    /** From play until stop or pause, also while the song is being rendered. */
+    var playing by mutableStateOf(false)
+        private set
+
+    init {
+        player.addListener(object : Player.Listener {
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) { playing = playWhenReady }
+            override fun onPlayerError(error: PlaybackException) = stop()
+        })
+    }
+
+    /** Renders [song] and plays it from the start, in place of what plays. */
+    fun play(song: Song) {
+        playing = true
+        rendering?.cancel()
+        rendering = scope.launch {
+            val sound = withContext(Dispatchers.Default) { render(song) }
+            if (playing) start(sound)
+        }
+    }
+
+    /** [song] was edited. */
+    fun update(song: Song) {
+        // Paused from the notification: what it would resume is no longer this song.
+        if (playing) play(song) else stop()
+    }
 
     /** Writes [song] as a sound file the player can read. Blocks. */
-    fun render(song: Song): File {
+    private fun render(song: Song): File {
         dir.mkdirs()
         return File.createTempFile("song", ".wav", dir).also { f ->
             f.outputStream().use { Synth.writeWav(Synth.toPcm16(Synth.render(song, tail = 0.0)), it) }
         }
     }
 
-    /** Plays [sound]. [name] is what the playback notification shows. */
-    fun play(sound: File, name: String) {
+    private fun start(sound: File) {
         player.setMediaItem(
             MediaItem.Builder().setUri(Uri.fromFile(sound))
-                .setMediaMetadata(MediaMetadata.Builder().setTitle(name).build()).build()
+                // The name the playback notification shows.
+                .setMediaMetadata(MediaMetadata.Builder().setTitle(project.meta.name).build()).build()
         )
         player.prepare()
         player.play()
@@ -136,8 +172,16 @@ class SongPlayer(context: Context) {
     fun position(): Double = player.currentPosition / 1000.0
 
     fun stop() {
+        playing = false
+        rendering?.cancel()
         player.stop()
         player.clearMediaItems()
+    }
+
+    override fun release() {
+        scope.cancel()
+        player.release()
+        dir.deleteRecursively()
     }
 }
 
@@ -178,34 +222,12 @@ private fun MusicEditor(a: Actions, project: Project, store: ProjectStore, initi
     val redos = remember { mutableStateListOf<Song>() }
     var trackIndex by remember { mutableIntStateOf(song.tracks.indexOfFirst { it.instrument != Instrument.DRUMS }.coerceAtLeast(0)) }
     var length by remember { mutableIntStateOf(1) }
-    var playing by remember { mutableStateOf(false) }
     var playhead by remember { mutableStateOf<Double?>(null) }
     var adding by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
-    val player = remember { SongPlayer(context) }
+    val player = rememberWorkPlayer(a.works, project.dir.path) { SongPlayer(context.applicationContext, project) }
+    val playing = player.playing
     var changed by remember { mutableStateOf(false) }
-    var rendering by remember { mutableStateOf<Job?>(null) }
-
-    HostPlayback(player.player, remember {
-        object : Player.Listener {
-            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) { playing = playWhenReady }
-            override fun onPlayerError(error: PlaybackException) {
-                playing = false
-                player.stop()
-                a.message("\u26A0")
-            }
-        }
-    })
-
-    fun restartIfPlaying(s: Song) {
-        // Paused from the notification: what it would resume is no longer this song.
-        if (!playing) return player.stop()
-        rendering?.cancel()
-        rendering = scope.launch {
-            val sound = withContext(Dispatchers.Default) { player.render(s) }
-            if (playing) player.play(sound, project.meta.name)
-        }
-    }
 
     fun edit(next: Song) {
         if (next == song) return
@@ -214,7 +236,7 @@ private fun MusicEditor(a: Actions, project: Project, store: ProjectStore, initi
         redos.clear()
         song = next
         changed = true
-        restartIfPlaying(next)
+        player.update(next)
     }
 
     fun save(after: () -> Unit = {}) {
@@ -234,7 +256,7 @@ private fun MusicEditor(a: Actions, project: Project, store: ProjectStore, initi
     BackHandler { save { a.nav.popBackStack() } }
 
     LaunchedEffect(playing) {
-        while (playing) {
+        while (player.playing) {
             playhead = player.position()
             delay(40)
         }
@@ -246,18 +268,12 @@ private fun MusicEditor(a: Actions, project: Project, store: ProjectStore, initi
     Column(Modifier.fillMaxSize().background(Ground)) {
         EditorBar(
             canUndo = undos.isNotEmpty(),
-            onUndo = { redos.add(song); song = undos.removeAt(undos.size - 1); changed = true; restartIfPlaying(song) },
+            onUndo = { redos.add(song); song = undos.removeAt(undos.size - 1); changed = true; player.update(song) },
             canRedo = redos.isNotEmpty(),
-            onRedo = { undos.add(song); song = redos.removeAt(redos.size - 1); changed = true; restartIfPlaying(song) },
+            onRedo = { undos.add(song); song = redos.removeAt(redos.size - 1); changed = true; player.update(song) },
         ) {
             IconButton(onClick = {
-                if (playing) {
-                    playing = false
-                    player.stop()
-                } else {
-                    playing = true
-                    restartIfPlaying(song)
-                }
+                if (playing) player.stop() else player.play(song)
             }) { PlayIcon(playing) }
             Icon(Icons.Filled.Speed, "Tempo", Modifier.padding(start = 8.dp).size(20.dp))
             IconButton(onClick = { edit(song.copy(tempo = (song.tempo - 5).coerceAtLeast(Song.MIN_TEMPO))) }) { Icon(Icons.Filled.Remove, "Slower") }
@@ -303,7 +319,7 @@ private fun MusicEditor(a: Actions, project: Project, store: ProjectStore, initi
                 Slider(
                     value = track.volume,
                     onValueChange = { v -> song = SongEdit.replace(song, trackIndex, track.copy(volume = v)); changed = true },
-                    onValueChangeFinished = { restartIfPlaying(song) },
+                    onValueChangeFinished = { player.update(song) },
                     modifier = Modifier.weight(1f),
                 )
                 Icon(Icons.Filled.Straighten, "Note length", Modifier.size(20.dp))
