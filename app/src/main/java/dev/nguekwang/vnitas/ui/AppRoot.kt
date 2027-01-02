@@ -1,13 +1,16 @@
 package dev.nguekwang.vnitas.ui
 
 import dev.nguekwang.vnitas.ui.common.NoticeSnackbar
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -38,7 +41,6 @@ import dev.nguekwang.vnitas.ui.temperatio.TemperatioScreen
 import dev.nguekwang.vnitas.ui.theme.VNITASTheme
 import dev.nguekwang.vnitas.ui.horrea.HorreaScreen
 import dev.nguekwang.vnitas.Tab
-import dev.nguekwang.vnitas.TabsBar
 import kotlinx.coroutines.flow.MutableStateFlow
 
 @UnstableApi
@@ -51,6 +53,8 @@ fun AppRoot(
     openTab: MutableStateFlow<String?> = MutableStateFlow(null),
     openSnaps: MutableStateFlow<Boolean> = MutableStateFlow(false),
     onFons: () -> Unit = {},
+    /** Told the tab of the screen shown, and whether the tab bar ([MainActivity]'s) belongs under it. */
+    onScreen: (tab: Tab, bar: Boolean) -> Unit = { _, _ -> },
     start: String = "horrea",
 ) {
     val settings by container.settings.flow.collectAsState(initial = AppSettings())
@@ -107,22 +111,25 @@ fun AppRoot(
         // The bar is there from the first frame (route is still null then), so nothing jumps.
         val r = route ?: start
         val showBars = !r.startsWith("photo/") && r != "nowplaying" && r != "snaps" && !r.startsWith("studio/")
+        val tab = when {
+            r.startsWith("studio") -> Tab.OFFICINA
+            r == "temperatio" -> Tab.TEMPERATIO
+            else -> Tab.HORREA
+        }
+        // Not a LaunchedEffect: the bar comes and goes in the same frame as the screen.
+        DisposableEffect(tab, showBars) {
+            onScreen(tab, showBars)
+            onDispose {}
+        }
         Scaffold(
+            // With the tab bar below, the phone's navigation bar is already left free.
+            contentWindowInsets = ScaffoldDefaults.contentWindowInsets.let {
+                if (showBars) it.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal) else it
+            },
             snackbarHost = { SnackbarHost(snackbar) { NoticeSnackbar(it) } },
             bottomBar = {
-                if (showBars) Column {
-                    if (now.mediaId != null) MiniPlayer(now, player, onOpen = { nav.navigate("nowplaying") { launchSingleTop = true } })
-                    TabsBar(
-                        selected = when {
-                            r.startsWith("studio") -> Tab.OFFICINA
-                            r == "temperatio" -> Tab.TEMPERATIO
-                            else -> Tab.HORREA
-                        },
-                        onSelect = { t ->
-                            val r = t.route
-                            if (r == null) onFons() else actions.openTab(r)
-                        },
-                    )
+                if (showBars && now.mediaId != null) {
+                    MiniPlayer(now, player, onOpen = { nav.navigate("nowplaying") { launchSingleTop = true } })
                 }
             },
         ) { padding ->
