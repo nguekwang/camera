@@ -136,6 +136,7 @@ class MainActivity : AppCompatActivity(), DialogHost {
     /** Whether the Compose screen on show has the tab bar under it (not the player, a viewer or an editor). */
     private var libraryBar = true
     private lateinit var tabsBar: View
+    private val tabsBarHeight = androidx.compose.runtime.mutableIntStateOf(0)
     /** Turns the camera on or off after a tab switch ([afterMotion]). */
     private var cameraSwitch: Runnable? = null
     /** Set when the notification or lock screen asked to open the player. */
@@ -234,11 +235,19 @@ class MainActivity : AppCompatActivity(), DialogHost {
         header = findViewById(R.id.header)
         library = findViewById(R.id.library)
         tabsBar = findViewById(R.id.tabs)
+        tabsBar.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ -> tabsBarHeight.intValue = v.height }
         // Back on officina, horrea or temperatio (with nothing open there) returns to fons.
         // Added before the Compose screens, so their own back handling comes first.
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(false) {
-            override fun handleOnBackPressed() = showTab(Tab.FONS)
-        }.also { back -> lifecycleScope.launch { tab.collect { back.isEnabled = it != Tab.FONS } } })
+        // On fons it stays on and hands over to Android's plain way out, so that Android does not
+        // shrink the screen during the gesture.
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (tab.value != Tab.FONS) return showTab(Tab.FONS)
+                isEnabled = false
+                onBackPressedDispatcher.onBackPressed()
+                isEnabled = true
+            }
+        })
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
@@ -445,7 +454,7 @@ class MainActivity : AppCompatActivity(), DialogHost {
         if (next == Tab.FONS) {
             library.visibility = View.GONE
             cameraScreen.visibility = View.VISIBLE
-            tabsBar.visible(true)
+            showTabsBar(true)
             showLabels()
             showCameraAllow()
             afterMotion { if (tab.value == Tab.FONS && granted(Manifest.permission.CAMERA)) startCamera() }
@@ -460,6 +469,7 @@ class MainActivity : AppCompatActivity(), DialogHost {
                     playFromSearch = playFromSearch, openTab = openTab, openSnaps = openSnaps,
                     onFons = { showTab(Tab.FONS) },
                     onScreen = ::onLibraryScreen,
+                    barHeight = { tabsBarHeight.intValue },
                     // The first tab asked for is the start screen, so nothing navigates before the graph is set.
                     start = next.route ?: "horrea",
                 )
@@ -468,7 +478,7 @@ class MainActivity : AppCompatActivity(), DialogHost {
         openTab.value = next.name
         cameraScreen.visibility = View.GONE
         library.visibility = View.VISIBLE
-        tabsBar.visible(libraryBar)
+        showTabsBar(libraryBar)
     }
 
     /** The Compose screens moved by themselves (back, a link to another tab): the tab bar follows. */
@@ -476,7 +486,13 @@ class MainActivity : AppCompatActivity(), DialogHost {
         libraryBar = bar
         if (tab.value == Tab.FONS) return
         tab.value = shown
-        tabsBar.visible(bar)
+        showTabsBar(bar)
+    }
+
+    /** The bar always stays in place. Under a full screen, which covers it, screen readers skip it too. */
+    private fun showTabsBar(show: Boolean) {
+        tabsBar.importantForAccessibility =
+            if (show) View.IMPORTANT_FOR_ACCESSIBILITY_AUTO else View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
     }
 
     /**
