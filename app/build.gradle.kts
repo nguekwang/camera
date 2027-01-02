@@ -24,8 +24,13 @@ android {
         applicationId = "dev.nguekwang.camera"
         minSdk = 26
         targetSdk = 37
-        versionCode = 95
-        versionName = "0.84.0"
+        versionCode = 96
+        versionName = "0.85.0"
+        // Built for the owner's phone only (arm64), as README.md says under Size. Without this the
+        // native code of the OCR library and of yt-dlp (net://) is packed four times.
+        ndk {
+            abiFilters += "arm64-v8a"
+        }
     }
 
     // Release builds are signed in GitHub Actions (.github/workflows/release.yml).
@@ -171,6 +176,11 @@ dependencies {
     // (it also reads Latin letters). Runs on the phone only; the picture is never sent anywhere.
     implementation("com.google.mlkit:text-recognition-japanese:16.0.1")
     implementation("androidx.appcompat:appcompat:1.7.0")
+
+    // net://: yt-dlp with its Python, JavaScript engine and FFmpeg, run on the phone (GPL-3.0).
+    val youtubedl = "0.18.1"
+    implementation("io.github.junkfood02.youtubedl-android:library:$youtubedl")
+    implementation("io.github.junkfood02.youtubedl-android:ffmpeg:$youtubedl")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")

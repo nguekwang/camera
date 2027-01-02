@@ -159,6 +159,7 @@ fun AppRoot(
                 }
                 composable("downloads") { DownloadsScreen(actions) }
                 composable("local") { LocalScreen(actions) }
+                composable("net") { dev.nguekwang.vnitas.ui.net.NetScreen(actions) }
                 composable(
                     "github?repo={repo}&branch={branch}&path={path}",
                     arguments = listOf("repo", "branch", "path").map { n -> navArgument(n) { type = NavType.StringType; defaultValue = "" } },

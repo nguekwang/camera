@@ -3,9 +3,15 @@ package dev.nguekwang.vnitas
 import android.Manifest
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
+import com.yausername.ffmpeg.FFmpeg
+import com.yausername.youtubedl_android.YoutubeDL
+import com.yausername.youtubedl_android.YoutubeDLRequest
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
@@ -35,5 +41,18 @@ class R8TabsTest {
             compose.onNodeWithContentDescription(tab.label).performClick()
             compose.waitForIdle()
         }
+    }
+
+    /** net:// opens from horrea, and yt-dlp with its Python runs on this device after R8. */
+    @Test
+    fun netRuns() {
+        compose.onNodeWithContentDescription(Tab.HORREA.label).performClick()
+        compose.onNodeWithText("net://").performClick()
+        compose.waitForIdle()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        YoutubeDL.init(context)
+        FFmpeg.init(context)
+        val out = YoutubeDL.execute(YoutubeDLRequest("").addOption("--version"), null, null).out
+        assertTrue(out, Regex("20\\d\\d\\.\\d+\\.\\d+").containsMatchIn(out))
     }
 }

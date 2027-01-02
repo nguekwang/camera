@@ -1,0 +1,90 @@
+package dev.nguekwang.vnitas.net
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.Instant
+import java.time.ZoneOffset
+
+class NetListTest {
+    private val uc = "UCBR8-60-B28hp2BmDPdntcQ"
+
+    @Test
+    fun channelsAreReadInEveryForm() {
+        fun address(typed: String) = NetSource.of(typed)?.address(NetKind.SHORT)
+        val byHandle = "https://www.youtube.com/@YouTube/shorts"
+        for (t in listOf("@YouTube", " @YouTube ", "https://www.youtube.com/@YouTube", "https://m.youtube.com/@YouTube/videos?x=1", "youtube.com/@YouTube")) {
+            assertEquals(t, byHandle, address(t))
+        }
+        val byId = "https://www.youtube.com/channel/$uc/shorts"
+        for (t in listOf(uc, "https://www.youtube.com/channel/$uc", "https://www.youtube.com/channel/$uc/featured")) assertEquals(t, byId, address(t))
+        assertEquals("https://www.youtube.com/user/jawed/shorts", address("https://www.youtube.com/user/jawed"))
+    }
+
+    @Test
+    fun otherPagesStayAsTheyAre() {
+        for (t in listOf("https://vimeo.com/channels/staffpicks", "https://www.youtube.com/playlist?list=PL1", "https://youtu.be/jNQXAC9IVRw")) {
+            val s = NetSource.of(t)!!
+            assertFalse(s.isChannel)
+            assertEquals(t, s.address(NetKind.LIVE))
+        }
+        for (t in listOf("", "YouTube", "UC123", "@a b", "--exec=rm", "file:///etc/passwd", "https://")) assertNull(t, NetSource.of(t))
+    }
+
+    private fun item(id: String, title: String, seconds: Long? = 200, day: String? = "2026-12-19", views: Long? = 10) =
+        NetItem(id, "u", title, "c", seconds, day?.let { Instant.parse("${it}T12:00:00Z").toEpochMilli() }, views)
+
+    private val items = listOf(
+        item("a", "Song (Official Video)", 200, "2026-12-19", 500),
+        item("b", "Song (Live)", 4000, "2026-12-01", 9000),
+        item("c", "C++ talk", 30, "2025-03-01", 20),
+        item("d", "Unknown", null, null, null),
+    )
+
+    private fun ids(f: NetFilter, sort: NetSort = NetSort.DATE) = f.apply(items, sort, ZoneOffset.UTC).joinToString("") { it.id }
+
+    @Test
+    fun filters() {
+        assertEquals("abcd", ids(NetFilter()))
+        assertEquals("ab", ids(NetFilter(include = "official|live")))
+        assertEquals("a", ids(NetFilter(include = "^song", exclude = "live\\)$")))
+        assertEquals("c", ids(NetFilter(include = "c++", regex = false)))
+        assertEquals("a", ids(NetFilter(minutesFrom = "1.5", minutesTo = "5")))
+        assertEquals("ab", ids(NetFilter(dayFrom = "2026-12-01", dayTo = "2026-12-19")))
+        assertEquals("ab", ids(NetFilter(dayTo = "2026-12", dayFrom = "2026")))
+        assertEquals("b", ids(NetFilter(viewsFrom = "1000")))
+        assertEquals("bacd", ids(NetFilter(), NetSort.VIEWS))
+    }
+
+    @Test
+    fun anUnreadablePatternPicksNothing() {
+        val f = NetFilter(include = "(")
+        assertFalse(f.validInclude())
+        assertEquals("", ids(f))
+        assertEquals("", ids(NetFilter(exclude = "[")))
+        assertTrue(f.copy(regex = false).validInclude())
+    }
+
+    @Test
+    fun listOfYtDlpIsRead() {
+        val out = """
+            noise
+            {"id":"x1","title":"One","webpage_url":"https://www.youtube.com/watch?v=x1","duration":1116.0,"timestamp":1797638400,"view_count":5,"playlist_channel":"Ch","thumbnails":[{"url":"t360","width":360},{"url":"t720","width":720}]}
+            {"id":"x2","title":"Now","webpage_url":"u","live_status":"is_live"}
+            {"id":"x3","title":"Short","url":"u3","duration":null}
+        """.trimIndent()
+        val got = NetJson.items(out, "@src")
+        assertEquals(listOf("x1", "x3"), got.map { it.id })
+        assertEquals(NetItem("x1", "https://www.youtube.com/watch?v=x1", "One", "Ch", 1116, 1797638400000, 5, "t360"), got[0])
+        assertEquals("@src", got[1].channel)
+        assertNull(got[1].seconds)
+    }
+
+    @Test
+    fun theReasonIsYtDlpsLastError() {
+        assertEquals("[youtube] x: Private video", YtDlp.reason("WARNING: a\nERROR: [youtube] x: Private video; please report this\n"))
+        assertEquals("yt-dlp stopped", YtDlp.reason(""))
+    }
+}

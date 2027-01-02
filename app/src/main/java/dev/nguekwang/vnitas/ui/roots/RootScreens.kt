@@ -12,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
@@ -46,14 +47,16 @@ import dev.nguekwang.vnitas.ui.common.PathTitle
 import dev.nguekwang.vnitas.ui.common.ToolRow
 
 /**
- * The three tops of every folder, written as pseudo URL schemes: git:// (GitHub), remote:// (B2)
+ * The tops of every folder, written as pseudo URL schemes: git:// (GitHub), remote:// (B2)
  * and local:// (this phone's own storage, all of it, like a files app). Inside, the app treats
- * them the same way; only the scheme splits them.
+ * them the same way; only the scheme splits them. net:// is the channels and pages on the web
+ * that things are saved from, to local:// or remote:// (owner, 2027-01-02).
  */
 object Roots {
     const val GIT = "git"
     const val REMOTE = "remote"
     const val LOCAL = "local"
+    const val NET = "net"
 
     /** The path shown on the left of the row of symbols: "git://owner/repo/a", "remote://a/b", "local://DCIM". */
     fun path(scheme: String, vararg parts: String): String =
@@ -65,12 +68,13 @@ object Roots {
         "github?repo=${Uri.encode(repo)}&branch=${Uri.encode(branch)}&path=${Uri.encode(path)}"
 }
 
-/** The three top folders, remote://, local:// and git://, at the top of every horrea sub tab. */
+/** The top folders, remote://, local://, git:// and net://, at the top of every horrea sub tab. */
 @Composable
 fun RootEntries(a: Actions) {
     FolderRow(Roots.path(Roots.REMOTE), onClick = { a.nav.navigate(Roots.b2Route()) }, icon = Icons.Filled.Cloud)
     FolderRow(Roots.path(Roots.LOCAL), onClick = { a.nav.navigate("local") }, icon = Icons.Filled.Storage)
     FolderRow(Roots.path(Roots.GIT), onClick = { a.nav.navigate(Roots.gitHubRoute()) }, icon = gitIcon())
+    FolderRow(Roots.path(Roots.NET), onClick = { a.nav.navigate("net") }, icon = Icons.Filled.Public)
 }
 
 /**
