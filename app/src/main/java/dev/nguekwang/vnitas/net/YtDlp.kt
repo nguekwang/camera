@@ -8,6 +8,8 @@ import com.yausername.youtubedl_android.YoutubeDLException
 import com.yausername.youtubedl_android.YoutubeDLRequest
 import dev.nguekwang.vnitas.core.UserError
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -76,9 +78,36 @@ class YtDlp(private val context: Context, private val http: OkHttpClient) {
     private fun sha256(bytes: ByteArray) =
         MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
-    /** Everything in the list of [source], the newest first. */
-    suspend fun list(source: NetSource, kind: NetKind): List<NetItem> {
-        val request = YoutubeDLRequest(source.address(kind)).apply {
+    /**
+     * Finds the channel's ID and handle from whatever was typed: a handle, an old address, the ID,
+     * a playlist or a video. Nothing of the list itself is read.
+     */
+    suspend fun identify(source: NetSource): NetSource {
+        val (id, handle) = NetJson.channel(
+            run(YoutubeDLRequest(source.page).apply {
+                addOption("--flat-playlist")
+                addOption("--playlist-items", "0")
+                addOption("--ignore-no-formats-error")
+                addOption("--dump-single-json")
+            }) {},
+        )
+        val found = source.copy(channelId = id ?: source.channelId, handle = handle ?: source.handle)
+        if (found.isChannel && found.channelId == null) throw NetException("No channel ID for ${source.name}")
+        return found
+    }
+
+    /** Everything in the list of [source], the newest first. A channel must have its ID ([identify]). */
+    suspend fun list(source: NetSource): List<NetItem> = coroutineScope {
+        // The uploads hold every kind in their true order, and only the other two lists tell which is which.
+        val shorts = async { if (source.isChannel) read(source.tab(NetKind.SHORT), source).mapTo(HashSet()) { it.id } else emptySet() }
+        val live = async { if (source.isChannel) read(source.tab(NetKind.LIVE), source).mapTo(HashSet()) { it.id } else emptySet() }
+        read(source.uploads, source).map {
+            it.copy(kind = when (it.id) { in shorts.await() -> NetKind.SHORT; in live.await() -> NetKind.LIVE; else -> NetKind.VIDEO })
+        }
+    }
+
+    private suspend fun read(address: String, source: NetSource): List<NetItem> {
+        val request = YoutubeDLRequest(address).apply {
             addOption("--flat-playlist")
             addOption("--extractor-args", "youtubetab:approximate_date")
             addOption("--print", NetJson.TEMPLATE)
@@ -86,7 +115,7 @@ class YtDlp(private val context: Context, private val http: OkHttpClient) {
         val out = try {
             run(request) {}
         } catch (e: NetException) {
-            // A channel that has never made any of this kind has no such tab.
+            // A channel that has never made any of a kind has no such tab.
             if (e.message.orEmpty().contains(Regex("does not have an? \\w+ tab"))) "" else throw e
         }
         return NetJson.items(out, source.name)

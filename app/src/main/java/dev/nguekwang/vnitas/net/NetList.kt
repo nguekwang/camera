@@ -26,40 +26,67 @@ data class NetItem(
     val at: Long? = null,
     val views: Long? = null,
     val thumb: String? = null,
+    val kind: NetKind = NetKind.VIDEO,
 )
 
 /**
- * Where a list comes from: a YouTube channel (by handle, channel ID or address), or the address of
- * any other page yt-dlp can read. [name] is what is shown and kept.
+ * Where a list comes from: a YouTube channel, or any other page yt-dlp can read. [key] is what was
+ * typed, tidied; it never changes. [channelId] is YouTube's own ID of the channel (UC...), also of
+ * the one a video or playlist belongs to. It stays when the channel changes its [handle], so a
+ * channel is always read by it. Both are found by [YtDlp.identify] and null until then.
  */
-data class NetSource(val name: String, private val base: String, val isChannel: Boolean) {
-    fun address(kind: NetKind): String = if (isChannel) "$base/${kind.tab}" else base
+data class NetSource(
+    val key: String, val page: String, val isChannel: Boolean,
+    val channelId: String? = null, val handle: String? = null,
+) {
+    /** What is shown. */
+    val name get() = (if (isChannel) handle else null) ?: key.removePrefix("https://")
+
+    /** Something [YtDlp.identify] could still find. */
+    val unknown get() = onYoutube.containsMatchIn(page) && (channelId == null || isChannel && handle == null)
+
+    /** Everything the channel ever put up, newest first: YouTube keeps it as a playlist named after the ID. */
+    val uploads get() = if (isChannel) "https://www.youtube.com/playlist?list=UU${channelId?.removePrefix("UC")}" else page
+
+    fun tab(kind: NetKind) = "https://www.youtube.com/channel/$channelId/${kind.tab}"
+
+    fun line() = listOf(key, channelId.orEmpty(), handle.orEmpty()).joinToString("\t")
 
     companion object {
+        private val onYoutube = Regex("""^https?://(?:[\w-]+\.)?(?:youtube\.com|youtu\.be)/""", RegexOption.IGNORE_CASE)
         private val youtube = Regex("""^(?:https?://)?(?:www\.|m\.)?youtube\.com/(.+)$""", RegexOption.IGNORE_CASE)
-        private val handle = Regex("""^@[^/?#\s]+""")
-        private val channelId = Regex("""^UC[\w-]{22}$""")
+        private val handles = Regex("""^@[^/?#\s]+""")
+        private val ids = Regex("""^UC[\w-]{22}$""")
         private val old = Regex("""^(?:c|user)/[^/?#\s]+""")
+
+        fun isChannelId(text: String?) = text != null && ids.matches(text)
 
         /** Reads what was typed or pasted; null when it is none of these. */
         fun of(typed: String): NetSource? {
             val text = typed.trim()
             val path = youtube.find(text)?.groupValues?.get(1)
             val part = path ?: text
-            handle.find(part)?.value?.let { if (path != null || it == text) return channel(it, it) }
+            handles.find(part)?.value?.let { if (path != null || it == text) return channel(it, it) }
             val id = if (path != null && path.startsWith("channel/")) path.removePrefix("channel/").takeWhile { it !in "/?#" } else text
-            if (channelId.matches(id)) return channel(id, "channel/$id")
-            if (path != null) old.find(path)?.value?.let { return channel("youtube.com/$it", it) }
+            if (isChannelId(id)) return channel(id, "channel/$id").copy(channelId = id)
+            if (path != null) old.find(path)?.value?.let { return channel("https://youtube.com/$it", it) }
             val web = Regex("""^https?://[^/\s]+\.[^/\s]+\S*$""", RegexOption.IGNORE_CASE)
             return if (web.matches(text)) NetSource(text, text, false) else null
         }
 
-        private fun channel(name: String, path: String) = NetSource(name, "https://www.youtube.com/$path", true)
+        /** Reads what [line] wrote. */
+        fun ofLine(line: String): NetSource? {
+            val (key, id, handle) = (line.split("\t") + listOf("", "")).take(3)
+            return of(key)?.let { it.copy(channelId = id.ifEmpty { it.channelId }, handle = handle.ifEmpty { null }) }
+        }
+
+        private fun channel(key: String, path: String) = NetSource(key, "https://www.youtube.com/$path", true)
     }
 }
 
 /** The filter as typed. An empty field lets everything through. */
 data class NetFilter(
+    val kinds: Set<NetKind> = NetKind.entries.toSet(),
     val include: String = "",
     val exclude: String = "",
     /** [include] and [exclude] are regular expressions; otherwise plain text. Case never matters. */
@@ -93,7 +120,7 @@ data class NetFilter(
         val seconds = range(minutesFrom, minutesTo, 60.0)
         val views = range(viewsFrom, viewsTo, 1.0)
         val passed = items.filter { i ->
-            (with == null || with.containsMatchIn(i.title)) &&
+            i.kind in kinds && (with == null || with.containsMatchIn(i.title)) &&
                 (without == null || !without.containsMatchIn(i.title)) &&
                 inside(i.seconds, seconds) && inside(i.views, views) && insideDays(i.at, zone)
         }
@@ -132,6 +159,14 @@ object NetJson {
 
     fun items(out: String, source: String): List<NetItem> =
         out.lineSequence().filter { it.startsWith("{") }.mapNotNull { item(it, source) }.distinctBy { it.id }.toList()
+
+    /** The channel's ID and handle out of yt-dlp's own JSON of a channel, playlist or video. */
+    fun channel(out: String): Pair<String?, String?> {
+        val o = out.lineSequence().lastOrNull { it.startsWith("{") }
+            ?.let { runCatching { Json.parseToJsonElement(it) as JsonObject }.getOrNull() } ?: return null to null
+        fun text(key: String) = (o[key] as? JsonPrimitive)?.contentOrNull
+        return text("channel_id")?.takeIf(NetSource::isChannelId) to text("uploader_id")?.takeIf { it.startsWith("@") }
+    }
 
     private fun item(line: String, source: String): NetItem? {
         val o = runCatching { Json.parseToJsonElement(line) as JsonObject }.getOrNull() ?: return null

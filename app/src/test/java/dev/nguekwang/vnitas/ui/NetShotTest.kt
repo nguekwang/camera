@@ -15,6 +15,7 @@ import dev.nguekwang.vnitas.net.NetKind
 import dev.nguekwang.vnitas.net.NetSource
 import dev.nguekwang.vnitas.ui.net.NetContent
 import dev.nguekwang.vnitas.ui.net.NetList
+import dev.nguekwang.vnitas.ui.net.NetSources
 import dev.nguekwang.vnitas.ui.theme.VNITASTheme
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -31,14 +32,15 @@ import java.io.File
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w400dp-h860dp-xhdpi", application = android.app.Application::class)
 class NetShotTest {
-    private val sources = listOf("@samplemusic", "@pier9sessions").map { NetSource.of(it)!! }
+    private val sources = listOf("samplemusic", "pier9sessions", "harborlights").mapIndexed { n, it ->
+        NetSource.of("@$it")!!.copy(channelId = "UC" + "$n".repeat(22), handle = "@$it")
+    } + NetSource.of("@nightferry")!! + NetSource.of("https://vimeo.com/channels/staffpicks")!!
     private val items = List(12) {
-        NetItem("i$it", "u", "Harbor Light $it (Official Video)", "c", 150L + it * 37, 1_797_638_400_000 - it * 800_000_000L, 1200L * it)
+        NetItem("i$it", "u", "Harbor Light $it (Official Video)", "c", 150L + it * 37, 1_797_638_400_000 - it * 800_000_000L, 1200L * it, kind = NetKind.entries[it % 3])
     }
 
     /** Draws the screen after tapping the points of [taps] (in dp) one after another. */
-    private fun shoot(name: String, filterOpen: Boolean = false, list: NetList = NetList(items), running: Map<String, Float> = emptyMap(), taps: List<Pair<Float, Float>> = emptyList()): List<NetItem> {
-        var saved = emptyList<NetItem>()
+    private fun shoot(name: String, taps: List<Pair<Float, Float>> = emptyList(), ok: Boolean = false, content: @androidx.compose.runtime.Composable () -> Unit) {
         val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
         val view = controller.get().window.decorView
         val clock = OwnClock()
@@ -51,10 +53,7 @@ class NetShotTest {
         }
         controller.get().setContent(clock.recomposer) {
             VNITASTheme {
-                androidx.compose.material3.Surface {
-                    NetContent(sources, sources[0], NetKind.VIDEO, list, setOf("i2"), running, filterOpen = filterOpen,
-                        onSave = { picked, _, _ -> saved = picked; true })
-                }
+                androidx.compose.material3.Surface { content() }
             }
         }
         settle()
@@ -66,28 +65,47 @@ class NetShotTest {
         }
         draw(name)
         taps.forEachIndexed { n, (x, y) ->
-            for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
-                view.dispatchTouchEvent(MotionEvent.obtain(SystemClock.uptimeMillis(), SystemClock.uptimeMillis(), action, x * d, y * d, 0))
-                shadowOf(Looper.getMainLooper()).idle()
-            }
+            tap(view, x * d, y * d)
             settle()
             draw("$name-tap${n + 1}")
         }
+        if (ok) {
+            // A dialog is a window of its own.
+            val dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog().window!!.decorView
+            val bmp = Bitmap.createBitmap(dialog.width, dialog.height, Bitmap.Config.ARGB_8888)
+            dialog.draw(Canvas(bmp))
+            File("build/screens/$name-dialog.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            tap(dialog, 229f * d, 240f * d)
+        }
         controller.pause().stop().destroy()
         clock.stop()
-        return saved
     }
 
-    @Test fun filterFields() { shoot("net-1-filter", filterOpen = true) }
+    private fun tap(on: View, x: Float, y: Float) = listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP).forEach { action ->
+        on.dispatchTouchEvent(MotionEvent.obtain(SystemClock.uptimeMillis(), SystemClock.uptimeMillis(), action, x, y, 0))
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    /** Every channel shows its ID; the one still being looked up does not have it yet. A tap opens it. */
+    @Test fun channels() {
+        var opened: NetSource? = null
+        shoot("net-0-channels", taps = listOf(200f to 168f)) { NetSources(sources, setOf("@nightferry"), onOpen = { opened = it }) }
+        assertEquals(sources[1], opened)
+    }
+
+    @Test fun filterFields() = shoot("net-1-filter") { NetContent(true, NetList(items), setOf("i2"), emptyMap(), filterOpen = true) }
 
     @Test fun states() {
-        shoot("net-2-reading", list = NetList())
-        shoot("net-3-saving", running = mapOf("i0" to 0.6f, "i1" to 0f))
+        shoot("net-2-reading") { NetContent(true, NetList(), emptySet(), emptyMap()) }
+        shoot("net-3-saving") { NetContent(true, NetList(items), setOf("i2"), mapOf("i0" to 0.6f, "i1" to 0f)) }
     }
 
-    /** Select all takes what is not saved yet and not being saved, and the save button gives exactly those. */
+    /** Select all takes what is not saved yet and not being saved; the save button then asks how. */
     @Test fun selectAllThenSave() {
-        val got = shoot("net-4-select", running = mapOf("i5" to 0.3f), taps = listOf(28f to 120f, 360f to 832f))
-        assertEquals(items.map { it.id } - setOf("i2", "i5"), got.map { it.id })
+        var saved = emptyList<NetItem>()
+        shoot("net-4-select", taps = listOf(28f to 24f, 298f to 832f), ok = true) {
+            NetContent(true, NetList(items), setOf("i2"), mapOf("i5" to 0.3f), onSave = { picked, _, _ -> saved = picked; true })
+        }
+        assertEquals(items.map { it.id } - setOf("i2", "i5"), saved.map { it.id })
     }
 }

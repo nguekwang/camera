@@ -81,10 +81,13 @@ Grid (lazy loading), all or by folder, full view, pinch zoom (1x to 5x), draggin
 
 ### 7-1. indago: saving from the web (0.85.0)
 
-Channels and pages on the web, for saving what they list (`ui/net/`, `net/`). + adds a YouTube channel by handle (`@name`), channel ID (`UC...`) or address, or the address of any page yt-dlp can read; a long press on one removes it. A channel has its videos, shorts and live streams apart.
+Channels and pages on the web, for saving what they list (`ui/net/`, `net/`). The tab lists them, with a field to find one by name or ID; a tap opens one, a long press removes it. + adds a YouTube channel by handle (`@name`), channel ID (`UC...`) or address, or the address of any page yt-dlp can read.
 
-- Filter: title has, title has not (regular expressions, or plain text with `.*` off), minutes, date, views. The box at the top picks all that the filter shows, without what was saved before. An entry whose value the site does not give does not pass a filter on that value. YouTube's list gives dates only as an estimate, and no length for shorts
-- Save: the video (MP4, up to 1080p) or only its sound (M4A), to `local://net/YYYYMMDD_{channel}/` or to the same folders on B2. One after another in the background. A file for B2 is first downloaded to the app's cache, and deleted there once it is on B2. File names are the time of saving; the title and artist are written into the file
+- Channel ID: YouTube's own ID of the channel (`UC...`) is looked up from whatever was typed (also the owner's from a video or playlist address), shown under the name and kept. Channels are read by it, so one that changes its handle is still found, and one added by both handle and ID stays once. Without a network it is looked up the next time the tab opens
+- A channel's videos, shorts and live streams are one list, newest first: it is the playlist of all uploads, whose address is made from the channel ID
+
+- Filter: video, short or live, title has, title has not (regular expressions, or plain text with `.*` off), minutes, date, views. The box at the top picks all that the filter shows, without what was saved before. An entry whose value the site does not give does not pass a filter on that value. YouTube's list gives dates only as an estimate
+- Save: the save button asks for the video (MP4, up to 1080p) or only its sound (M4A), to `local://net/YYYYMMDD_{channel}/` or to the same folders on B2. One after another in the background. A file for B2 is first downloaded to the app's cache, and deleted there once it is on B2. File names are the time of saving; the title and artist are written into the file
 - All of it runs on the phone: yt-dlp, Python, QuickJS and FFmpeg are packed in the app ([youtubedl-android](https://github.com/yausername/youtubedl-android), GPL-3.0; about 53 MB of the APK). The yt-dlp script is replaced by its newest official release at most once a day, checked against the release's SHA-256, because sites change and an old one stops working
 
 ### 7-2. Files on the device (0.4.0, `ui/local/LocalScreen.kt`, `data/local/`)

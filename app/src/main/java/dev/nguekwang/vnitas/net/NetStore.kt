@@ -10,7 +10,7 @@ class NetStore(context: Context) {
     private val prefs = context.getSharedPreferences("net", Context.MODE_PRIVATE)
 
     private val _sources = MutableStateFlow(
-        prefs.getString(SOURCES, null).orEmpty().lines().mapNotNull(NetSource::of),
+        prefs.getString(SOURCES, null).orEmpty().lines().mapNotNull(NetSource::ofLine),
     )
     val sources: StateFlow<List<NetSource>> = _sources
 
@@ -18,13 +18,23 @@ class NetStore(context: Context) {
     /** The [NetItem.id] of every entry saved, to this phone or to B2. */
     val saved: StateFlow<Set<String>> = _saved
 
-    fun add(source: NetSource) = set(_sources.value.filter { it.name != source.name } + source)
+    /** The lists read since the app started, by [NetSource.key], so opening a channel again is quick. */
+    val lists = java.util.concurrent.ConcurrentHashMap<String, List<NetItem>>()
 
-    fun remove(source: NetSource) = set(_sources.value.filter { it.name != source.name })
+    fun add(source: NetSource) = set(_sources.value.filter { it.key != source.key } + source)
 
+    fun remove(source: NetSource) = set(_sources.value.filter { it.key != source.key })
+
+    /** Puts in what was found out about [source]. A channel added twice, as by handle and by ID, stays once. */
+    fun update(source: NetSource) = set(
+        _sources.value.map { if (it.key == source.key) source else it }
+            .distinctBy { if (it.isChannel && it.channelId != null) it.channelId else it.key },
+    )
+
+    @Synchronized
     private fun set(list: List<NetSource>) {
         _sources.value = list
-        prefs.edit { putString(SOURCES, list.joinToString("\n") { it.name.let { n -> if (n.startsWith("youtube.com/")) "https://$n" else n } }) }
+        prefs.edit { putString(SOURCES, list.joinToString("\n") { it.line() }) }
     }
 
     @Synchronized

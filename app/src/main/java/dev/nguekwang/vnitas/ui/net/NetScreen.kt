@@ -1,9 +1,7 @@
 package dev.nguekwang.vnitas.ui.net
 
-import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,13 +9,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
@@ -36,6 +32,7 @@ import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Videocam
@@ -78,50 +75,87 @@ import dev.nguekwang.vnitas.net.NetQueue
 import dev.nguekwang.vnitas.net.NetSort
 import dev.nguekwang.vnitas.net.NetSource
 import dev.nguekwang.vnitas.ui.Actions
+import dev.nguekwang.vnitas.ui.common.AppAlertDialog
 import dev.nguekwang.vnitas.ui.common.AppDropdownMenu
 import dev.nguekwang.vnitas.ui.common.AppMenuItem
+import dev.nguekwang.vnitas.ui.common.CancelButton
 import dev.nguekwang.vnitas.ui.common.ConfirmDialog
+import dev.nguekwang.vnitas.ui.common.DialogTitle
 import dev.nguekwang.vnitas.ui.common.EmptyState
 import dev.nguekwang.vnitas.ui.common.ErrorBanner
 import dev.nguekwang.vnitas.ui.common.FillButton
 import dev.nguekwang.vnitas.ui.common.ListRow
 import dev.nguekwang.vnitas.ui.common.NameDialog
+import dev.nguekwang.vnitas.ui.common.OkButton
 import dev.nguekwang.vnitas.ui.common.RowProgress
 import dev.nguekwang.vnitas.ui.common.SectionDivider
-import dev.nguekwang.vnitas.ui.common.SubTabs
 import dev.nguekwang.vnitas.ui.common.ThumbBox
 import dev.nguekwang.vnitas.ui.common.ToggleSymbol
 import dev.nguekwang.vnitas.ui.theme.DarkGray
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** One list of one source. [items] is null while it is being read. */
 data class NetList(val items: List<NetItem>? = null, val error: String? = null)
 
-/** Keeps the lists read since indago was opened, so going between channels does not read them again. */
+/** Finds the channel IDs of what was added, one after another. */
+@UnstableApi
+class NetSourcesViewModel(private val c: AppContainer) : ViewModel() {
+    private val tried = mutableSetOf<String>()
+    private val oneByOne = Mutex()
+    /** The [NetSource.key] of those being looked up. */
+    var finding by mutableStateOf(emptySet<String>())
+        private set
+
+    fun add(source: NetSource) {
+        tried -= source.key
+        c.net.add(source)
+        find(source) { c.notices.post("${source.name}: ${ErrorText.of(it)}") }
+    }
+
+    /** Those still without an ID, as after an add with no network; once each, and silent. */
+    fun findRest() = c.net.sources.value.forEach { find(it) {} }
+
+    private fun find(source: NetSource, onError: (Exception) -> Unit) {
+        if (!source.unknown || !tried.add(source.key)) return
+        finding += source.key
+        viewModelScope.launch {
+            try {
+                oneByOne.withLock { c.net.update(c.ytDlp.identify(source)) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                onError(e)
+            } finally {
+                finding -= source.key
+            }
+        }
+    }
+}
+
 @UnstableApi
 class NetViewModel(private val c: AppContainer) : ViewModel() {
-    private val lists = mutableMapOf<String, NetList>()
     private var job: Job? = null
     var shown by mutableStateOf(NetList())
         private set
 
-    fun show(source: NetSource, kind: NetKind, again: Boolean = false) {
-        val address = source.address(kind)
+    fun show(key: String, again: Boolean = false) {
+        val source = c.net.sources.value.firstOrNull { it.key == key } ?: return
         job?.cancel()
-        lists[address]?.takeIf { it.items != null && !again }?.let { shown = it; return }
+        c.net.lists[key]?.takeIf { !again }?.let { shown = NetList(it); return }
         shown = NetList()
         job = viewModelScope.launch {
-            val got = try {
-                NetList(c.ytDlp.list(source, kind))
+            shown = try {
+                val known = if (source.isChannel && source.channelId == null) c.ytDlp.identify(source).also(c.net::update) else source
+                NetList(c.ytDlp.list(known).also { c.net.lists[key] = it })
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 NetList(error = ErrorText.of(e))
             }
-            lists[address] = got
-            shown = got
         }
     }
 }
@@ -132,26 +166,85 @@ private val KINDS = listOf(
     NetKind.LIVE to (Icons.Filled.Sensors to "Live"),
 )
 
-/** The indago tab: channels and pages on the web; what they list is filtered, picked and saved to this phone or to B2. */
+/** The indago tab: the channels and pages on the web, each with its channel ID. A tap opens one ([NetScreen]). */
 @UnstableApi
 @Composable
-fun NetScreen(a: Actions) {
+fun NetSourcesScreen(a: Actions) {
+    val vm: NetSourcesViewModel = viewModel { NetSourcesViewModel(a.c) }
+    val sources by a.c.net.sources.collectAsState()
+    androidx.compose.runtime.LaunchedEffect(Unit) { vm.findRest() }
+    NetSources(
+        sources, vm.finding,
+        onOpen = { a.nav.navigate("indago/" + android.net.Uri.encode(it.key)) },
+        onAdd = vm::add,
+        onRemove = a.c.net::remove,
+    )
+}
+
+@Composable
+fun NetSources(
+    sources: List<NetSource>,
+    finding: Set<String>,
+    onOpen: (NetSource) -> Unit = {},
+    onAdd: (NetSource) -> Unit = {},
+    onRemove: (NetSource) -> Unit = {},
+) {
+    var find by rememberSaveable { mutableStateOf("") }
+    var adding by remember { mutableStateOf(false) }
+    var removing by remember { mutableStateOf<NetSource?>(null) }
+    if (sources.isEmpty()) {
+        EmptyState(Icons.Filled.Public, Icons.Filled.Add to { adding = true })
+    } else {
+        Column(Modifier.fillMaxSize()) {
+            Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    value = find, onValueChange = { find = it }, singleLine = true,
+                    leadingIcon = { Icon(Icons.Filled.Search, "Find a channel") },
+                    keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(onClick = { adding = true }) { Icon(Icons.Filled.Add, "Add channel") }
+            }
+            val shown = sources.filter { s -> listOf(s.name, s.key, s.channelId.orEmpty()).any { it.contains(find.trim(), ignoreCase = true) } }
+            LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
+                items(shown, key = { it.key }) { s ->
+                    ListRow(
+                        title = s.name, subtitle = s.channelId.orEmpty(),
+                        onClick = { onOpen(s) }, onLongClick = { removing = s }, quiet = true,
+                        leading = {
+                            Box(Modifier.size(40.dp).clip(CircleShape).background(DarkGray), contentAlignment = Alignment.Center) {
+                                if (s.isChannel) Text(s.name.removePrefix("@").take(1).uppercase()) else Icon(Icons.Filled.Public, null)
+                            }
+                        },
+                    ) { if (s.key in finding) CircularProgressIndicator(Modifier.size(18.dp)) }
+                }
+            }
+        }
+    }
+    if (adding) NameDialog(Icons.Filled.Add, "", { adding = false }, valid = { NetSource.of(it) != null }) { typed ->
+        adding = false
+        NetSource.of(typed)?.let(onAdd)
+    }
+    removing?.let { s ->
+        ConfirmDialog(Icons.Filled.Delete, s.name, { removing = null }, danger = true) {
+            removing = null
+            onRemove(s)
+        }
+    }
+}
+
+/** What one channel or page lists: filtered, picked and saved to this phone or to B2. */
+@UnstableApi
+@Composable
+fun NetScreen(a: Actions, key: String) {
     val context = LocalContext.current
     val vm: NetViewModel = viewModel { NetViewModel(a.c) }
-    val sources by a.c.net.sources.collectAsState()
     val saved by a.c.net.saved.collectAsState()
     val running by remember { NetQueue.running(context) }.collectAsState(emptyMap())
-    var name by rememberSaveable { mutableStateOf("") }
-    var kind by rememberSaveable { mutableStateOf(NetKind.VIDEO) }
-    val source = sources.firstOrNull { it.name == name } ?: sources.firstOrNull()
-    androidx.compose.runtime.LaunchedEffect(source, kind) { source?.let { vm.show(it, kind) } }
+    androidx.compose.runtime.LaunchedEffect(key) { vm.show(key) }
     NetContent(
-        sources, source, kind, if (source == null) NetList(emptyList()) else vm.shown, saved, running,
-        onSource = { name = it.name },
-        onKind = { kind = it },
-        onAdd = { a.c.net.add(it); name = it.name },
-        onRemove = { a.c.net.remove(it) },
-        onRetry = { source?.let { vm.show(it, kind, again = true) } },
+        NetSource.of(key)?.isChannel == true, vm.shown, saved, running,
+        onRetry = { vm.show(key, again = true) },
         onCancel = { NetQueue.cancel(context) },
         onSave = { items, audio, b2 ->
             when {
@@ -166,16 +259,11 @@ fun NetScreen(a: Actions) {
 
 @Composable
 fun NetContent(
-    sources: List<NetSource>,
-    source: NetSource?,
-    kind: NetKind,
+    /** A YouTube channel, whose list has videos, shorts and live streams. */
+    channel: Boolean,
     list: NetList,
     saved: Set<String>,
     running: Map<String, Float>,
-    onSource: (NetSource) -> Unit = {},
-    onKind: (NetKind) -> Unit = {},
-    onAdd: (NetSource) -> Unit = {},
-    onRemove: (NetSource) -> Unit = {},
     onRetry: () -> Unit = {},
     onCancel: () -> Unit = {},
     /** Saves the picked ones: only the sound or not, to B2 or this phone. False when it could not start. */
@@ -187,89 +275,78 @@ fun NetContent(
     var showFilter by rememberSaveable { mutableStateOf(filterOpen) }
     var audio by rememberSaveable { mutableStateOf(false) }
     var b2 by rememberSaveable { mutableStateOf(true) }
-    var picked by remember(source, kind, filter) { mutableStateOf(emptySet<String>()) }
-    var adding by remember { mutableStateOf(false) }
-    var removing by remember { mutableStateOf<NetSource?>(null) }
+    var picked by remember(filter) { mutableStateOf(emptySet<String>()) }
+    var saving by remember { mutableStateOf(false) }
 
-    if (source == null) {
-        EmptyState(Icons.Filled.Public, Icons.Filled.Add to { adding = true })
-    } else {
-        val all = list.items
-        val shown = remember(all, filter, sort) { filter.apply(all.orEmpty(), sort) }
-        Column(Modifier.fillMaxSize()) {
-            Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                sources.forEach { s -> SourcePill(s.name, s == source, { onSource(s) }, { removing = s }) }
-                IconButton(onClick = { adding = true }) { Icon(Icons.Filled.Add, "Add channel") }
-            }
-            if (source.isChannel) {
-                SubTabs(KINDS.indexOfFirst { it.first == kind }, KINDS.map { it.second }, { onKind(KINDS[it].first) })
-            }
-            if (all != null) Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                // Select all takes what the filter shows, without what is saved already or on its way.
-                val free = shown.filter { it.id !in saved && it.id !in running }.map { it.id }
-                val full = free.isNotEmpty() && picked.containsAll(free)
-                IconButton(onClick = { picked = if (full) emptySet() else picked + free }) { Icon(box(full), "Select all") }
-                Text("${shown.size} / ${all.size}", Modifier.weight(1f))
-                SortButton(sort) { sort = it }
-                ToggleSymbol(showFilter, { showFilter = it }) { Icon(Icons.Filled.FilterList, "Filter") }
-            }
-            LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
-                // In the list, so that it scrolls away and leaves the room to the entries.
-                if (showFilter && all != null) item(key = "filter") { FilterFields(filter) { filter = it } }
-                when {
-                    list.error != null -> item { ErrorBanner(list.error, onRetry) }
-                    all == null -> item {
-                        Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(24.dp)) }
-                    }
-                    shown.isEmpty() -> item { Text("\u2205", Modifier.fillMaxWidth().padding(24.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
-                    else -> items(shown, key = { it.id }) { i ->
-                        NetRow(i, kind, i.id in picked, i.id in saved, running[i.id]) {
-                            if (i.id !in running) picked = if (i.id in picked) picked - i.id else picked + i.id
-                        }
+    BackHandler(enabled = picked.isNotEmpty()) { picked = emptySet() }
+    val all = list.items
+    val shown = remember(all, filter, sort) { filter.apply(all.orEmpty(), sort) }
+    Column(Modifier.fillMaxSize()) {
+        if (all != null) Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            // Select all takes what the filter shows, without what is saved already or on its way.
+            val free = shown.filter { it.id !in saved && it.id !in running }.map { it.id }
+            val full = free.isNotEmpty() && picked.containsAll(free)
+            IconButton(onClick = { picked = if (full) emptySet() else picked + free }) { Icon(box(full), "Select all") }
+            Text("${shown.size} / ${all.size}", Modifier.weight(1f))
+            SortButton(sort) { sort = it }
+            ToggleSymbol(showFilter, { showFilter = it }) { Icon(Icons.Filled.FilterList, "Filter") }
+        }
+        LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
+            // In the list, so that it scrolls away and leaves the room to the entries.
+            if (showFilter && all != null) item(key = "filter") { FilterFields(filter, channel) { filter = it } }
+            when {
+                list.error != null -> item { ErrorBanner(list.error, onRetry) }
+                all == null -> item {
+                    Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(24.dp)) }
+                }
+                shown.isEmpty() -> item { Text("\u2205", Modifier.fillMaxWidth().padding(24.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+                else -> items(shown, key = { it.id }) { i ->
+                    NetRow(i, i.id in picked, i.id in saved, running[i.id]) {
+                        if (i.id !in running) picked = if (i.id in picked) picked - i.id else picked + i.id
                     }
                 }
             }
-            if (picked.isNotEmpty()) {
-                SectionDivider()
-                BottomRow {
-                    IconButton(onClick = { picked = emptySet() }) { Icon(Icons.Filled.Close, "Clear selection") }
-                    Text("${picked.size}")
-                    Row {
-                        ToggleSymbol(!audio, { audio = false }) { Icon(Icons.Filled.Videocam, "Video") }
-                        ToggleSymbol(audio, { audio = true }) { Icon(Icons.Filled.MusicNote, "Sound only") }
-                    }
-                    Row {
-                        ToggleSymbol(!b2, { b2 = false }) { Icon(Icons.Filled.Storage, "To local://") }
-                        ToggleSymbol(b2, { b2 = true }) { Icon(Icons.Filled.Cloud, "To B2") }
-                    }
-                    FillButton(onClick = {
-                        if (onSave(all.orEmpty().filter { it.id in picked }, audio, b2)) picked = emptySet()
-                    }) { Icon(Icons.Filled.Download, "Save") }
-                }
-            } else if (running.isNotEmpty()) {
-                SectionDivider()
-                BottomRow {
-                    Icon(Icons.Filled.Download, null)
-                    Text("${running.size}")
-                    IconButton(onClick = onCancel) { Icon(Icons.Filled.Close, "Stop saving") }
-                }
+        }
+        if (picked.isNotEmpty()) {
+            SectionDivider()
+            BottomRow {
+                IconButton(onClick = { picked = emptySet() }) { Icon(Icons.Filled.Close, "Clear selection") }
+                Text("${picked.size}")
+                FillButton(onClick = { saving = true }) { Icon(Icons.Filled.Download, "Save") }
+            }
+        } else if (running.isNotEmpty()) {
+            SectionDivider()
+            BottomRow {
+                Icon(Icons.Filled.Download, null)
+                Text("${running.size}")
+                IconButton(onClick = onCancel) { Icon(Icons.Filled.Close, "Stop saving") }
             }
         }
     }
 
-    if (adding) NameDialog(Icons.Filled.Add, "", { adding = false }, valid = { NetSource.of(it) != null }) { typed ->
-        adding = false
-        NetSource.of(typed)?.let(onAdd)
-    }
-    removing?.let { s ->
-        ConfirmDialog(Icons.Filled.Delete, s.name, { removing = null }, danger = true) {
-            removing = null
-            onRemove(s)
-        }
-    }
+    if (saving) AppAlertDialog(
+        onDismissRequest = { saving = false },
+        title = { DialogTitle(Icons.Filled.Download, "${picked.size}") },
+        text = {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                BottomRow {
+                    ToggleSymbol(!audio, { audio = false }) { Icon(Icons.Filled.Videocam, "Video") }
+                    ToggleSymbol(audio, { audio = true }) { Icon(Icons.Filled.MusicNote, "Sound only") }
+                }
+                BottomRow {
+                    ToggleSymbol(!b2, { b2 = false }) { Icon(Icons.Filled.Storage, "To local://") }
+                    ToggleSymbol(b2, { b2 = true }) { Icon(Icons.Filled.Cloud, "To B2") }
+                }
+            }
+        },
+        confirmButton = {
+            OkButton({
+                saving = false
+                if (onSave(list.items.orEmpty().filter { it.id in picked }, audio, b2)) picked = emptySet()
+            })
+        },
+        dismissButton = { CancelButton { saving = false } },
+    )
 }
 
 private fun box(on: Boolean): ImageVector = if (on) Icons.Filled.CheckBox else Icons.Filled.CheckBoxOutlineBlank
@@ -280,19 +357,8 @@ private fun BottomRow(content: @Composable RowScope.() -> Unit) = Row(
     horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically, content = content,
 )
 
-/** A channel or page; the shown one sits on the shared pill. A long press takes it off the list. */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun SourcePill(name: String, selected: Boolean, onClick: () -> Unit, onLongClick: () -> Unit) = Box(
-    Modifier.clip(RoundedCornerShape(50))
-        .then(if (selected) Modifier.background(DarkGray) else Modifier)
-        .combinedClickable(onLongClick = onLongClick, onClick = onClick)
-        .heightIn(min = 40.dp).padding(horizontal = 14.dp),
-    contentAlignment = Alignment.Center,
-) { Text(name.removePrefix("https://"), maxLines = 1) }
-
-@Composable
-private fun NetRow(i: NetItem, kind: NetKind, picked: Boolean, saved: Boolean, progress: Float?, onClick: () -> Unit) {
+private fun NetRow(i: NetItem, picked: Boolean, saved: Boolean, progress: Float?, onClick: () -> Unit) {
     ListRow(
         title = i.title,
         subtitle = listOfNotNull(
@@ -303,7 +369,7 @@ private fun NetRow(i: NetItem, kind: NetKind, picked: Boolean, saved: Boolean, p
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Icon(box(picked), if (picked) "Picked" else "Not picked")
                 Box {
-                    ThumbBox(i.thumb, KINDS.first { it.first == kind }.second.first)
+                    ThumbBox(i.thumb, KINDS.first { it.first == i.kind }.second.first)
                     RowProgress(progress)
                 }
             }
@@ -334,7 +400,12 @@ private fun SortButton(sort: NetSort, onPick: (NetSort) -> Unit) {
 }
 
 @Composable
-private fun FilterFields(f: NetFilter, onChange: (NetFilter) -> Unit) = Column(Modifier.padding(horizontal = 12.dp)) {
+private fun FilterFields(f: NetFilter, channel: Boolean, onChange: (NetFilter) -> Unit) = Column(Modifier.padding(horizontal = 12.dp)) {
+    if (channel) BottomRow {
+        KINDS.forEach { (kind, look) ->
+            ToggleSymbol(kind in f.kinds, { on -> onChange(f.copy(kinds = if (on) f.kinds + kind else f.kinds - kind)) }) { Icon(look.first, look.second) }
+        }
+    }
     FilterRow(Icons.Filled.Add) {
         Field(f.include, "Title has", bad = !f.validInclude()) { onChange(f.copy(include = it)) }
         ToggleSymbol(f.regex, { onChange(f.copy(regex = it)) }, Modifier.semantics { contentDescription = "Regular expression" }) { Text(".*") }

@@ -13,14 +13,15 @@ class NetListTest {
 
     @Test
     fun channelsAreReadInEveryForm() {
-        fun address(typed: String) = NetSource.of(typed)?.address(NetKind.SHORT)
-        val byHandle = "https://www.youtube.com/@YouTube/shorts"
+        fun page(typed: String) = NetSource.of(typed)?.also { assertTrue(it.isChannel) }?.page
         for (t in listOf("@YouTube", " @YouTube ", "https://www.youtube.com/@YouTube", "https://m.youtube.com/@YouTube/videos?x=1", "youtube.com/@YouTube")) {
-            assertEquals(t, byHandle, address(t))
+            assertEquals(t, "https://www.youtube.com/@YouTube", page(t))
         }
-        val byId = "https://www.youtube.com/channel/$uc/shorts"
-        for (t in listOf(uc, "https://www.youtube.com/channel/$uc", "https://www.youtube.com/channel/$uc/featured")) assertEquals(t, byId, address(t))
-        assertEquals("https://www.youtube.com/user/jawed/shorts", address("https://www.youtube.com/user/jawed"))
+        for (t in listOf(uc, "https://www.youtube.com/channel/$uc", "https://www.youtube.com/channel/$uc/featured")) {
+            assertEquals(t, "https://www.youtube.com/channel/$uc", page(t))
+            assertEquals(t, uc, NetSource.of(t)!!.channelId)
+        }
+        assertEquals("https://www.youtube.com/user/jawed", page("https://www.youtube.com/user/jawed"))
     }
 
     @Test
@@ -28,9 +29,30 @@ class NetListTest {
         for (t in listOf("https://vimeo.com/channels/staffpicks", "https://www.youtube.com/playlist?list=PL1", "https://youtu.be/jNQXAC9IVRw")) {
             val s = NetSource.of(t)!!
             assertFalse(s.isChannel)
-            assertEquals(t, s.address(NetKind.LIVE))
+            assertEquals(t, s.uploads)
+            assertEquals(t, !t.contains("vimeo"), s.unknown)
         }
         for (t in listOf("", "YouTube", "UC123", "@a b", "--exec=rm", "file:///etc/passwd", "https://")) assertNull(t, NetSource.of(t))
+    }
+
+    @Test
+    fun theChannelIdIsFoundKeptAndUsed() {
+        val found = NetJson.channel("""noise
+            |{"_type":"playlist","channel_id":"$uc","uploader_id":"@YouTube","entries":[]}""".trimMargin())
+        assertEquals(uc to "@YouTube", found)
+        assertEquals(null to null, NetJson.channel("""{"channel_id":"12","uploader_id":"someone"}"""))
+        assertEquals(null to null, NetJson.channel("null"))
+
+        val typed = NetSource.of("https://www.youtube.com/c/YouTube")!!
+        assertTrue(typed.unknown)
+        val known = typed.copy(channelId = uc, handle = "@YouTube")
+        assertFalse(known.unknown)
+        assertEquals("@YouTube", known.name)
+        assertEquals("https://www.youtube.com/playlist?list=UU${uc.drop(2)}", known.uploads)
+        assertEquals("https://www.youtube.com/channel/$uc/shorts", known.tab(NetKind.SHORT))
+        for (s in listOf(typed, known, NetSource.of(uc)!!)) assertEquals(s, NetSource.ofLine(s.line()))
+        // What 0.85 test builds wrote before there were IDs.
+        assertEquals(NetSource.of("@YouTube"), NetSource.ofLine("@YouTube"))
     }
 
     private fun item(id: String, title: String, seconds: Long? = 200, day: String? = "2026-12-19", views: Long? = 10) =
@@ -56,6 +78,8 @@ class NetListTest {
         assertEquals("ab", ids(NetFilter(dayTo = "2026-12", dayFrom = "2026")))
         assertEquals("b", ids(NetFilter(viewsFrom = "1000")))
         assertEquals("bacd", ids(NetFilter(), NetSort.VIEWS))
+        val mixed = items.mapIndexed { n, i -> i.copy(kind = NetKind.entries[n % 3]) }
+        assertEquals("bc", NetFilter(kinds = setOf(NetKind.SHORT, NetKind.LIVE)).apply(mixed, NetSort.DATE).joinToString("") { it.id })
     }
 
     @Test
