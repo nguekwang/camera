@@ -46,6 +46,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.guava.future
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import java.util.UUID
 
 /**
  * Playback in the background. The music's player lives here; the players of the other
@@ -153,7 +154,10 @@ class PlaybackService : MediaLibraryService() {
                 .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
+        // An ID of its own: when the app is reopened at once, this service can start before the one
+        // before it is gone, and two sessions with the same ID end the app.
         session = MediaLibrarySession.Builder(this, SessionPlayer(exo), LibraryCallback())
+            .setId("music-${UUID.randomUUID()}")
             .setSessionActivity(open)
             .build()
 

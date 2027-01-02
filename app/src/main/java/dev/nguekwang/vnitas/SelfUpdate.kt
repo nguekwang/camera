@@ -85,12 +85,18 @@ object SelfUpdate : DefaultLifecycleObserver {
      */
     @Volatile var held: () -> Boolean = { false }
 
+    /** Set by the app: told why an install, or an update asked for by a tap, failed. */
+    @Volatile var failed: (reason: String) -> Unit = {}
+
     private lateinit var app: Context
     private val busy = AtomicBoolean(false)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     fun start(context: Context) {
         app = context.applicationContext
+        // A build signed with the debug key cannot be replaced by a release, and on the emulator
+        // the update's settings page would cover the app during the tests.
+        if (BuildConfig.BUILD_TYPE != "release") return
         ProcessLifecycleOwner.get().lifecycle.addObserver(this)
     }
 
@@ -161,6 +167,7 @@ object SelfUpdate : DefaultLifecycleObserver {
         if (!wanted) return
         wanted = false
         _step.value = Step.Failed(reason)
+        failed(reason)
     }
 
     private fun reason(e: Exception): String = when (e) {
@@ -253,7 +260,7 @@ object SelfUpdate : DefaultLifecycleObserver {
 
     /** Drops the downloaded APK, after an install that ended either way. [failure] is null when it was not a failure. */
     internal fun finish(context: Context, failure: String? = null) {
-        if (failure != null) fail(failure)
+        if (failure != null) if (wanted) fail(failure) else failed(failure)
         wanted = false
         if (_step.value is Step.Installing) _step.value = null
         apk(context).delete()

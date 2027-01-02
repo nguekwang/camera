@@ -60,17 +60,17 @@ object ErrorText {
                 401 -> "B2 key not valid" to "Check the key below"
                 403 -> "Access denied" to "Check the key's bucket"
                 404 -> "Bucket not found" to "Check the bucket name"
-                429 -> "Too many requests" to "Wait, then manual sync"
-                502, 503, 504 -> "B2 not responding" to "Wait, then manual sync"
+                429 -> "Too many requests" to "Wait, then sync again"
+                502, 503, 504 -> "B2 not responding" to "Wait, then sync again"
                 507 -> "B2 storage full" to "Free space in B2"
-                else -> "B2 error ${t.status}" to "Manual sync again"
+                else -> "B2 error ${t.status}" to "Sync again"
             }
             is NoConnectionException, is UnknownHostException, is ConnectException, is SocketTimeoutException -> "No connection to B2" to "Check the network"
             is SSLException -> "Secure connection failed" to "Check the network"
             is StorageFullException -> "Device storage full" to "Free space on the device"
             is IOException -> "Network error" to "Check the network"
-            is UserError -> (t.message ?: "Sync failed") to "Manual sync again"
-            else -> "Sync failed" to "Manual sync again"
+            is UserError -> (t.message ?: "Sync failed") to "Sync again"
+            else -> "Sync failed" to "Sync again"
         }
         return "$cause\n$next"
     }

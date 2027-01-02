@@ -32,6 +32,7 @@ import java.util.concurrent.TimeUnit
 class AppContainer(private val context: Context) {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val settings = SettingsRepository(context)
+    val history = dev.nguekwang.vnitas.data.local.AppHistory(context, settings)
     val secrets = SecretStore(context)
     /** The GitHub token, for documents. */
     val ghToken = dev.nguekwang.vnitas.data.settings.GitHubTokenStore(context)
@@ -114,6 +115,10 @@ class AppContainer(private val context: Context) {
 
     /** GitHub for documents: Markdown and program sources. Pictures, movies and sound stay on B2. */
     val github = dev.nguekwang.vnitas.data.api.GitHub(baseHttp, token = { ghToken.get() })
+
+    /** The indago tab: the channels added there, and yt-dlp, which reads and saves them. */
+    val net = dev.nguekwang.vnitas.net.NetStore(context)
+    val ytDlp = dev.nguekwang.vnitas.net.YtDlp(context, baseHttp)
 
     val artDir: File get() = File(context.filesDir, "art").apply { mkdirs() }
     val videoThumbDir: File get() = File(context.cacheDir, "vthumb").apply { mkdirs() }

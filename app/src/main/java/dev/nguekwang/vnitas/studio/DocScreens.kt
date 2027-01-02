@@ -421,7 +421,6 @@ private fun DocEditor(a: Actions, store: DocStore, name: String, initial: String
                 MarkButton(Icons.Filled.Link, "Link") { insert("[", "]()") }
             }
         }
-        dev.nguekwang.vnitas.ui.common.SectionDivider()
         if (preview) {
             DocPreview(value.text, lang, media, modifier = Modifier.fillMaxSize(), onOpen = { address ->
                 // The viewer takes this screen's place: what is typed is saved first.

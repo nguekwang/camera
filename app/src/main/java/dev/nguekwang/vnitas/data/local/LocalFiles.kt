@@ -3,6 +3,7 @@ package dev.nguekwang.vnitas.data.local
 import dev.nguekwang.vnitas.core.MediaKind
 import dev.nguekwang.vnitas.core.MediaTypes
 import dev.nguekwang.vnitas.core.UserError
+import dev.nguekwang.vnitas.data.db.KindUsage
 import dev.nguekwang.vnitas.data.db.SortOrder
 import java.io.File
 import java.io.IOException
@@ -58,6 +59,20 @@ object LocalFiles {
         }
         // Folders first, as in most file managers.
         return entries.sortedWith(compareBy<LocalEntry> { !it.isDir }.then(order))
+    }
+
+    /** How many files of each kind are under [roots], and their size. Folders that cannot be read count as empty. */
+    fun usage(roots: List<File>, stopped: () -> Boolean = { false }): List<KindUsage> {
+        val count = HashMap<Int, Int>()
+        val bytes = HashMap<Int, Long>()
+        for (root in roots) for (f in root.walkTopDown()) {
+            if (stopped()) break
+            if (!f.isFile) continue
+            val kind = MediaTypes.kindOf(f.name).code
+            count[kind] = (count[kind] ?: 0) + 1
+            bytes[kind] = (bytes[kind] ?: 0) + f.length()
+        }
+        return count.keys.map { KindUsage(it, count.getValue(it), bytes.getValue(it)) }
     }
 
     /** Checks a name typed by the user for a file or folder. */

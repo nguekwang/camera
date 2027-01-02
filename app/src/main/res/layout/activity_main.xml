@@ -237,7 +237,7 @@
 </LinearLayout>
 </FrameLayout>
 </FrameLayout>
-    <!-- The app's four bottom tabs (Tabs.kt): one bar under every tab, so its motion runs on
+    <!-- The app's five bottom tabs (Tabs.kt): one bar under every tab, so its motion runs on
          across a switch. -->
     <androidx.compose.ui.platform.ComposeView
         android:id="@+id/tabs"

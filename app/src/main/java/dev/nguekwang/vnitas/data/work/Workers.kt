@@ -1,5 +1,7 @@
 package dev.nguekwang.vnitas.data.work
 
+import dev.nguekwang.vnitas.data.local.AppHistory
+import dev.nguekwang.vnitas.data.local.HistoryEntry
 import dev.nguekwang.vnitas.data.local.DownloadPlace
 import dev.nguekwang.vnitas.data.settings.SYNC_INTERVAL_HOURS
 import android.app.NotificationChannel
@@ -138,6 +140,7 @@ private class RoomSyncStore(private val context: Context) : SyncStore {
 class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val c = applicationContext.container()
+        val bucket = c.settings.current().bucket
         return try {
             val api = c.api()
             val engine = SyncEngine(
@@ -145,12 +148,17 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
                 store = RoomSyncStore(applicationContext),
             )
             val gen = System.currentTimeMillis()
-            engine.run(gen) { n -> setProgress(workDataOf("files" to n)) }
+            val r = engine.run(gen) { n -> setProgress(workDataOf("files" to n)) }
             c.settings.setSyncResult(System.currentTimeMillis(), "")
+            c.history.add(HistoryEntry(AppHistory.B2, "sync", ok = true, account = bucket, files = r.files, removed = r.removed))
             WorkScheduler.readMetadata(applicationContext)
             Result.success()
         } catch (e: Exception) {
             c.settings.setSyncResult(System.currentTimeMillis(), ErrorText.sync(e))
+            // Before a key is set there is nothing to connect to, so nothing to keep.
+            if (e !is dev.nguekwang.vnitas.core.NotConfiguredException) {
+                c.history.add(HistoryEntry(AppHistory.B2, "sync", ok = false, account = bucket, error = ErrorText.of(e)))
+            }
             // Worth another try: a broken connection, and B2 being busy. Any other answer of B2 stays the same.
             val passing = if (e is dev.nguekwang.vnitas.core.ApiException) e.status == 503 else e is java.io.IOException
             if (runAttemptCount < 3 && passing) Result.retry() else Result.failure()
@@ -308,35 +316,42 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         val c = applicationContext.container()
         val uri = Uri.parse(inputData.getString("uri") ?: return@withContext Result.failure())
         val path = inputData.getString("path") ?: return@withContext Result.failure()
-        val cr = applicationContext.contentResolver
         runCatching { setForeground(getForegroundInfo()) }
         try {
-            // file:// comes from the device-files screen; content:// from the system file picker.
-            val size = if (uri.scheme == "file") {
-                java.io.File(uri.path ?: "").let { if (it.isFile) it.length() else -1L }
-            } else cr.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { cur ->
-                if (cur.moveToFirst() && !cur.isNull(0)) cur.getLong(0) else -1L
-            } ?: -1L
-            if (size < 0) return@withContext Result.failure(workDataOf("error" to "File size is unknown"))
-            val type = if (uri.scheme == "file") {
-                android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(MediaTypes.extension(path))
-            } else cr.getType(uri)
-            val body = object : RequestBody() {
-                override fun contentType() = type?.toMediaTypeOrNull()
-                override fun contentLength() = size
-                override fun writeTo(sink: BufferedSink) {
-                    cr.openInputStream(uri)!!.source().use { sink.writeAll(it) }
-                }
-            }
-            val dto = c.api().upload(path, body)
-            val gen = System.currentTimeMillis()
-            c.db.files().upsert(listOf(SyncEngine.toEntity(dto, gen)))
-            c.db.folders().upsert(MediaTypes.ancestors(dto.name).map { Folder(it, MediaTypes.parentOf(it), MediaTypes.nameOf(it), gen) })
-            if (MediaTypes.kindOf(dto.name).code == 2) WorkScheduler.readMetadata(applicationContext)
+            applicationContext.putOnB2(uri, path)
             Result.success()
         } catch (e: Exception) {
             c.notices.post(ErrorText.of(e))
             Result.failure(workDataOf("error" to ErrorText.of(e)))
         }
     }
+}
+
+/** Sends the file or document at [uri] to [path] on B2 and puts it in the library's list. Every upload goes through here. */
+@UnstableApi
+suspend fun Context.putOnB2(uri: Uri, path: String) {
+    val c = container()
+    val cr = contentResolver
+    // file:// comes from the device-files screen; content:// from the system file picker.
+    val size = if (uri.scheme == "file") {
+        java.io.File(uri.path ?: "").let { if (it.isFile) it.length() else -1L }
+    } else cr.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { cur ->
+        if (cur.moveToFirst() && !cur.isNull(0)) cur.getLong(0) else -1L
+    } ?: -1L
+    if (size < 0) throw dev.nguekwang.vnitas.core.UserError("File size is unknown")
+    val type = if (uri.scheme == "file") {
+        android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(MediaTypes.extension(path))
+    } else cr.getType(uri)
+    val body = object : RequestBody() {
+        override fun contentType() = type?.toMediaTypeOrNull()
+        override fun contentLength() = size
+        override fun writeTo(sink: BufferedSink) {
+            cr.openInputStream(uri)!!.source().use { sink.writeAll(it) }
+        }
+    }
+    val dto = c.api().upload(path, body)
+    val gen = System.currentTimeMillis()
+    c.db.files().upsert(listOf(SyncEngine.toEntity(dto, gen)))
+    c.db.folders().upsert(MediaTypes.ancestors(dto.name).map { Folder(it, MediaTypes.parentOf(it), MediaTypes.nameOf(it), gen) })
+    if (MediaTypes.kindOf(dto.name).code == 2) WorkScheduler.readMetadata(this)
 }

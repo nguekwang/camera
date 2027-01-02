@@ -8,6 +8,8 @@ import androidx.work.Configuration
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
+import dev.nguekwang.vnitas.data.local.AppHistory
+import dev.nguekwang.vnitas.data.local.HistoryEntry
 import dev.nguekwang.vnitas.data.work.MovedWorkers
 import dev.nguekwang.vnitas.data.work.WorkScheduler
 import dev.nguekwang.vnitas.image.Images
@@ -48,6 +50,10 @@ class App : Application(), SingletonImageLoader.Factory, Configuration.Provider 
             container.settings.flow.map { it.mediaCacheMb }.distinctUntilChanged().collect {
                 container.mediaCacheEvictor.setMaxBytes(it.toLong() * 1024 * 1024)
             }
+        }
+        container.appScope.launch { container.history.addVersion() }
+        SelfUpdate.failed = { reason ->
+            container.appScope.launch { container.history.add(HistoryEntry(AppHistory.APP, "update", ok = false, error = reason)) }
         }
         // Nothing of the update (the install, Android's questions) while music or a video plays or the screen is recorded.
         SelfUpdate.held = { dev.nguekwang.vnitas.playback.Playing.any || CaptureService.active != null }

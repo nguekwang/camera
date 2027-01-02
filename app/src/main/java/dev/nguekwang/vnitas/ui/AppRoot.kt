@@ -131,6 +131,7 @@ fun AppRoot(
         val tab = when {
             r.startsWith("studio") -> Tab.OFFICINA
             r == "temperatio" -> Tab.TEMPERATIO
+            r.startsWith("indago") -> Tab.INDAGO
             else -> Tab.HORREA
         }
         DisposableEffect(tab, showBars) {
@@ -197,6 +198,8 @@ fun AppRoot(
                 }
                 page("downloads") { DownloadsScreen(actions) }
                 page("local") { LocalScreen(actions) }
+                page("indago") { dev.nguekwang.vnitas.ui.net.NetSourcesScreen(actions) }
+                page("indago/{key}") { e -> dev.nguekwang.vnitas.ui.net.NetScreen(actions, e.arguments?.getString("key") ?: "") }
                 page(
                     "github?repo={repo}&branch={branch}&path={path}",
                     arguments = listOf("repo", "branch", "path").map { n -> navArgument(n) { type = NavType.StringType; defaultValue = "" } },

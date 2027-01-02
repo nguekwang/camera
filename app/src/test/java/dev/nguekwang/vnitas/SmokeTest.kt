@@ -42,7 +42,7 @@ class SmokeTest {
         )
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         val show = MainActivity::class.java.getDeclaredMethod("showTab", Tab::class.java).apply { isAccessible = true }
-        for (tab in listOf(Tab.TEMPERATIO, Tab.HORREA, Tab.OFFICINA, Tab.FONS, Tab.TEMPERATIO)) {
+        for (tab in listOf(Tab.TEMPERATIO, Tab.HORREA, Tab.INDAGO, Tab.OFFICINA, Tab.FONS, Tab.TEMPERATIO)) {
             show.invoke(controller.get(), tab)
             shadowOf(Looper.getMainLooper()).idle()
             controller.get().window.decorView.let { it.measure(android.view.View.MeasureSpec.makeMeasureSpec(1080, android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec(2400, android.view.View.MeasureSpec.EXACTLY)); it.layout(0, 0, 1080, 2400) }
@@ -62,11 +62,11 @@ class SmokeTest {
         val at = IntArray(2).also(bar::getLocationInWindow)
         val now = android.os.SystemClock.uptimeMillis()
         for (action in listOf(android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_UP)) {
-            android.view.MotionEvent.obtain(now, now + 20, action, root.width * 3 / 8f, at[1] + bar.height / 2f, 0)
+            android.view.MotionEvent.obtain(now, now + 20, action, root.width * 1.5f / Tab.entries.size, at[1] + bar.height / 2f, 0)
                 .let { root.dispatchTouchEvent(it); it.recycle() }
         }
         shadowOf(Looper.getMainLooper()).idle()
-        assertEquals("a touch on the second tab", Tab.OFFICINA, (MainActivity::class.java.getDeclaredField("tab")
+        assertEquals("a touch on the second tab", Tab.entries[1], (MainActivity::class.java.getDeclaredField("tab")
             .apply { isAccessible = true }.get(controller.get()) as kotlinx.coroutines.flow.MutableStateFlow<*>).value)
         controller.pause().stop().destroy()
     }

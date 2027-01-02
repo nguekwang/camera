@@ -80,7 +80,6 @@ import dev.nguekwang.vnitas.ui.common.EmptyState
 import dev.nguekwang.vnitas.ui.common.FileRow
 import dev.nguekwang.vnitas.ui.common.ProgressLine
 import dev.nguekwang.vnitas.ui.common.ValueBar
-import dev.nguekwang.vnitas.ui.common.SectionDivider
 import dev.nguekwang.vnitas.data.db.MediaFile
 import dev.nguekwang.vnitas.data.db.PlaybackPosition
 import dev.nguekwang.vnitas.ui.common.FolderRow
@@ -130,72 +129,18 @@ fun FilesScreen(a: Actions, header: HorreaHeader = { ToolRow(actions = it) }) {
     deleting?.let { FileActionsSheet(a, listOf(it), onDismiss = { deleting = null }, start = FileStart.DELETE) }
 }
 
-/**
- * Space used on B2 and on this phone, then the folder entries. Shown in the temperatio tab. No
- * cleanup entries: files on B2 are kept, not cleaned up (owner, 2026-12-31).
- */
-@UnstableApi
-@Composable
-fun StoragePanel(a: Actions) {
-    val usage by a.c.db.files().usage().collectAsState(initial = emptyList())
-    val dlBytes by a.c.db.downloads().doneBytes().collectAsState(initial = 0L)
-    val total = usage.sumOf { it.bytes }
-    // A plain column inside the temperatio tab's scrolling column.
-    Column {
-        Card(Modifier.fillMaxWidth().padding(16.dp), shape = RoundedCornerShape(16.dp)) {
-            Column(Modifier.padding(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.Cloud, "B2 usage", tint = MaterialTheme.colorScheme.onSurface)
-                    Spacer(Modifier.width(10.dp))
-                    Text("${Format.size(total)}  ${usage.sumOf { it.count }}", style = MaterialTheme.typography.headlineSmall)
-                }
-                Spacer(Modifier.height(10.dp))
-                // One dark gray block per type, in the order of the list below, split by black gaps.
-                Row(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)).background(Ground)) {
-                    usage.sortedBy { it.kind }.forEach { u ->
-                        if (total > 0 && u.bytes > 0) Box(
-                            Modifier.fillMaxHeight().weight(u.bytes.toFloat() / total)
-                                .padding(end = 2.dp).clip(RoundedCornerShape(5.dp)).background(DarkGray)
-                        )
-                    }
-                }
-                Spacer(Modifier.height(10.dp))
-                usage.sortedBy { it.kind }.forEach { u ->
-                    val k = MediaKind.fromCode(u.kind)
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
-                        Icon(k.icon(), k.label, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.weight(1f))
-                        Text("${u.count}  ${Format.size(u.bytes)}", style = MaterialTheme.typography.bodyMedium)
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    val tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    Icon(Icons.Filled.PhoneAndroid, "This device", tint = tint, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Icon(Icons.Filled.Download, "Downloads", tint = tint, modifier = Modifier.size(16.dp))
-                    Text(" ${Format.size(dlBytes)}", style = MaterialTheme.typography.bodySmall, color = tint)
-                }
-            }
-        }
-    }
-}
-
 /** The entry at the top of a folder (B2 or this phone) that goes on with the file played last, [at] where it stopped. */
 @Composable
 fun ContinueRow(title: String, at: PlaybackPosition, onClick: () -> Unit) {
-    Column {
-        ListItem(
-            modifier = Modifier.clickable(interactionSource = null, indication = null, onClick = onClick),
-            leadingContent = { Icon(Icons.Filled.Restore, "Continue", tint = MaterialTheme.colorScheme.onSurface) },
-            headlineContent = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-            supportingContent = {
-                if (at.durationMs > 0) ValueBar(Format.duration(at.positionMs), Format.duration(at.durationMs), at.positionMs.toFloat() / at.durationMs)
-                else Text(Format.duration(at.positionMs), style = MaterialTheme.typography.bodySmall)
-            },
-        )
-        SectionDivider()
-    }
+    ListItem(
+        modifier = Modifier.clickable(interactionSource = null, indication = null, onClick = onClick),
+        leadingContent = { Icon(Icons.Filled.Restore, "Continue", tint = MaterialTheme.colorScheme.onSurface) },
+        headlineContent = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        supportingContent = {
+            if (at.durationMs > 0) ValueBar(Format.duration(at.positionMs), Format.duration(at.durationMs), at.positionMs.toFloat() / at.durationMs)
+            else Text(Format.duration(at.positionMs), style = MaterialTheme.typography.bodySmall)
+        },
+    )
 }
 
 /** Folder browser with multi-select, upload and new folder. */
