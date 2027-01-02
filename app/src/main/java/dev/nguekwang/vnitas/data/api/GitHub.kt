@@ -21,6 +21,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.File
 import java.io.IOException
 
 /** A repository the token can reach. */
@@ -96,6 +97,26 @@ class GitHub(
         val b64 = o.s("content")?.takeIf { it.isNotEmpty() }
             ?: obj(get(url("repos/$repo/git/blobs/$sha")))!!.s("content").orEmpty()
         return GhFile(String(Base64.getMimeDecoder().decode(b64), Charsets.UTF_8), sha)
+    }
+
+    /** Saves the file at [path] (any kind, up to GitHub's 100 MB) as [to]. False when there is none. */
+    suspend fun download(repo: String, path: String, to: File, ref: String? = null): Boolean = withContext(Dispatchers.IO) {
+        val req = request(contents(repo, path, ref)).header("Accept", "application/vnd.github.raw+json").get().build()
+        to.parentFile?.mkdirs()
+        // Under another name until it is whole: two readers, or a broken connection, never leave half a file.
+        val tmp = File.createTempFile("get", null, to.parentFile)
+        try {
+            http.newCall(req).execute().use { r ->
+                if (r.code == 404) return@withContext false
+                if (!r.isSuccessful) throw refused(r.code, r.body.string())
+                tmp.outputStream().use { r.body.byteStream().copyTo(it) }
+            }
+            tmp.renameTo(to)
+        } catch (e: IOException) {
+            throw NoConnectionException("GitHub", e)
+        } finally {
+            tmp.delete()
+        }
     }
 
     /** Writes [text] to [path] on [branch] as one commit. [sha] is the file's current blob, null for a new file. Returns the new blob id. */
@@ -202,11 +223,13 @@ class GitHub(
             throw NoConnectionException("GitHub", e)
         }
         if (code == 404 && allow404) return@withContext null
-        if (code !in 200..299) {
-            val msg = runCatching { ApiJson.parseToJsonElement(text).jsonObject.s("message") }.getOrNull()
-            throw GitHubException(code, msg ?: "HTTP $code")
-        }
+        if (code !in 200..299) throw refused(code, text)
         text
+    }
+
+    private fun refused(code: Int, text: String): GitHubException {
+        val msg = runCatching { ApiJson.parseToJsonElement(text).jsonObject.s("message") }.getOrNull()
+        return GitHubException(code, msg ?: "HTTP $code")
     }
 
     private fun obj(text: String?): JsonObject? = text?.let { ApiJson.parseToJsonElement(it).jsonObject }

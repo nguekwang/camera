@@ -140,10 +140,22 @@ fun LocalScreen(a: Actions, initialPath: String? = null, initialSelection: Set<S
     CompositionLocalProvider(LocalRippleConfiguration provides null) { LocalContent(a, initialPath, initialSelection) }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @UnstableApi
 @Composable
 private fun LocalContent(a: Actions, initialPath: String?, initialSelection: Set<String>) {
+    val context = LocalContext.current
+    StorageGate {
+        // Once access is on, downloads made before it move to local://remote.
+        LaunchedEffect(Unit) { runCatching { withContext(Dispatchers.IO) { DownloadPlace.sync(context, a.c) } } }
+        // The root may have been changed in temperatio: start again from the new one.
+        val volumes = remember { StorageAccess.volumes(context) }
+        key(volumes) { Browser(a, context, volumes, initialPath, initialSelection) }
+    }
+}
+
+/** Shows [content] once the app may read this phone's storage; until then, the key symbol that asks for it. */
+@Composable
+fun StorageGate(content: @Composable () -> Unit) {
     val context = LocalContext.current
     var granted by remember { mutableStateOf(StorageAccess.granted(context)) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -156,27 +168,18 @@ private fun LocalContent(a: Actions, initialPath: String?, initialSelection: Set
     val askLegacy = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         granted = StorageAccess.granted(context)
     }
-
-    // Once access is on, downloads made before it move to local://remote.
-    LaunchedEffect(granted) { if (granted) runCatching { withContext(Dispatchers.IO) { DownloadPlace.sync(context, a.c) } } }
-
-    if (!granted) {
-        Column(Modifier.fillMaxSize()) {
-            EmptyState(Icons.Filled.Storage, action = Icons.Filled.Key to {
-                if (StorageAccess.usesSettingsScreen) {
-                    try {
-                        context.startActivity(StorageAccess.settingsIntent(context))
-                    } catch (_: ActivityNotFoundException) {
-                        context.startActivity(StorageAccess.settingsListIntent())
-                    }
-                } else askLegacy.launch(StorageAccess.legacyPermissions)
-            })
-        }
-        return
+    if (granted) return content()
+    Column(Modifier.fillMaxSize()) {
+        EmptyState(Icons.Filled.Storage, action = Icons.Filled.Key to {
+            if (StorageAccess.usesSettingsScreen) {
+                try {
+                    context.startActivity(StorageAccess.settingsIntent(context))
+                } catch (_: ActivityNotFoundException) {
+                    context.startActivity(StorageAccess.settingsListIntent())
+                }
+            } else askLegacy.launch(StorageAccess.legacyPermissions)
+        })
     }
-    // The root may have been changed in temperatio: start again from the new one.
-    val volumes = remember { StorageAccess.volumes(context) }
-    key(volumes) { Browser(a, context, volumes, initialPath, initialSelection) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
