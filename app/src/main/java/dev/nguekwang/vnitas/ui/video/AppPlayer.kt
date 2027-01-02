@@ -6,7 +6,11 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.ImageView
+import android.widget.TextView
+import android.view.Gravity
+import android.graphics.Typeface
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -133,6 +137,10 @@ object AppPlayer {
  * pinch to zoom (1x to 5x) and drag to move the zoomed picture, as [dev.nguekwang.vnitas.ui.photo.ZoomableImage]
  * does for photos. A tap still shows and hides the controls. Playing again, or another video,
  * returns to 1x.
+ *
+ * Taps that follow each other on one half of the picture skip, as in YouTube (owner, 2027-01-02):
+ * the second tap and each one after it goes 10 seconds back (left half) or forward (right half),
+ * and the sum so far ("10s", "20s"...) shows on that half until the taps stop.
  */
 @UnstableApi
 private class ZoomPlayerView(context: Context, private val onZoomed: (Boolean) -> Unit) : PlayerView(context) {
@@ -150,6 +158,66 @@ private class ZoomPlayerView(context: Context, private val onZoomed: (Boolean) -
     private var lastY = 0f
     private var lastSpan = 0f
 
+    /** The last tap: when, and on which half (-1 left, 1 right; 0 on a control, which is not a skip). */
+    private var tapTime = 0L
+    private var tapSide = 0
+    private var downSide = 0
+    private var skips = 0
+    private val hideSkipped = Runnable {
+        skips = 0
+        skipped.visibility = GONE
+        controllerAutoShow = true
+    }
+    /** The first tap's controls may still be fading in when the second one hides them: hidden again once they are in. */
+    private val hideAgain = Runnable { if (skips > 0) hideController() }
+    private val skipped: TextView by lazy {
+        val d = resources.displayMetrics.density
+        TextView(context).apply {
+            setTextColor(0xFFF3F3F3.toInt())
+            textSize = 14f
+            typeface = Typeface.create(typeface, Typeface.BOLD)
+            setBackgroundResource(R.drawable.zoom_label)
+            setPadding((12 * d).toInt(), (6 * d).toInt(), (12 * d).toInt(), (6 * d).toInt())
+            visibility = GONE
+            val frame = overlayFrameLayout ?: this@ZoomPlayerView
+            frame.addView(this, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
+        }
+    }
+
+    /** Whether the finger is on one of the controls (a button or the time bar): their taps are theirs. */
+    private fun onControl(ev: MotionEvent): Boolean {
+        val here = IntArray(2).also { getLocationInWindow(it) }
+        val x = here[0] + ev.x
+        val y = here[1] + ev.y
+        val at = IntArray(2)
+        fun hit(v: View): Boolean {
+            if (v.visibility != VISIBLE) return false
+            if (v is ViewGroup) return (0 until v.childCount).any { hit(v.getChildAt(it)) }
+            if (!v.isClickable && v !is DefaultTimeBar) return false
+            v.getLocationInWindow(at)
+            return x >= at[0] && x < at[0] + v.width && y >= at[1] && y < at[1] + v.height
+        }
+        return findViewById<View>(androidx.media3.ui.R.id.exo_controller)?.let { hit(it) } == true
+    }
+
+    /** One more skip of the player's 10 seconds to [side], and the sum shown on that half. */
+    private fun skip(side: Int) {
+        val p = player ?: return
+        if (side < 0) p.seekBack() else p.seekForward()
+        skips++
+        // The controls stay away while skipping, also when paused (a seek would bring them back).
+        controllerAutoShow = false
+        hideController()
+        removeCallbacks(hideAgain)
+        postDelayed(hideAgain, 300)
+        val step = (if (side < 0) p.seekBackIncrement else p.seekForwardIncrement) / 1000
+        skipped.text = context.getString(R.string.skipped_seconds, skips * step)
+        skipped.translationX = side * width / 4f
+        skipped.visibility = VISIBLE
+        removeCallbacks(hideSkipped)
+        postDelayed(hideSkipped, SKIP_SHOWN_MS)
+    }
+
     private val reset = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             if (isPlaying) unzoom()
@@ -165,6 +233,9 @@ private class ZoomPlayerView(context: Context, private val onZoomed: (Boolean) -
 
     override fun onDetachedFromWindow() {
         player?.removeListener(reset)
+        removeCallbacks(hideSkipped)
+        removeCallbacks(hideAgain)
+        if (skips > 0) hideSkipped.run()
         super.onDetachedFromWindow()
     }
 
@@ -174,6 +245,23 @@ private class ZoomPlayerView(context: Context, private val onZoomed: (Boolean) -
             mine = false
             startX = ev.x
             startY = ev.y
+            downSide = if (onControl(ev)) 0 else if (ev.x < width / 2f) -1 else 1
+        }
+        if (!mine && action == MotionEvent.ACTION_UP) {
+            val tap = hypot(ev.x - startX, ev.y - startY) <= slop && ev.eventTime - ev.downTime < ViewConfiguration.getLongPressTimeout()
+            val side = if (tap) downSide else 0
+            val within = if (skips > 0) SKIP_SHOWN_MS else ViewConfiguration.getDoubleTapTimeout().toLong()
+            val follows = side != 0 && side == tapSide && within > ev.eventTime - tapTime
+            tapSide = side
+            tapTime = ev.eventTime
+            if (follows) {
+                // Not a tap for the controls.
+                val cancel = MotionEvent.obtain(ev).apply { this.action = MotionEvent.ACTION_CANCEL }
+                super.dispatchTouchEvent(cancel)
+                cancel.recycle()
+                skip(side)
+                return true
+            }
         }
         if (!mine) {
             val take = player?.isPlaying == false && when (action) {
@@ -238,6 +326,9 @@ private class ZoomPlayerView(context: Context, private val onZoomed: (Boolean) -
         picture.translationY = shiftY
     }
 }
+
+/** How long the skipped seconds stay after the last tap, and how long the next tap still adds to them. */
+private const val SKIP_SHOWN_MS = 800L
 
 /**
  * Position and length in the player's bottom bar (exo_player_control_view.xml), with the

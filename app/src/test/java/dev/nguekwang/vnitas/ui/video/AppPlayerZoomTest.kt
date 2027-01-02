@@ -83,4 +83,54 @@ class AppPlayerZoomTest {
         assertFalse(zoomed)
         player.release()
     }
+
+    @Test
+    fun tapsOnOneHalfSkip() {
+        val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+        val player = AppPlayer.build(activity)
+        var controls = true
+        val view = AppPlayer.view(activity, player, onControls = { controls = it })
+        activity.setContentView(FrameLayout(activity).apply { addView(view, ViewGroup.LayoutParams(-1, -1)) })
+        view.hideController()
+        shadowOf(Looper.getMainLooper()).idle()
+        fun tap(x: Float) {
+            event(view, MotionEvent.ACTION_DOWN, x to 300f)
+            event(view, MotionEvent.ACTION_UP, x to 300f)
+        }
+        fun labels(): List<android.widget.TextView> {
+            val found = mutableListOf<android.widget.TextView>()
+            fun walk(v: View) {
+                if (v is android.widget.TextView && v.isShown && v.text.endsWith("s")) found += v
+                if (v is ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
+            }
+            walk(view.overlayFrameLayout!!)
+            return found
+        }
+
+        // The first tap is the controls'; the ones after it on the same half skip and add up.
+        tap(700f)
+        assertTrue(labels().isEmpty())
+        assertTrue(controls)
+        tap(700f)
+        assertEquals("10s", labels().single().text.toString())
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(700))
+        assertFalse(controls)
+        tap(700f)
+        assertEquals("20s", labels().single().text.toString())
+        assertTrue(labels().single().translationX > 0f)
+
+        // The other half starts again, and so does a tap after a wait.
+        tap(100f)
+        assertEquals("20s", labels().single().text.toString())
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(900))
+        assertTrue(labels().isEmpty())
+        tap(100f)
+        tap(100f)
+        assertEquals("10s", labels().single().text.toString())
+        assertTrue(labels().single().translationX < 0f)
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(900))
+        tap(100f)
+        assertTrue(labels().isEmpty())
+        player.release()
+    }
 }

@@ -37,7 +37,7 @@ What was built for each chapter of the specification, and where it lives. For ch
 
 ## 4. Video player (`ui/video/VideoPlayerActivity.kt`)
 
-List (thumbnail grid, sorting), full screen, play/pause, seek bar, 10 seconds back/forward, playback speed (player settings button; initial value in temperatio), previous/next video (videos in the same folder), saving the playback position and resuming, keeps playing across rotation, full-screen button in landscape, subtitles (embedded in MKV and similar, and .srt/.vtt/.ass/.ssa/.ttml with the same name), display of network errors and unsupported codecs with retry, pinch zoom of the paused picture (1x to 5x, dragging while zoomed; playing again or another video returns to 1x; the same in the snaps' player).
+List (thumbnail grid, sorting), full screen, play/pause, seek bar, 10 seconds back/forward, playback speed (player settings button; initial value in temperatio), previous/next video (videos in the same folder), saving the playback position and resuming, keeps playing across rotation, full-screen button in landscape, subtitles (embedded in MKV and similar, and .srt/.vtt/.ass/.ssa/.ttml with the same name), display of network errors and unsupported codecs with retry, pinch zoom of the paused picture (1x to 5x, dragging while zoomed; playing again or another video returns to 1x; the same in the snaps' player), taps that follow each other on the left or right half skip 10 seconds back or forward each, with the sum so far (10s, 20s...) shown on that half.
 
 ## 5. Music player
 

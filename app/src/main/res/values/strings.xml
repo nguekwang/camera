@@ -40,6 +40,7 @@
     <string name="audio_needs_mic">\u26A0 mic</string>
     <string name="zoom_ratio">%1$.1fx</string>
     <string name="zoom_one">1.0x</string>
+    <string name="skipped_seconds">%1$ds</string>
     <string name="shot_tile">Screenshot</string>
     <string name="shot_channel">Screenshots</string>
     <string name="shot_taking">Taking a screenshot</string>
