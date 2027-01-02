@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
@@ -105,7 +107,7 @@ fun NewDocDialog(a: Actions, store: DocStore, links: DocLinks, onDismiss: () -> 
                     val r = place?.takeIf { it.repo.isNotEmpty() }
                     if (r != null && contents != null) {
                         PlaceList(r, r.copy(path = ""), contents, { place = it as Place.Git }, Modifier.heightIn(max = 240.dp)) { openExisting(r, it.path) }
-                        dev.nguekwang.vnitas.ui.common.SectionDivider()
+                        Spacer(Modifier.height(16.dp))
                     }
                     OutlinedTextField(
                         value = name, onValueChange = { name = it.replace("/", "") }, singleLine = true,

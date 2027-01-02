@@ -245,15 +245,6 @@ fun EmptyState(icon: ImageVector = Icons.Filled.Inbox, action: Pair<ImageVector,
     }
 }
 
-/**
- * Divides the temperatio tab's groups in place of headings: a thin #666666 line (the color of every
- * line, owner 2026-12-31), stopping short of both edges, with round ends (a half circle at each end).
- */
-@Composable
-fun SectionDivider() {
-    RuleLine(dev.nguekwang.vnitas.ui.theme.DarkGray, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp))
-}
-
 /** The one line of the app: 1dp, round ends (a half circle at each end), drawn across [modifier]'s width. */
 @Composable
 fun RuleLine(color: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier) {
