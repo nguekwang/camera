@@ -102,7 +102,7 @@ class NetShotTest {
         val list = NetSource.of("https://www.youtube.com/playlist?list=PL1")!!.copy(title = "Harbor Album")
         val hits = NetHits(listOf(NetFound(sources[0], "Sample Music"), NetFound(band, "Harbor Band"), NetFound(song, "Harbor Band"), NetFound(list, "Harbor Band")))
         val did = mutableListOf<String>()
-        // Below the field (64), the one channel (56) and the divider (17), each found row is 64 high.
+        // Below the field (64), the one channel (56) and the space (16), each found row is 64 high.
         shoot("net-5-search", taps = listOf(200f to 170f, 200f to 234f)) {
             NetSources(sources.take(1), emptySet(), hits, onOpen = { did += "open ${it.key}" }, onAdd = { did += "add ${it.key}" })
         }

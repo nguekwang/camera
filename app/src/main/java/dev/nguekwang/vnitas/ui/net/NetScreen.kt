@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -94,7 +96,6 @@ import dev.nguekwang.vnitas.ui.common.FillButton
 import dev.nguekwang.vnitas.ui.common.ListRow
 import dev.nguekwang.vnitas.ui.common.OkButton
 import dev.nguekwang.vnitas.ui.common.RowProgress
-import dev.nguekwang.vnitas.ui.common.SectionDivider
 import dev.nguekwang.vnitas.ui.common.ThumbBox
 import dev.nguekwang.vnitas.ui.common.ToggleSymbol
 import dev.nguekwang.vnitas.ui.theme.DarkGray
@@ -271,7 +272,7 @@ fun NetSources(
                 ) { if (s.key in finding) CircularProgressIndicator(Modifier.size(18.dp)) }
             }
             if (hits != null) {
-                if (own.isNotEmpty()) item { SectionDivider() }
+                if (own.isNotEmpty()) item { Spacer(Modifier.height(16.dp)) }
                 when {
                     hits.error != null -> item { ErrorBanner(hits.error, go) }
                     hits.found == null -> item { Reading() }
@@ -377,14 +378,12 @@ fun NetContent(
             }
         }
         if (picked.isNotEmpty()) {
-            SectionDivider()
             BottomRow {
                 IconButton(onClick = { picked = emptySet() }) { Icon(Icons.Filled.Close, "Clear selection") }
                 Text("${picked.size}")
                 FillButton(onClick = { saving = true }) { Icon(Icons.Filled.Download, "Save") }
             }
         } else if (running.isNotEmpty()) {
-            SectionDivider()
             BottomRow {
                 Icon(Icons.Filled.Download, null)
                 Text("${running.size}")
