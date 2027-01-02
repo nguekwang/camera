@@ -53,7 +53,6 @@ import dev.nguekwang.vnitas.core.ErrorText
 import dev.nguekwang.vnitas.data.settings.AppSettings
 import dev.nguekwang.vnitas.data.settings.B2Secret
 import dev.nguekwang.vnitas.ui.Actions
-import dev.nguekwang.vnitas.ui.common.SectionDivider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -81,11 +80,13 @@ fun TemperatioScreen(a: Actions) {
     }
 
     Column(Modifier.fillMaxSize()) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
+        // No headings and no lines (AGENTS.md): space alone sets the groups apart.
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).padding(bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
             dev.nguekwang.vnitas.ui.home.HomePanel(a)
-            SectionDivider()
             dev.nguekwang.vnitas.ui.files.StoragePanel(a)
-            SectionDivider()
             Column(Modifier.padding(horizontal = 16.dp)) {
                 KeyField(keyId, { keyId = it }, Icons.Filled.Badge, "B2 keyID", "keyID")
                 KeyField(appKey, { appKey = it }, Icons.Filled.Key, "B2 applicationKey", "applicationKey", secret = true)
@@ -129,11 +130,9 @@ fun TemperatioScreen(a: Actions) {
             }
 
             // GitHub, for documents (Markdown and program sources); the B2 key above is for media.
-            SectionDivider()
             GitHubSettings(a)
 
             // The folder local:// starts at; the same symbol as local:// in horrea.
-            SectionDivider()
             var shown by remember { mutableStateOf(0) }
             // Read again when coming back from Android's folder picker.
             LifecycleResumeEffect(Unit) { shown++; onPauseOrDispose {} }
@@ -145,7 +144,6 @@ fun TemperatioScreen(a: Actions) {
                 headlineContent = { Text(root ?: "Internal storage") },
             )
 
-            SectionDivider()
             val update by SelfUpdate.step.collectAsState()
             UpdateArea(update, SelfUpdate::updateNow)
         }
