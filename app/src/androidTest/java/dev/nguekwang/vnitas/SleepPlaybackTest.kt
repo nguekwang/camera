@@ -69,10 +69,8 @@ class SleepPlaybackTest : PhoneTest() {
         instrumentation.uiAutomation.serviceInfo = instrumentation.uiAutomation.serviceInfo.apply {
             flags = flags or AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS
         }
-        for (p in listOf("CAMERA", "RECORD_AUDIO", "POST_NOTIFICATIONS")) shell("pm grant ${app.packageName} android.permission.$p")
-        // Offline: the self-update would open its own screens over the app.
-        shell("svc wifi disable")
-        shell("svc data disable")
+        grantAll()
+        offline()
         shell("locksettings set-disabled true")
         shell("input keyevent KEYCODE_WAKEUP")
         waitFor("Something else plays", 15_000) { !audio.isMusicActive }
