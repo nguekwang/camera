@@ -9,3 +9,4 @@
 -keep,allowobfuscation class dev.nguekwang.vnitas.DocumentReader { *** INSTANCE; *** read(...); }
 # All of Kotlin's own library, so that a test may use any of it.
 -keep,allowobfuscation class kotlin.** { *; }
+-keep,allowobfuscation class com.yausername.youtubedl_android.YoutubeDLException { *; }
