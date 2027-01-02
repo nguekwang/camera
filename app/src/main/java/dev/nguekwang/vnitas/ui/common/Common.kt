@@ -470,8 +470,9 @@ typealias HorreaHeader = @Composable (actions: @Composable RowScope.() -> Unit) 
 fun SubTabs(selected: Int, subTabs: List<Pair<ImageVector, String>>, onSelect: (Int) -> Unit, actions: @Composable RowScope.() -> Unit = {}) {
     Column(Modifier.fillMaxWidth()) {
         // The sub tabs always take the full width, so they sit in the same place on every screen
-        // whether or not that screen has symbols of its own.
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+        // whether or not that screen has symbols of its own. The space under them keeps the selected
+        // pill off what comes next (the camera preview, a list).
+        Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
             subTabs.forEachIndexed { i, (icon, label) ->
                 ToggleSymbol(checked = selected == i, onCheckedChange = { onSelect(i) }) { Icon(icon, label, Modifier.size(24.dp)) }
             }

@@ -2,7 +2,7 @@
     <!-- The row of the three buttons. Low enough that a 3:4 preview fits at the full width of the
          owner's phone; when it does not, the ground shows as a line on each side
          (FonsPositionTest). -->
-    <dimen name="bottom_bar_height">92dp</dimen>
+    <dimen name="bottom_bar_height">84dp</dimen>
     <!-- One pill (a rectangle with a half circle at each end) for every control
          drawn as a shape at the bottom of fons: the snap/save button and the three
          buttons under it. All of them have this size. -->
