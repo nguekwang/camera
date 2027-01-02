@@ -4,15 +4,10 @@ import android.os.Looper
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
-import android.view.ViewGroup
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.Snapshot
-import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getAllSemanticsNodes
-import androidx.compose.ui.semantics.getOrNull
 import androidx.fragment.app.FragmentActivity
 import androidx.media3.common.util.UnstableApi
 import dev.nguekwang.vnitas.App
@@ -59,34 +54,28 @@ class PlayerSwipeTest {
         settle()
     }
 
-    private fun root(v: View): RootForTest? = v as? RootForTest
-        ?: (v as? ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { root(g.getChildAt(it)) } }
-
-    /** The bottom tabs are hidden while the player is open. */
-    private fun tabsShown(view: View): Boolean = root(view)!!.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true)
-        .any { "officina" in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
-
     @Test fun onlyALongSwipeDownCloses() {
         val controller = Robolectric.buildActivity(FragmentActivity::class.java).setup()
         val openPlayer = MutableStateFlow(false)
+        var bar = false // The tab bar is hidden while the player is open.
         controller.get().setContent {
             val context = LocalContext.current
             val app = context.applicationContext as App
             val player = remember { PlayerConnection(context) }
-            AppRoot(app.container, player, openPlayer, MutableStateFlow(null))
+            AppRoot(app.container, player, openPlayer, MutableStateFlow(null), onScreen = { _, shown -> bar = shown })
         }
         val view = controller.get().window.decorView
         settle()
-        assertEquals("tabs before the player opens", true, tabsShown(view))
+        assertEquals("tabs before the player opens", true, bar)
         openPlayer.value = true
         settle()
-        assertEquals("tabs with the player open", false, tabsShown(view))
+        assertEquals("tabs with the player open", false, bar)
         swipe(view, 50)
-        assertEquals("tabs after a short swipe down", false, tabsShown(view))
+        assertEquals("tabs after a short swipe down", false, bar)
         swipe(view, -250)
-        assertEquals("tabs after a swipe up", false, tabsShown(view))
+        assertEquals("tabs after a swipe up", false, bar)
         swipe(view, 250)
-        assertEquals("tabs after a swipe down", true, tabsShown(view))
+        assertEquals("tabs after a swipe down", true, bar)
         controller.pause().stop().destroy()
     }
 }

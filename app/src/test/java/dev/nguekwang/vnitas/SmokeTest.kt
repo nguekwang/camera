@@ -6,7 +6,9 @@ import androidx.media3.common.util.UnstableApi
 import androidx.test.core.app.ApplicationProvider
 import dev.nguekwang.vnitas.playback.PlaybackService
 import dev.nguekwang.vnitas.ui.video.VideoPlayerActivity
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -45,6 +47,14 @@ class SmokeTest {
             shadowOf(Looper.getMainLooper()).idle()
             controller.get().window.decorView.let { it.measure(android.view.View.MeasureSpec.makeMeasureSpec(1080, android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec(2400, android.view.View.MeasureSpec.EXACTLY)); it.layout(0, 0, 1080, 2400) }
             shadowOf(Looper.getMainLooper()).idle()
+            // One tab bar, outside both fons and the Compose screens, under every tab.
+            val bar = controller.get().findViewById<android.view.View>(R.id.tabs)
+            assertEquals(android.view.View.VISIBLE, bar.visibility)
+            assertEquals("the bar is at the bottom on $tab", (bar.parent as android.view.View).height, bar.bottom)
+            assertTrue("the bar has a height on $tab", bar.height > 0)
+            val current = MainActivity::class.java.getDeclaredField("tab").apply { isAccessible = true }
+                .get(controller.get()) as kotlinx.coroutines.flow.MutableStateFlow<*>
+            assertEquals(tab, current.value)
         }
         controller.pause().stop().destroy()
     }
