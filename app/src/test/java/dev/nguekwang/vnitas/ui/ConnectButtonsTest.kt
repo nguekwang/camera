@@ -1,5 +1,6 @@
 package dev.nguekwang.vnitas.ui
 
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Looper
@@ -25,6 +26,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import dev.nguekwang.vnitas.App
 import dev.nguekwang.vnitas.OwnClock
+import dev.nguekwang.vnitas.ui.temperatio.KeyPages
 import dev.nguekwang.vnitas.ui.temperatio.TemperatioScreen
 import dev.nguekwang.vnitas.ui.theme.VNITASTheme
 import org.junit.Assert.assertEquals
@@ -68,6 +70,13 @@ class ConnectButtonsTest {
         named(button).config[SemanticsActions.OnClick].action!!(); settle()
     }
 
+    private fun assertOpens(button: String, url: String) {
+        press(button)
+        val started = shadowOf(controller.get()).nextStartedActivity
+        assertEquals(Intent.ACTION_VIEW, started.action)
+        assertEquals(url, started.dataString)
+    }
+
     private fun assertShown(text: String, times: Int = 1) {
         val n = nodes().count { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == text } }
         assertEquals("times \"$text\" is shown", times, n)
@@ -86,6 +95,9 @@ class ConnectButtonsTest {
             }
         }
         settle()
+        assertOpens("Open the B2 key page", KeyPages.B2)
+        assertOpens("Open the GitHub token page", KeyPages.GITHUB)
+
         press("Save and test connection")
         press("Save and check the GitHub token")
         assertShown("Enter the keyID, applicationKey and bucket")

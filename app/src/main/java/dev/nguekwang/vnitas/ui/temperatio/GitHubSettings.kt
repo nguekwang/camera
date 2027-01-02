@@ -47,8 +47,8 @@ internal fun GitHubSettings(a: Actions, f: GitHubForm, scope: CoroutineScope) {
     GroupFrame {
         GroupLine(Icons.Filled.Code, "GitHub", f.user.ifEmpty { "\u2014" })
         KeyField(f.token, { f.token = it }, Icons.Filled.Key, "GitHub token", "github_pat_", secret = true)
-        // Connect and Guide side by side, the same as the B2 key's.
-        KeyButtons(Guides.GH, f.testing, "Save and check the GitHub token", onConnect = {
+        // Connect and the token's web page side by side, the same as the B2 key's.
+        KeyButtons(KeyPages.GITHUB, "Open the GitHub token page", f.testing, "Save and check the GitHub token", a::message, onConnect = {
             if (f.token.isBlank()) {
                 f.result = false to ErrorText.of(GitHub.NoTokenException())
                 return@KeyButtons

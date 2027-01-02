@@ -157,7 +157,7 @@ private fun B2Connection(a: Actions, f: KeyForm, scope: CoroutineScope) {
         KeyField(f.keyId, { f.keyId = it }, Icons.Filled.Badge, "B2 keyID", "keyID")
         KeyField(f.appKey, { f.appKey = it }, Icons.Filled.Key, "B2 applicationKey", "applicationKey", secret = true)
         KeyField(f.bucket, { f.bucket = it }, Icons.Filled.Inventory2, "Bucket", "bucket")
-        KeyButtons(Guides.B2, f.testing, "Save and test connection", onConnect = {
+        KeyButtons(KeyPages.B2, "Open the B2 key page", f.testing, "Save and test connection", a::message, onConnect = {
             if (f.keyId.isBlank() || f.appKey.isBlank() || f.bucket.isBlank()) {
                 f.result = TestResult.Failed("Enter the keyID, applicationKey and bucket")
                 return@KeyButtons
