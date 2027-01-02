@@ -156,6 +156,16 @@ object ImageOps {
         return (fromX + if (dx < 0) -side else side) to (fromY + if (dy < 0) -side else side)
     }
 
+    /** Sides this close to each other (the shorter at least 9/10 of the longer) are meant to be equal. */
+    fun nearSquare(w: Float, h: Float): Boolean {
+        val long = maxOf(kotlin.math.abs(w), kotlin.math.abs(h))
+        return long > 0f && minOf(kotlin.math.abs(w), kotlin.math.abs(h)) >= long * 0.9f
+    }
+
+    /** Where a shape's drag ends: on a square or circle when it is [nearSquare], else where the finger is. */
+    fun shapeEnd(fromX: Float, fromY: Float, toX: Float, toY: Float): Pair<Float, Float> =
+        if (nearSquare(toX - fromX, toY - fromY)) squareEnd(fromX, fromY, toX, toY) else toX to toY
+
     /** The paint typed text is drawn with; the box typed into uses the same letters at the same size. */
     fun textPaint(color: Int, size: Float): TextPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         this.color = color
@@ -230,19 +240,8 @@ object CropFrame {
     /** The smallest side a frame may have. */
     const val MIN = 8f
 
-    /** The frame a canvas starts with: all of it, or the largest centered square. */
-    fun whole(width: Int, height: Int, square: Boolean): RectF {
-        val r = RectF(0f, 0f, width.toFloat(), height.toFloat())
-        return if (square) squared(r) else r
-    }
-
-    /** The largest square inside [r], centered. */
-    fun squared(r: RectF): RectF {
-        val side = minOf(r.width(), r.height())
-        val l = r.centerX() - side / 2
-        val t = r.centerY() - side / 2
-        return RectF(l, t, l + side, t + side)
-    }
+    /** The frame a canvas starts with: all of it. */
+    fun whole(width: Int, height: Int): RectF = RectF(0f, 0f, width.toFloat(), height.toFloat())
 
     /** What a finger at ([x], [y]) takes hold of, within [reach] of an edge; null outside the frame. */
     fun grip(r: RectF, x: Float, y: Float, reach: Float): CropGrip? {
@@ -259,9 +258,9 @@ object CropFrame {
 
     /**
      * [start] after [grip] was dragged by ([dx], [dy]), kept inside the canvas and no smaller
-     * than [MIN]. With [square] the frame stays as wide as it is high.
+     * than [MIN]. A frame pulled to nearly a square ([ImageOps.nearSquare]) becomes one.
      */
-    fun drag(start: RectF, grip: CropGrip, dx: Float, dy: Float, width: Int, height: Int, square: Boolean): RectF {
+    fun drag(start: RectF, grip: CropGrip, dx: Float, dy: Float, width: Int, height: Int): RectF {
         val w = width.toFloat()
         val h = height.toFloat()
         if (grip == CropGrip.MOVE) {
@@ -274,28 +273,16 @@ object CropFrame {
         if (grip.right) r.right = (start.right + dx).coerceIn(start.left + MIN, w)
         if (grip.top) r.top = (start.top + dy).coerceIn(0f, start.bottom - MIN)
         if (grip.bottom) r.bottom = (start.bottom + dy).coerceIn(start.top + MIN, h)
-        if (!square) return r
+        if (!ImageOps.nearSquare(r.width(), r.height())) return r
+        // Only what the finger holds moves; the shorter side wins at a corner, so it stays inside.
+        val q = RectF(r)
         val across = grip.left || grip.right
         val down = grip.top || grip.bottom
-        if (across && down) {
-            // A corner: the opposite corner stays, the longer pull wins, as far as the canvas goes.
-            val ax = if (grip.left) start.right else start.left
-            val ay = if (grip.top) start.bottom else start.top
-            val side = maxOf(r.width(), r.height()).coerceAtMost(minOf(if (grip.left) ax else w - ax, if (grip.top) ay else h - ay))
-            return RectF(if (grip.left) ax - side else ax, if (grip.top) ay - side else ay, if (grip.left) ax else ax + side, if (grip.top) ay else ay + side)
-        }
-        // An edge: the other two edges follow, around the frame's middle.
-        return if (across) {
-            val side = r.width().coerceAtMost(h)
-            val x = if (grip.left) r.right - side else r.left
-            val y = (start.centerY() - side / 2).coerceIn(0f, h - side)
-            RectF(x, y, x + side, y + side)
-        } else {
-            val side = r.height().coerceAtMost(w)
-            val y = if (grip.top) r.bottom - side else r.top
-            val x = (start.centerX() - side / 2).coerceIn(0f, w - side)
-            RectF(x, y, x + side, y + side)
-        }
+        val side = if (across && down) minOf(r.width(), r.height()) else if (across) r.height() else r.width()
+        if (across) { if (grip.left) q.left = q.right - side else q.right = q.left + side }
+        if (down) { if (grip.top) q.top = q.bottom - side else q.bottom = q.top + side }
+        // An edge that would have to leave the canvas stays where the finger put it.
+        return if (q.left < 0f || q.top < 0f || q.right > w || q.bottom > h) r else q
     }
 }
 

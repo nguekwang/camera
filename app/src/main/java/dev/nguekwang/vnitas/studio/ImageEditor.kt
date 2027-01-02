@@ -74,8 +74,6 @@ import androidx.compose.material.icons.filled.OpenWith
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.RotateRight
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Square
 import androidx.compose.material.icons.filled.Tag
 import androidx.compose.material.icons.filled.Title
@@ -88,7 +86,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
+import dev.nguekwang.vnitas.ui.common.AppSlider
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -281,8 +279,6 @@ private fun ImageEditor(a: Actions, s: ImageEditorState, project: Project, store
     var dragFrom by remember { mutableStateOf<Offset?>(null) }
     var dragTo by remember { mutableStateOf<Offset?>(null) }
     var cropRect by remember { mutableStateOf<RectF?>(null) }
-    /** Keeps rectangles, ovals and the crop frame as wide as they are high. */
-    var square by remember { mutableStateOf(false) }
     /** The top left corner of the box being typed into, in canvas pixels, and what it holds. */
     var textAt by remember { mutableStateOf<Offset?>(null) }
     var typed by remember { mutableStateOf("") }
@@ -312,7 +308,7 @@ private fun ImageEditor(a: Actions, s: ImageEditorState, project: Project, store
 
     // The crop frame is there as soon as the tool is chosen, around the whole picture.
     LaunchedEffect(tool, s.width, s.height) {
-        cropRect = if (tool == ImageTool.CROP) CropFrame.whole(s.width, s.height, square) else null
+        cropRect = if (tool == ImageTool.CROP) CropFrame.whole(s.width, s.height) else null
     }
 
     fun save(after: () -> Unit = {}) {
@@ -468,7 +464,7 @@ private fun ImageEditor(a: Actions, s: ImageEditorState, project: Project, store
         // The canvas.
         Box(
             Modifier.weight(1f).fillMaxWidth().background(Ground).clipToBounds().onSizeChanged { view = it }
-                .pointerInput(tool, ink, brushSize, filled, square) {
+                .pointerInput(tool, ink, brushSize, filled) {
                     awaitEachGesture {
                         val down = awaitFirstDown()
                         var multi = false
@@ -517,11 +513,12 @@ private fun ImageEditor(a: Actions, s: ImageEditorState, project: Project, store
                                     drawSegment(last, p)
                                     last = p
                                 } else if (dragFrom != null) {
-                                    dragTo = if (square && (tool == ImageTool.RECT || tool == ImageTool.OVAL)) {
-                                        ImageOps.squareEnd(start.x, start.y, p.x, p.y).let { (x, y) -> Offset(x, y) }
+                                    // Nearly a square or a circle becomes one; there is no button for it.
+                                    dragTo = if (tool == ImageTool.RECT || tool == ImageTool.OVAL) {
+                                        ImageOps.shapeEnd(start.x, start.y, p.x, p.y).let { (x, y) -> Offset(x, y) }
                                     } else p
                                 } else if (grip != null && cropStart != null) {
-                                    cropRect = CropFrame.drag(cropStart, grip, p.x - start.x, p.y - start.y, s.width, s.height, square)
+                                    cropRect = CropFrame.drag(cropStart, grip, p.x - start.x, p.y - start.y, s.width, s.height)
                                 }
                             }
                             event.changes.forEach { it.consume() }
@@ -617,21 +614,20 @@ private fun ImageEditor(a: Actions, s: ImageEditorState, project: Project, store
                 )
             }
             // Cancel and done, for the text being typed or a crop frame that was moved.
-            val crop = cropRect?.takeIf { tool == ImageTool.CROP && it != CropFrame.whole(s.width, s.height, false) }
+            val crop = cropRect?.takeIf { tool == ImageTool.CROP && it != CropFrame.whole(s.width, s.height) }
             val pending: Pair<() -> Unit, () -> Unit>? = when {
                 textAt != null -> ({ dropText() } to { commitText() })
-                crop != null -> ({ cropRect = CropFrame.whole(s.width, s.height, square) } to {
+                crop != null -> ({ cropRect = CropFrame.whole(s.width, s.height) } to {
                     s.whole {
                         val l = crop.left.roundToInt().coerceIn(0, width - 1)
                         val t = crop.top.roundToInt().coerceIn(0, height - 1)
-                        var w = crop.width().roundToInt().coerceIn(1, width - l)
-                        var h = crop.height().roundToInt().coerceIn(1, height - t)
-                        if (square) { w = min(w, h); h = w }
+                        val w = crop.width().roundToInt().coerceIn(1, width - l)
+                        val h = crop.height().roundToInt().coerceIn(1, height - t)
                         layers.forEach { it.bitmap = ImageOps.crop(it.bitmap, l, t, w, h) }
                         width = w
                         height = h
                     }
-                    cropRect = CropFrame.whole(s.width, s.height, square)
+                    cropRect = CropFrame.whole(s.width, s.height)
                     zoom = 1f
                     pan = Offset.Zero
                 })
@@ -675,16 +671,9 @@ private fun ImageEditor(a: Actions, s: ImageEditorState, project: Project, store
             )
             Spacer(Modifier.width(8.dp))
             Icon(Icons.Filled.LineWeight, "Size", Modifier.size(20.dp))
-            Slider(value = brushSize, onValueChange = { brushSize = it }, valueRange = 1f..200f, modifier = Modifier.weight(1f))
+            AppSlider(value = brushSize, onValueChange = { brushSize = it }, valueRange = 1f..200f, modifier = Modifier.weight(1f))
             ToggleSymbol(checked = filled, onCheckedChange = { filled = it }) {
                 Icon(if (filled) Icons.Filled.Square else Icons.Filled.CropSquare, "Filled shapes")
-            }
-            // Only where it does something: squares, circles and a square crop.
-            if (tool == ImageTool.RECT || tool == ImageTool.OVAL || tool == ImageTool.CROP) {
-                ToggleSymbol(checked = square, onCheckedChange = {
-                    square = it
-                    if (it) cropRect = cropRect?.let(CropFrame::squared)
-                }) { Icon(if (square) Icons.Filled.Lock else Icons.Filled.LockOpen, "Square or circle") }
             }
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
@@ -767,7 +756,7 @@ private fun LayersPanel(s: ImageEditorState, onAddPhoto: () -> Unit) {
                             Icon(if (l.visible) Icons.Filled.Visibility else Icons.Filled.VisibilityOff, "Show")
                         }
                         Icon(Icons.Filled.Opacity, "Opacity", Modifier.size(18.dp))
-                        Slider(
+                        AppSlider(
                             value = opacity, onValueChange = { opacity = it; l.opacity = it; s.tick++ },
                             onValueChangeFinished = { s.changed = true },
                             valueRange = 0f..1f, modifier = Modifier.weight(1f),
@@ -784,7 +773,7 @@ fun SliderRow(icon: ImageVector, label: String, value: Float, range: ClosedFloat
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, label, Modifier.size(20.dp))
         Spacer(Modifier.width(8.dp))
-        Slider(value = value, onValueChange = onChange, valueRange = range, modifier = Modifier.weight(1f))
+        AppSlider(value = value, onValueChange = onChange, valueRange = range, modifier = Modifier.weight(1f))
     }
 }
 

@@ -68,8 +68,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.RangeSlider
-import androidx.compose.material3.Slider
+import dev.nguekwang.vnitas.ui.common.AppRangeSlider
+import dev.nguekwang.vnitas.ui.common.AppSlider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -302,7 +302,7 @@ private fun MovieEditor(a: Actions, project: Project, store: ProjectStore, initi
             val bed = movie.music
             if (bed != null) {
                 Icon(Icons.Filled.MusicNote, "Music", Modifier.size(18.dp))
-                Slider(
+                AppSlider(
                     value = bed.volume, onValueChange = { movie = movie.copy(music = bed.copy(volume = it)); changed = true },
                     modifier = Modifier.width(140.dp),
                 )
@@ -345,7 +345,7 @@ private fun MovieEditor(a: Actions, project: Project, store: ProjectStore, initi
                     var seconds by remember(selected, clip.durationMs) { mutableFloatStateOf((clip.durationMs / 1000f).coerceIn(1f, 15f)) }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Filled.Timer, "Seconds", Modifier.size(20.dp))
-                        Slider(
+                        AppSlider(
                             value = seconds, onValueChange = { seconds = it }, valueRange = 1f..15f, steps = 13,
                             onValueChangeFinished = { edit(MovieEdit.replace(movie, selected, clip.copy(durationMs = (seconds * 1000).toLong()))) },
                             modifier = Modifier.weight(1f),
@@ -357,7 +357,7 @@ private fun MovieEditor(a: Actions, project: Project, store: ProjectStore, initi
                     var range by remember(selected, clip.startMs, end) { mutableStateOf(clip.startMs.toFloat()..end.toFloat()) }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Filled.ContentCut, "Cut", Modifier.size(20.dp))
-                        RangeSlider(
+                        AppRangeSlider(
                             value = range, onValueChange = { range = it }, valueRange = 0f..clip.sourceMs.toFloat(),
                             onValueChangeFinished = {
                                 val s = range.start.toLong()

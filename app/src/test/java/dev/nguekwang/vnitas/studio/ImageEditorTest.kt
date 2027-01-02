@@ -46,7 +46,7 @@ import java.io.File
 
 /**
  * The image editor worked by touch, on a white 1000 x 1000 picture: text is typed into a box on
- * the picture (no dialog), shapes can be kept square, and the crop frame is there to be dragged.
+ * the picture (no dialog), shapes drawn nearly square become square, and the crop frame is there to be dragged.
  * Pictures of each step go to build/screens/.
  */
 @UnstableApi
@@ -185,14 +185,15 @@ class ImageEditorTest {
         assertTrue((0 until 1000 step 5).all { x -> (0 until 1000 step 5).all { y -> out.getPixel(x, y) == Color.WHITE } })
     }
 
-    @Test fun lockedRectangleIsASquare() {
+    @Test fun nearlySquareRectangleIsASquare() {
         open()
         val f = frame(shot("image-start"))
         val side = (f[2] - f[0]).toFloat()
         press("Rectangle")
-        press("Square or circle")
-        // A wide, flat drag: 60% across, 20% down.
-        drag(f[0] + side * 0.2f, f[1] + side * 0.2f, f[0] + side * 0.8f, f[1] + side * 0.4f)
+        // No button for it: it is there from the drag alone.
+        assertEquals(0, named("Square or circle").size)
+        // Almost as far down as across: 60% across, 56% down.
+        drag(f[0] + side * 0.2f, f[1] + side * 0.2f, f[0] + side * 0.8f, f[1] + side * 0.76f)
         shot("image-square")
         val out = saved()
         val xs = (0 until 1000).filter { x -> (0 until 1000).any { y -> out.getPixel(x, y) != Color.WHITE } }

@@ -85,6 +85,7 @@ import dev.nguekwang.vnitas.net.NetQueue
 import dev.nguekwang.vnitas.net.NetSort
 import dev.nguekwang.vnitas.net.NetSource
 import dev.nguekwang.vnitas.ui.Actions
+import dev.nguekwang.vnitas.ui.common.Clearance
 import dev.nguekwang.vnitas.ui.common.AppAlertDialog
 import dev.nguekwang.vnitas.ui.common.AppDropdownMenu
 import dev.nguekwang.vnitas.ui.common.AppMenuItem
@@ -507,7 +508,7 @@ private fun FilterFields(f: NetFilter, channel: Boolean, onChange: (NetFilter) -
 
 @Composable
 private fun FilterRow(icon: ImageVector, content: @Composable RowScope.() -> Unit) = Row(
-    Modifier.fillMaxWidth().padding(vertical = 3.dp),
+    Modifier.fillMaxWidth().padding(vertical = Clearance / 2),
     horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
 ) {
     Icon(icon, null)

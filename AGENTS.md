@@ -37,6 +37,8 @@ These rules apply to every screen of the app. When a rule cannot be met, tell th
 - Round the corners of every rectangular frame.
 - Toggles, the selected mode and the bottom buttons share one pill shape.
 - Show a control only when it is needed, at the moment it is needed. Do not keep controls on screen for occasional actions.
+- Nothing nearly touches: keep at least 8dp free between any two controls (symbols, sliders, frames). Every slider is the one shared slider.
+- Do not add a button for a variant of a tool (a square, a circle): get it from the gesture itself.
 
 ## Behavior
 

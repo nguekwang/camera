@@ -43,7 +43,7 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Slider
+import dev.nguekwang.vnitas.ui.common.AppSlider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -157,7 +157,7 @@ fun NowPlayingScreen(a: Actions) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
             Spacer(Modifier.height(8.dp))
             val dur = now.durationMs.coerceAtLeast(1)
-            Slider(
+            AppSlider(
                 value = dragging ?: (position.toFloat() / dur).coerceIn(0f, 1f),
                 onValueChange = { dragging = it },
                 // Not disabled while the length is unknown (Material would make it see-through): a seek then does nothing.
