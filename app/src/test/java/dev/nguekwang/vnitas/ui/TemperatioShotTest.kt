@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.PhoneAndroid
 import dev.nguekwang.vnitas.data.api.GhRepo
 import dev.nguekwang.vnitas.data.db.KindUsage
 import dev.nguekwang.vnitas.ui.temperatio.SpaceGroup
+import dev.nguekwang.vnitas.ui.temperatio.filtered
 import dev.nguekwang.vnitas.ui.temperatio.kindParts
 import dev.nguekwang.vnitas.ui.temperatio.repoParts
 import java.io.File
@@ -110,14 +111,18 @@ class TemperatioShotTest {
     }
 
     @Test fun historyFilters() {
-        fun e(service: String, ok: Boolean) = dev.nguekwang.vnitas.data.local.HistoryEntry(service, "connect", ok, time = "2027-01-01 21:00:00")
-        val all = listOf(e("B2", true), e("B2", false), e("GitHub", false), e("App", true))
-        fun f(target: String?, ok: Boolean?) = dev.nguekwang.vnitas.ui.temperatio.filtered(all, target, ok)
-        org.junit.Assert.assertEquals(all, f(null, null))
-        org.junit.Assert.assertEquals(listOf(all[0], all[1]), f("B2", null))
-        org.junit.Assert.assertEquals(listOf(all[1], all[2]), f(null, false))
-        org.junit.Assert.assertEquals(listOf(all[1]), f("B2", false))
-        org.junit.Assert.assertEquals(listOf(all[0], all[3]), f(null, true))
+        fun e(service: String, ok: Boolean, day: Int) = dev.nguekwang.vnitas.data.local.HistoryEntry(service, "connect", ok, time = "2027-01-0$day 21:00:00")
+        val all = listOf(e("B2", true, 4), e("B2", false, 3), e("GitHub", false, 2), e("App", true, 1))
+        fun check(vararg want: Int, got: List<dev.nguekwang.vnitas.data.local.HistoryEntry>) = org.junit.Assert.assertEquals(want.map { all[it] }, got)
+        check(0, 1, 2, 3, got = filtered(all))
+        check(0, 1, got = filtered(all, target = "B2"))
+        check(1, 2, got = filtered(all, ok = false))
+        check(1, 2, got = filtered(all, from = "2027-01-02", to = "2027-01-03"))
+        check(1, got = filtered(all, target = "B2", from = "2027-01-03", to = "2027-01-03", ok = false))
+    }
+
+    @Test fun historyDays() = shoot("settings-history-days") {
+        androidx.compose.material3.Surface { dev.nguekwang.vnitas.ui.temperatio.DaysPicker("2027-01-05", "2027-01-13", {}) { _, _ -> } }
     }
 
     @Test fun repositoriesAreNamedUpToFour() {

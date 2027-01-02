@@ -22,7 +22,7 @@ These rules apply to every screen of the app. When a rule cannot be met, tell th
 
 ## Text and symbols
 
-- Build screens from symbols (icons), not text. Where text is unavoidable, tell the user.
+- Build screens from symbols (icons), not text. Where text is unavoidable, tell the user. Exception: the history table in the settings tab has column titles and its values in words.
 - Do not put a text label on a symbol. Where a symbol alone does not make its meaning clear, propose options and let the user choose.
 - Put values that rarely change in the settings tab, and nowhere else. Values the user changes while using a screen stay on that screen.
 - English only and dark theme only. Do not offer settings to change the language or theme.
@@ -33,7 +33,7 @@ These rules apply to every screen of the app. When a rule cannot be met, tell th
 
 - When content is a sentence or a record, left-align it. Otherwise, center it both vertically and horizontally.
 - No fixed top bar. Put screen actions in a thin row; going back uses the device's back gesture.
-- No heading areas anywhere in the app. Separate groups with the shared divider component, or with the shared round-cornered frame (as in the settings tab); framed groups get no divider.
+- No heading areas anywhere in the app (the column titles of the history table are its filters). Separate groups with the shared divider component, or with the shared round-cornered frame (as in the settings tab); framed groups get no divider.
 - Round the corners of every rectangular frame.
 - Toggles, the selected mode and the bottom buttons share one pill shape.
 - Show a control only when it is needed, at the moment it is needed. Do not keep controls on screen for occasional actions.
