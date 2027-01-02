@@ -8,6 +8,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -25,6 +26,17 @@ class SaveToggleTest {
         toggle.performClick()
         assertFalse(toggle.snap)
         assertEquals(listOf(true, false), seen)
+    }
+
+    /** The symbol is what a tap turns to: the snap mark while saving, the folder while snapping. */
+    @Test
+    fun showsWhatATapTurnsTo() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val toggle = SaveToggle(activity)
+        fun shown() = shadowOf(toggle.drawable).createdFromResId
+        assertEquals(R.drawable.ic_mode_snap, shown())
+        toggle.performClick()
+        assertEquals(R.drawable.ic_save_folder, shown())
     }
 
     @Test
