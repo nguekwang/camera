@@ -86,7 +86,6 @@ object DocHtml {
         html,body{background:#333333;color:#F3F3F3;margin:0}
         body{padding:16px;font-family:"Noto Sans",sans-serif;font-size:16px;line-height:1.6;word-wrap:break-word}
         a{color:#F3F3F3}
-        h1,h2{border-bottom:1px solid #666666;padding-bottom:.2em}
         code,pre{font-family:monospace;background:#666666;border-radius:4px}
         code{padding:.1em .3em}
         pre{padding:12px;overflow-x:auto}
