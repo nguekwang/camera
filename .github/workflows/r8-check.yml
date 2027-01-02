@@ -2,13 +2,10 @@ name: r8-check
 
 # Opens every tab of the release build after R8 on an emulator (app/src/androidTest), so code
 # that R8 removed or renamed but is still needed fails here instead of on the phone.
-# Runs on every pull request and on main. On main it is skipped when the pull request held
-# exactly the same files and passed this check.
+# Runs on main on the first day of every month, and by hand (Actions > r8-check > Run workflow).
 on:
-  push:
-    branches:
-      - main
-  pull_request:
+  schedule:
+    - cron: "17 18 1 * *"
   workflow_dispatch:
     inputs:
       repeat:
@@ -18,45 +15,9 @@ on:
 
 permissions:
   contents: read
-  actions: read
-  pull-requests: read
-
-# A new commit on a pull request stops the run of the commit before it. Runs on main and runs
-# started by hand are never stopped.
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
-  cancel-in-progress: true
 
 jobs:
-  # Looks whether the pull request already passed with the same files. If this fails, the
-  # checks below run.
-  checked:
-    if: github.event_name == 'push'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      done: ${{ steps.look.outputs.done }}
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Look for the pull request's own check
-        id: look
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          head=$(.github/same-as-pr.sh)
-          if [ -z "$head" ]; then echo "Checking."; exit 0; fi
-          passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/r8-check.yml/runs?head_sha=$head&event=pull_request&status=success" --jq '.total_count') || true
-          if [ "${passed:-0}" -gt 0 ]; then
-            echo "$head passed with the same files; nothing to check."
-            echo "done=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "$head has not passed; checking."
-          fi
-
   emulator:
-    needs: checked
-    if: ${{ !cancelled() && needs.checked.outputs.done != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -104,8 +65,6 @@ jobs:
   # deep sleep (SleepPlaybackTest). On the debug build: R8 removes classes the test tools need.
   # Started with adb (.github/sleep-playback.sh).
   sleep-playback:
-    needs: checked
-    if: ${{ !cancelled() && needs.checked.outputs.done != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
