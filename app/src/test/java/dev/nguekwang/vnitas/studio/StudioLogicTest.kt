@@ -69,9 +69,31 @@ class StudioLogicTest {
         assertEquals(-40f to -40f, ImageOps.squareEnd(10f, 10f, -40f, 5f))
     }
 
+    @Test fun nearlySquareShapeBecomesSquare() {
+        assertEquals(40f to 40f, ImageOps.shapeEnd(10f, 10f, 40f, 38f))
+        assertEquals(-20f to 40f, ImageOps.shapeEnd(10f, 10f, -18f, 40f))
+        // Clearly not a square: left where the finger is.
+        assertEquals(40f to 20f, ImageOps.shapeEnd(10f, 10f, 40f, 20f))
+        assertEquals(10f to 10f, ImageOps.shapeEnd(10f, 10f, 10f, 10f))
+    }
+
+    @Test fun aPartIsFoundFramedAndTurned() {
+        val b = ImageOps.blank(200, 200)
+        android.graphics.Canvas(b).drawRect(20f, 40f, 120f, 60f, android.graphics.Paint().apply { color = Color.RED })
+        assertNull(ImageOps.bounds(ImageOps.blank(10, 10)))
+        assertEquals(RectF(20f, 40f, 120f, 60f), ImageOps.bounds(b))
+        assertTrue(ImageOps.covers(b, 70f, 50f))
+        assertTrue(!ImageOps.covers(b, 70f, 70f))
+        assertTrue(!ImageOps.covers(b, -1f, 500f))
+        // A quarter turn around its middle: as high as it was wide.
+        val turned = ImageOps.bounds(ImageOps.transform(b, android.graphics.Matrix().apply { postRotate(90f, 70f, 50f) }))!!
+        assertEquals(20f, turned.width(), 2f)
+        assertEquals(100f, turned.height(), 2f)
+        assertEquals(70f, turned.centerX(), 1f)
+    }
+
     @Test fun cropFrameStartsAroundEverything() {
-        assertEquals(RectF(0f, 0f, 100f, 200f), CropFrame.whole(100, 200, square = false))
-        assertEquals(RectF(0f, 50f, 100f, 150f), CropFrame.whole(100, 200, square = true))
+        assertEquals(RectF(0f, 0f, 100f, 200f), CropFrame.whole(100, 200))
     }
 
     @Test fun cropFrameIsHeldByEdgesCornersAndInside() {
@@ -88,26 +110,26 @@ class StudioLogicTest {
 
     @Test fun cropFrameStaysInsideTheCanvas() {
         val r = RectF(100f, 100f, 400f, 500f)
-        assertEquals(RectF(150f, 100f, 400f, 450f), CropFrame.drag(r, CropGrip.BOTTOM_LEFT, 50f, -50f, 1000, 1000, false))
-        assertEquals(RectF(0f, 0f, 400f, 500f), CropFrame.drag(r, CropGrip.TOP_LEFT, -900f, -900f, 1000, 1000, false))
+        assertEquals(RectF(150f, 100f, 400f, 450f), CropFrame.drag(r, CropGrip.BOTTOM_LEFT, 50f, -50f, 1000, 1000))
+        assertEquals(RectF(0f, 0f, 400f, 500f), CropFrame.drag(r, CropGrip.TOP_LEFT, -900f, -900f, 1000, 1000))
         // Never inside out: an edge stops short of the opposite one.
-        assertEquals(RectF(100f, 100f, 100f + CropFrame.MIN, 500f), CropFrame.drag(r, CropGrip.RIGHT, -900f, 0f, 1000, 1000, false))
-        assertEquals(RectF(700f, 0f, 1000f, 400f), CropFrame.drag(r, CropGrip.MOVE, 900f, -900f, 1000, 1000, false))
+        assertEquals(RectF(100f, 100f, 100f + CropFrame.MIN, 500f), CropFrame.drag(r, CropGrip.RIGHT, -900f, 0f, 1000, 1000))
+        assertEquals(RectF(700f, 0f, 1000f, 400f), CropFrame.drag(r, CropGrip.MOVE, 900f, -900f, 1000, 1000))
     }
 
-    @Test fun squareCropFrameStaysSquare() {
-        val r = RectF(100f, 100f, 400f, 400f)
-        // A corner: the opposite corner stays, the longer pull wins.
-        assertEquals(RectF(100f, 100f, 600f, 600f), CropFrame.drag(r, CropGrip.BOTTOM_RIGHT, 200f, 50f, 1000, 1000, true))
-        // ... as far as the canvas goes.
-        assertEquals(RectF(100f, 100f, 700f, 700f), CropFrame.drag(r, CropGrip.BOTTOM_RIGHT, 900f, 0f, 1000, 700, true))
-        assertEquals(RectF(0f, 0f, 400f, 400f), CropFrame.drag(r, CropGrip.TOP_LEFT, -900f, 0f, 1000, 1000, true))
-        // An edge: the other two follow around the middle.
-        assertEquals(RectF(100f, 50f, 500f, 450f), CropFrame.drag(r, CropGrip.RIGHT, 100f, 0f, 1000, 1000, true))
+    @Test fun nearlySquareCropFrameBecomesSquare() {
+        val r = RectF(100f, 100f, 400f, 500f)
+        // A corner: the opposite corner stays, the shorter side wins.
+        assertEquals(RectF(100f, 100f, 480f, 480f), CropFrame.drag(r, CropGrip.BOTTOM_RIGHT, 100f, -20f, 1000, 1000))
+        assertEquals(RectF(20f, 120f, 400f, 500f), CropFrame.drag(r, CropGrip.TOP_LEFT, -100f, 20f, 1000, 1000))
+        // An edge: only that edge moves, to the length of the other side.
+        assertEquals(RectF(100f, 100f, 500f, 500f), CropFrame.drag(r, CropGrip.RIGHT, 80f, 0f, 1000, 1000))
+        assertEquals(RectF(100f, 200f, 400f, 500f), CropFrame.drag(r, CropGrip.TOP, 0f, 120f, 1000, 1000))
+        // No room for the square: the edge stays where the finger put it.
+        assertEquals(RectF(100f, 100f, 480f, 500f), CropFrame.drag(r, CropGrip.RIGHT, 80f, 0f, 480, 1000))
         for (grip in CropGrip.entries) for (d in listOf(-900f, -37f, 37f, 900f)) {
-            val out = CropFrame.drag(r, grip, d, d / 2, 900, 600, true)
-            assertEquals("$grip $d", out.width(), out.height(), 0.001f)
-            assertTrue("$grip $d $out", out.left >= 0f && out.top >= 0f && out.right <= 900f && out.bottom <= 600f && out.width() >= CropFrame.MIN)
+            val out = CropFrame.drag(r, grip, d, d / 2, 900, 600)
+            assertTrue("$grip $d $out", out.left >= 0f && out.top >= 0f && out.right <= 900f && out.bottom <= 600f && out.width() >= CropFrame.MIN && out.height() >= CropFrame.MIN)
         }
     }
 

@@ -37,6 +37,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -347,8 +348,16 @@ fun ShownIconButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled:
 fun ToggleSymbol(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     androidx.compose.material3.IconToggleButton(
         checked = checked, onCheckedChange = onCheckedChange,
-        modifier = modifier.clip(RoundedCornerShape(percent = 50))
-            .then(if (checked) Modifier.background(dev.nguekwang.vnitas.ui.theme.DarkGray) else Modifier),
+        // The pill is drawn smaller than what is touched, so two of them, or one and its
+        // neighbor, never nearly touch (AGENTS.md).
+        modifier = modifier.then(if (checked) Modifier.drawBehind {
+            val gap = (Clearance / 2).toPx()
+            val pill = androidx.compose.ui.geometry.Size(size.width - 2 * gap, size.height - 2 * gap)
+            drawRoundRect(
+                dev.nguekwang.vnitas.ui.theme.DarkGray, androidx.compose.ui.geometry.Offset(gap, gap), pill,
+                androidx.compose.ui.geometry.CornerRadius(pill.minDimension / 2),
+            )
+        } else Modifier),
         colors = androidx.compose.material3.IconButtonDefaults.iconToggleButtonColors(
             contentColor = MaterialTheme.colorScheme.onSurface, checkedContentColor = MaterialTheme.colorScheme.onSurface,
         ),

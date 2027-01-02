@@ -64,7 +64,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
+import dev.nguekwang.vnitas.ui.common.AppSlider
+import dev.nguekwang.vnitas.ui.common.Clearance
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -316,13 +317,13 @@ private fun MusicEditor(a: Actions, project: Project, store: ProjectStore, initi
                 ToggleSymbol(checked = track.muted, onCheckedChange = { edit(SongEdit.replace(song, trackIndex, track.copy(muted = it))) }) {
                     Icon(if (track.muted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp, "Mute")
                 }
-                Slider(
+                AppSlider(
                     value = track.volume,
                     onValueChange = { v -> song = SongEdit.replace(song, trackIndex, track.copy(volume = v)); changed = true },
                     onValueChangeFinished = { player.update(song) },
                     modifier = Modifier.weight(1f),
                 )
-                Icon(Icons.Filled.Straighten, "Note length", Modifier.size(20.dp))
+                Icon(Icons.Filled.Straighten, "Note length", Modifier.padding(end = Clearance / 2).size(20.dp))
                 listOf(1, 2, 4, 8).forEach { n ->
                     ToggleSymbol(checked = length == n, onCheckedChange = { length = n }, modifier = Modifier.size(36.dp)) {
                         Text("$n", color = LightGray)
