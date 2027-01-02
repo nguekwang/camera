@@ -3,7 +3,6 @@ package dev.nguekwang.vnitas
 import android.Manifest
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -38,18 +37,15 @@ class R8TabsTest {
 
     @Test
     fun everyTabOpens() {
-        for (tab in listOf(Tab.OFFICINA, Tab.HORREA, Tab.TEMPERATIO, Tab.FONS)) {
+        for (tab in listOf(Tab.INDAGO, Tab.OFFICINA, Tab.HORREA, Tab.TEMPERATIO, Tab.FONS)) {
             compose.onNodeWithContentDescription(tab.label).performClick()
             compose.waitForIdle()
         }
     }
 
-    /** net:// opens from horrea, and yt-dlp with its Python runs on this device after R8. */
+    /** yt-dlp with its Python runs on this device after R8. */
     @Test
     fun netRuns() {
-        compose.onNodeWithContentDescription(Tab.HORREA.label).performClick()
-        compose.onNodeWithText("net://").performClick()
-        compose.waitForIdle()
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         YoutubeDL.init(context)
         FFmpeg.init(context)

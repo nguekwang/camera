@@ -115,7 +115,7 @@ class AppContainer(private val context: Context) {
     /** GitHub for documents: Markdown and program sources. Pictures, movies and sound stay on B2. */
     val github = dev.nguekwang.vnitas.data.api.GitHub(baseHttp, token = { ghToken.get() })
 
-    /** net://: the channels added there, and yt-dlp, which reads and saves them. */
+    /** The indago tab: the channels added there, and yt-dlp, which reads and saves them. */
     val net = dev.nguekwang.vnitas.net.NetStore(context)
     val ytDlp = dev.nguekwang.vnitas.net.YtDlp(context, baseHttp)
 

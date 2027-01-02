@@ -99,7 +99,7 @@ import kotlinx.coroutines.launch
 /** One list of one source. [items] is null while it is being read. */
 data class NetList(val items: List<NetItem>? = null, val error: String? = null)
 
-/** Keeps the lists read since net:// was opened, so going between channels does not read them again. */
+/** Keeps the lists read since indago was opened, so going between channels does not read them again. */
 @UnstableApi
 class NetViewModel(private val c: AppContainer) : ViewModel() {
     private val lists = mutableMapOf<String, NetList>()
@@ -132,7 +132,7 @@ private val KINDS = listOf(
     NetKind.LIVE to (Icons.Filled.Sensors to "Live"),
 )
 
-/** net://: channels and pages on the web; what they list is filtered, picked and saved to this phone or to B2. */
+/** The indago tab: channels and pages on the web; what they list is filtered, picked and saved to this phone or to B2. */
 @UnstableApi
 @Composable
 fun NetScreen(a: Actions) {

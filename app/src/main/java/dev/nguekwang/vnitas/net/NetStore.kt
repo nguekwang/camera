@@ -5,7 +5,7 @@ import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
-/** What net:// keeps on this phone: the channels and pages added, and which entries were saved. */
+/** What the indago tab keeps on this phone: the channels and pages added, and which entries were saved. */
 class NetStore(context: Context) {
     private val prefs = context.getSharedPreferences("net", Context.MODE_PRIVATE)
 

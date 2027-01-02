@@ -116,6 +116,7 @@ fun AppRoot(
         val tab = when {
             r.startsWith("studio") -> Tab.OFFICINA
             r == "temperatio" -> Tab.TEMPERATIO
+            r == "indago" -> Tab.INDAGO
             else -> Tab.HORREA
         }
         // Not a LaunchedEffect: the bar comes and goes in the same frame as the screen.
@@ -159,7 +160,7 @@ fun AppRoot(
                 }
                 composable("downloads") { DownloadsScreen(actions) }
                 composable("local") { LocalScreen(actions) }
-                composable("net") { dev.nguekwang.vnitas.ui.net.NetScreen(actions) }
+                composable("indago") { dev.nguekwang.vnitas.ui.net.NetScreen(actions) }
                 composable(
                     "github?repo={repo}&branch={branch}&path={path}",
                     arguments = listOf("repo", "branch", "path").map { n -> navArgument(n) { type = NavType.StringType; defaultValue = "" } },

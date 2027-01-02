@@ -35,8 +35,8 @@ private val HORREA_SUB_TABS = listOf(
 @Composable
 fun HorreaScreen(a: Actions) {
     val sub by a.horreaSub
-    // Every sub tab shows only the top folders, remote:// (B2), local:// (this phone), git://
-    // (GitHub) and net:// (the web, owner, 2027-01-02), and nothing else; files are reached through them.
+    // Every sub tab shows only the three top folders, remote:// (B2), local:// (this phone) and
+    // git:// (GitHub), and nothing else (owner, 2027-01-01); files are reached through them.
     androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) {
         SubTabs(sub, HORREA_SUB_TABS, { a.horreaSub.intValue = it })
         dev.nguekwang.vnitas.ui.roots.RootEntries(a)

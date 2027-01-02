@@ -27,7 +27,7 @@ android {
         versionCode = 97
         versionName = "0.85.0"
         // Built for the owner's phone only (arm64), as README.md says under Size. Without this the
-        // native code of the OCR library and of yt-dlp (net://) is packed four times.
+        // native code of the OCR library and of yt-dlp (indago) is packed four times.
         ndk {
             abiFilters += "arm64-v8a"
         }
@@ -177,7 +177,7 @@ dependencies {
     implementation("com.google.mlkit:text-recognition-japanese:16.0.1")
     implementation("androidx.appcompat:appcompat:1.7.0")
 
-    // net://: yt-dlp with its Python, JavaScript engine and FFmpeg, run on the phone (GPL-3.0).
+    // indago: yt-dlp with its Python, JavaScript engine and FFmpeg, run on the phone (GPL-3.0).
     val youtubedl = "0.18.1"
     implementation("io.github.junkfood02.youtubedl-android:library:$youtubedl")
     implementation("io.github.junkfood02.youtubedl-android:ffmpeg:$youtubedl")

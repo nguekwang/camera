@@ -34,7 +34,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 
-/** The saves of net://, one after another in the background. */
+/** The saves of the indago tab, one after another in the background. */
 @UnstableApi
 object NetQueue {
     private const val WORK = "net"
