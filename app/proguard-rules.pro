@@ -13,3 +13,10 @@
 -keepclassmembers class dev.nguekwang.vnitas.** extends androidx.work.ListenableWorker {
     public <init>(android.content.Context, androidx.work.WorkerParameters);
 }
+
+# ML Kit (document mode) makes its registrars by name with their empty constructor. Its own rule
+# keeps only the classes: under R8 full mode that no longer keeps the constructor, so without this
+# every text reading fails.
+-keepclassmembers class * implements com.google.firebase.components.ComponentRegistrar {
+    public <init>();
+}
