@@ -9,7 +9,6 @@ import android.os.Build
 import android.os.Environment
 import android.provider.Settings
 import androidx.core.content.ContextCompat
-import androidx.core.content.FileProvider
 import dev.nguekwang.vnitas.SaveFolder
 import java.io.File
 
@@ -48,14 +47,20 @@ object StorageAccess {
 
     /**
      * Where local:// starts: only the folder chosen in temperatio ([SaveFolder]); until one is
-     * chosen, the built-in storage first, then memory cards that are mounted now.
+     * chosen, every storage of the phone ([devices]).
      */
     fun volumes(context: Context): List<Volume> {
-        val out = ArrayList<Volume>()
         @Suppress("DEPRECATION")
         val primary = Environment.getExternalStorageDirectory()
         SaveFolder(context).file?.let { return listOf(Volume(it, removable = !it.startsWith(primary))) }
-        out += Volume(primary, removable = false)
+        return devices(context)
+    }
+
+    /** The built-in storage first, then memory cards that are mounted now. */
+    fun devices(context: Context): List<Volume> {
+        val out = ArrayList<Volume>()
+        @Suppress("DEPRECATION")
+        out += Volume(Environment.getExternalStorageDirectory(), removable = false)
         // App-specific folders exist on every mounted volume; their root is the volume.
         context.getExternalFilesDirs(null).filterNotNull().forEach { dir ->
             val root = File(dir.absolutePath.substringBefore("/Android/data/"))
@@ -66,7 +71,4 @@ object StorageAccess {
         return out
     }
 
-    /** A content:// link other apps can open (share, open with). */
-    fun uriFor(context: Context, file: File): Uri =
-        FileProvider.getUriForFile(context, "${context.packageName}.files", file)
 }

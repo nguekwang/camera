@@ -41,7 +41,7 @@ class EventFirstTest {
         shadowOf(Looper.getMainLooper()).idle()
         askEventFirst(controller.get())
         val started = shadowOf(controller.get()).nextStartedActivity
-        assertEquals(Intent.ACTION_OPEN_DOCUMENT_TREE, started?.action)
+        assertEquals(FolderPickActivity::class.java.name, started?.component?.className)
         controller.pause().stop().destroy()
     }
 

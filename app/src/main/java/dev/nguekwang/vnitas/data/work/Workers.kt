@@ -332,7 +332,7 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
 suspend fun Context.putOnB2(uri: Uri, path: String) {
     val c = container()
     val cr = contentResolver
-    // file:// comes from the device-files screen; content:// from the system file picker.
+    // file:// is a file of this phone; content:// a file of an event folder chosen by an older version.
     val size = if (uri.scheme == "file") {
         java.io.File(uri.path ?: "").let { if (it.isFile) it.length() else -1L }
     } else cr.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { cur ->

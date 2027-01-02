@@ -2,7 +2,6 @@ package dev.nguekwang.vnitas
 
 import android.app.Application
 import android.content.Context
-import android.net.Uri
 import androidx.media3.common.util.UnstableApi
 import androidx.work.Configuration
 import coil3.ImageLoader
@@ -67,8 +66,11 @@ class App : Application(), SingletonImageLoader.Factory, Configuration.Provider 
         }
     }
 
-    /** Makes [tree] the local:// root and moves the downloads there. False when it is not a folder on this device. */
-    fun chooseRoot(tree: Uri): Boolean = SaveFolder(this).set(tree).also { if (it) placeDownloads() }
+    /** Makes [dir] the local:// root and moves the downloads there. */
+    fun chooseRoot(dir: java.io.File) {
+        SaveFolder(this).set(dir)
+        placeDownloads()
+    }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader = Images.newLoader(this, container)
 }

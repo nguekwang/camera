@@ -30,7 +30,7 @@
 - The device files screen (0.4.0) can view, open, rename, copy, move, delete, create folders, share and upload to B2. It has no automatic removal of other apps' junk files, no duplicate search on the device, no trash (undo of deletes) and no search on the device. Deleting device files cannot be undone either
 - The device files screen cannot open Android/data and Android/obb (an OS limit on Android 11 and later; not visible even with "All files access")
 - On Google Play, "All files access" is a permission approved in review only for file manager apps and similar (not relevant now, since the app is not on Play)
-- Device files are opened in other apps (a chooser appears), not in this app's video or music player
+- Nothing opens in another app: device files open in this app's own viewers (video, music, photo, text in the document editor, PDF); a file with no viewer says so. There is no share button
 - Search uses SQL LIKE without a full-text index. With hundreds of thousands of files, one search can take a moment
 
 ## Build

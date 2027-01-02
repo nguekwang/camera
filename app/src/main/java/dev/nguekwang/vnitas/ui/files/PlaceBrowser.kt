@@ -2,6 +2,7 @@ package dev.nguekwang.vnitas.ui.files
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -10,12 +11,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,6 +42,7 @@ import dev.nguekwang.vnitas.data.db.SortOrder
 import dev.nguekwang.vnitas.data.local.LocalFiles
 import dev.nguekwang.vnitas.data.local.LocalMedia
 import dev.nguekwang.vnitas.data.local.StorageAccess
+import dev.nguekwang.vnitas.data.local.Volume
 import dev.nguekwang.vnitas.studio.DocLang
 import dev.nguekwang.vnitas.studio.icon
 import dev.nguekwang.vnitas.ui.Actions
@@ -46,7 +52,10 @@ import dev.nguekwang.vnitas.ui.common.DialogTitle
 import dev.nguekwang.vnitas.ui.common.ErrorBanner
 import dev.nguekwang.vnitas.ui.common.FileRow
 import dev.nguekwang.vnitas.ui.common.FolderRow
+import dev.nguekwang.vnitas.ui.common.NameDialog
 import dev.nguekwang.vnitas.ui.common.PathTitle
+import dev.nguekwang.vnitas.ui.common.ToolRow
+import dev.nguekwang.vnitas.SaveFolder
 import dev.nguekwang.vnitas.ui.common.icon
 import dev.nguekwang.vnitas.ui.local.StorageGate
 import dev.nguekwang.vnitas.ui.roots.Roots
@@ -101,10 +110,10 @@ class PlaceContents {
     var reload by mutableIntStateOf(0)
 }
 
-/** Reads [place]: its folders first, then its files of [kinds] (none: folders only). */
+/** Reads [place]: its folders first, then its files of [kinds] (none: folders only). Only this phone's folders can do without [a]. */
 @UnstableApi
 @Composable
-fun rememberPlaceContents(a: Actions, place: Place, kinds: Set<MediaKind>): PlaceContents {
+fun rememberPlaceContents(a: Actions?, place: Place, kinds: Set<MediaKind>, volumes: (android.content.Context) -> List<Volume> = StorageAccess::volumes): PlaceContents {
     val context = LocalContext.current
     val contents = remember(place) { PlaceContents() }
     LaunchedEffect(place, kinds, contents.reload) {
@@ -113,13 +122,13 @@ fun rememberPlaceContents(a: Actions, place: Place, kinds: Set<MediaKind>): Plac
             when (place) {
                 Place.Top -> contents.rows = emptyList()
                 is Place.Remote -> {
-                    val files = if (kinds.isEmpty()) emptyList() else a.c.repository.list(FileQuery(parent = place.path, kinds = kinds))
-                    a.c.repository.subfolders(place.path).collect { folders ->
+                    val files = if (kinds.isEmpty()) emptyList() else a!!.c.repository.list(FileQuery(parent = place.path, kinds = kinds))
+                    a!!.c.repository.subfolders(place.path).collect { folders ->
                         contents.rows = folders.map { PlaceRow(it.name, it.path, Place.Remote(it.path)) } + files.map { PlaceRow(it.name, it.path, media = it) }
                     }
                 }
                 is Place.Local -> contents.rows = withContext(Dispatchers.IO) {
-                    val volumes = StorageAccess.volumes(context)
+                    val volumes = volumes(context)
                     // A phone with one storage has nothing to choose: straight into it.
                     val dir = place.path.ifEmpty { volumes.singleOrNull()?.root?.absolutePath }
                     if (dir == null) volumes.map { it.root.absolutePath }.map { PlaceRow(it, it, Place.Local(it)) }
@@ -128,8 +137,8 @@ fun rememberPlaceContents(a: Actions, place: Place, kinds: Set<MediaKind>): Plac
                         .map { e -> PlaceRow(e.name, e.path, if (e.isDir) Place.Local(e.path) else null, if (e.isDir) null else LocalMedia.of(e.file)) }
                 }
                 is Place.Git -> contents.rows =
-                    if (place.repo.isEmpty()) a.c.github.repos().map { PlaceRow(it.fullName, it.fullName, Place.Git(it.fullName, it.defaultBranch), locked = it.private) }
-                    else a.c.github.list(place.repo, place.path, place.branch).orEmpty()
+                    if (place.repo.isEmpty()) a!!.c.github.repos().map { PlaceRow(it.fullName, it.fullName, Place.Git(it.fullName, it.defaultBranch), locked = it.private) }
+                    else a!!.c.github.list(place.repo, place.path, place.branch).orEmpty()
                         .filter { it.dir || MediaTypes.kindOf(it.name) in kinds }
                         .map { PlaceRow(it.name, it.path, if (it.dir) place.copy(path = it.path) else null) }
             }
@@ -149,7 +158,10 @@ fun rememberPlaceContents(a: Actions, place: Place, kinds: Set<MediaKind>): Plac
  */
 @UnstableApi
 @Composable
-fun PlaceList(place: Place, floor: Place, contents: PlaceContents, onPlace: (Place) -> Unit, modifier: Modifier = Modifier, onPick: (PlaceRow) -> Unit = {}) {
+fun PlaceList(
+    place: Place, floor: Place, contents: PlaceContents, onPlace: (Place) -> Unit, modifier: Modifier = Modifier,
+    volumes: (android.content.Context) -> List<Volume> = StorageAccess::volumes, onPick: (PlaceRow) -> Unit = {},
+) {
     if (place == Place.Top) {
         LazyColumn(modifier) {
             item { FolderRow(Roots.path(Roots.REMOTE), { onPlace(Place.Remote()) }, Icons.Filled.Cloud) }
@@ -159,7 +171,7 @@ fun PlaceList(place: Place, floor: Place, contents: PlaceContents, onPlace: (Pla
         return
     }
     val context = LocalContext.current
-    val up = { onPlace(place.parent(StorageAccess.volumes(context).map { it.root.absolutePath })) }
+    val up = { onPlace(place.parent(volumes(context).map { it.root.absolutePath })) }
     if (place != floor) BackHandler { up() }
     LazyColumn(modifier) {
         if (place != floor) item { FolderRow("..", up, Icons.Filled.ArrowUpward) }
@@ -186,12 +198,17 @@ fun PlaceList(place: Place, floor: Place, contents: PlaceContents, onPlace: (Pla
 }
 
 /**
- * Choosing one file of [kinds] from B2, this phone or GitHub. It opens in [place] and tells every
- * move with [onPlace], so the next time can start in the same folder.
+ * Choosing one file of [kinds] from B2, this phone or GitHub, or only from under [floor]. It opens
+ * in [place] and tells every move with [onPlace], so the next time can start in the same folder.
  */
 @UnstableApi
 @Composable
-fun FilePickerDialog(a: Actions, place: Place, kinds: Set<MediaKind>, onPlace: (Place) -> Unit, onDismiss: () -> Unit, onPick: (Place, PlaceRow) -> Unit) {
+fun FilePickerDialog(
+    a: Actions, place: Place, kinds: Set<MediaKind>, onPlace: (Place) -> Unit, onDismiss: () -> Unit,
+    floor: Place = Place.Top, onPick: (Place, PlaceRow) -> Unit,
+) {
+    // Above the floor there is nothing to choose from.
+    val go = { next: Place -> onPlace(if (next == Place.Top) floor else next) }
     AppAlertDialog(
         onDismissRequest = onDismiss,
         title = { place.title?.let { PathTitle(it) } ?: DialogTitle(Icons.Filled.FolderOpen) },
@@ -199,10 +216,10 @@ fun FilePickerDialog(a: Actions, place: Place, kinds: Set<MediaKind>, onPlace: (
             Box(Modifier.fillMaxWidth().height(400.dp)) {
                 val body = @Composable {
                     val contents = rememberPlaceContents(a, place, kinds)
-                    PlaceList(place, Place.Top, contents, onPlace) { onPick(place, it) }
+                    PlaceList(place, floor, contents, go) { onPick(place, it) }
                 }
                 if (place is Place.Local) {
-                    BackHandler { onPlace(Place.Top) }
+                    if (floor == Place.Top) BackHandler { onPlace(Place.Top) }
                     StorageGate { body() }
                 } else body()
             }
@@ -210,4 +227,41 @@ fun FilePickerDialog(a: Actions, place: Place, kinds: Set<MediaKind>, onPlace: (
         confirmButton = {},
         dismissButton = { CancelButton(onDismiss) },
     )
+}
+
+/**
+ * Choosing a folder of this phone, over the whole screen: the same list, with the symbols for a new
+ * folder and for taking the folder shown. It opens in [start] and can go up to the top of every
+ * storage, whatever local:// starts at.
+ */
+@UnstableApi
+@Composable
+fun FolderPicker(start: String?, onPick: (File) -> Unit) {
+    StorageGate {
+        val context = LocalContext.current
+        val devices = remember { StorageAccess.devices(context) }
+        val tops = remember { devices.map { it.root.absolutePath } }
+        // One storage has no list above it: its top folder is the top.
+        fun at(p: Place): Place = if (p == Place.Top || (p is Place.Local && p.path == tops.singleOrNull())) Place.Local() else p
+        var place by remember {
+            mutableStateOf(at(Place.Local(start?.takeIf { s -> File(s).isDirectory && tops.any { File(s).startsWith(it) } }.orEmpty())))
+        }
+        val dir = (place as Place.Local).path.ifEmpty { tops.singleOrNull() }?.let(::File)
+        var naming by remember { mutableStateOf(false) }
+        val contents = rememberPlaceContents(null, place, emptySet()) { devices }
+        androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) {
+            ToolRow(title = { PathTitle(dir?.let { SaveFolder.label(android.net.Uri.fromFile(it)) } ?: Roots.path(Roots.LOCAL)) }) {
+                if (dir != null) {
+                    IconButton(onClick = { naming = true }) { Icon(Icons.Filled.CreateNewFolder, "New folder") }
+                    IconButton(onClick = { onPick(dir) }) { Icon(Icons.Filled.Check, "Choose this folder") }
+                }
+            }
+            PlaceList(place, Place.Local(), contents, { place = at(it) }, Modifier.weight(1f), volumes = { devices })
+        }
+        if (naming && dir != null) NameDialog(Icons.Filled.CreateNewFolder, "", onDismiss = { naming = false }, valid = { it.isNotBlank() && '/' !in it }) { name ->
+            naming = false
+            val made = File(dir, name)
+            if (made.mkdirs() || made.isDirectory) place = Place.Local(made.path) else contents.error = "The folder cannot be made here"
+        }
+    }
 }

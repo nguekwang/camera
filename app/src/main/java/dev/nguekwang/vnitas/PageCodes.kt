@@ -16,7 +16,7 @@ import com.google.zxing.multi.GenericMultipleBarcodeReader
 
 /**
  * Something found on a page besides its text: a QR code (or another square code), a barcode, or a
- * web address written in the text. [open] is the address to open in the browser, if there is one.
+ * web address written in the text. [open] is its web address, if it is one.
  */
 data class PageItem(val kind: Kind, val text: String) {
     enum class Kind { QR, BARCODE, LINK }

@@ -210,15 +210,11 @@ class MainActivity : AppCompatActivity(), DialogHost {
     }
 
     private val pickRoot = registerForActivityResult(
-        ActivityResultContracts.OpenDocumentTree()
-    ) { tree: Uri? ->
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
         val next = afterFolderPick
         afterFolderPick = null
-        if (tree != null) {
-            if (!(application as App).chooseRoot(tree)) {
-                toast(getString(R.string.shot_no_folder))
-                return@registerForActivityResult
-            }
+        if (result.resultCode == RESULT_OK) {
             showLabels()
             next?.invoke()
         }
@@ -910,13 +906,9 @@ class MainActivity : AppCompatActivity(), DialogHost {
             isSoundEffectsEnabled = false
             isHapticFeedbackEnabled = false
             setOnClickListener {
-                val open = item.open
-                if (open != null) {
-                    openInBrowser(open)
-                } else {
-                    val clip = getSystemService(ClipboardManager::class.java)
-                    clip.setPrimaryClip(ClipData.newPlainText("code", item.text))
-                }
+                // A touch copies it, a web address too: nothing leaves the app.
+                val clip = getSystemService(ClipboardManager::class.java)
+                clip.setPrimaryClip(ClipData.newPlainText("code", item.text))
             }
         }
     }
@@ -1091,22 +1083,8 @@ class MainActivity : AppCompatActivity(), DialogHost {
         if (text == lastCode && now - lastCodeAt < REPEAT_MS) return@runOnUiThread
         lastCode = text
         lastCodeAt = now
-        val uri = Uri.parse(text.trim())
-        if (uri.scheme.equals("http", true) || uri.scheme.equals("https", true)) {
-            openInBrowser(uri)
-        } else {
-            showScannedText(text)
-        }
-    }
-
-    /** Opens the link in the phone's default browser (the system asks which one if none is set). */
-    private fun openInBrowser(uri: Uri) = unlocked {
-        val view = Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE)
-        try {
-            startActivity(view)
-        } catch (e: ActivityNotFoundException) {
-            toast(getString(R.string.no_browsers))
-        }
+        // A web address is shown like any other text, to be copied: nothing leaves the app.
+        showScannedText(text)
     }
 
     private fun showScannedText(text: String) {
@@ -1114,9 +1092,6 @@ class MainActivity : AppCompatActivity(), DialogHost {
         AlertDialog.Builder(this)
             .setIcon(R.drawable.ic_qr)
             .setTitle(text)
-            .setPositiveButton(" ") { _, _ ->
-                openInBrowser(Uri.parse(SEARCH_URL + Uri.encode(text)))
-            }
             .setNeutralButton(" ") { _, _ ->
                 val clip = getSystemService(ClipboardManager::class.java)
                 clip.setPrimaryClip(ClipData.newPlainText("code", text))
@@ -1125,7 +1100,6 @@ class MainActivity : AppCompatActivity(), DialogHost {
             .setOnDismissListener { dialogOpen = false; lastCodeAt = SystemClock.elapsedRealtime() }
             .showQuietly()
             .apply {
-                getButton(AlertDialog.BUTTON_POSITIVE).symbol(R.drawable.ic_search, R.string.search)
                 getButton(AlertDialog.BUTTON_NEUTRAL).symbol(R.drawable.ic_copy, R.string.copy)
             }
     }
@@ -1134,7 +1108,7 @@ class MainActivity : AppCompatActivity(), DialogHost {
 
     private fun openRootPicker(then: (() -> Unit)?) {
         afterFolderPick = then
-        pickRoot.launch(root.uri?.let(SaveFolder::rootDocument))
+        pickRoot.launch(Intent(this, FolderPickActivity::class.java))
     }
 
     private fun newDocument(event: Event, name: String, mime: String): Uri? {
@@ -1322,6 +1296,5 @@ class MainActivity : AppCompatActivity(), DialogHost {
         private const val TAB_MOTION_MS = 300L
 
         const val FOCUS_HOLD_S = 5L
-        const val SEARCH_URL = "https://www.google.com/search?q="
     }
 }
