@@ -13,7 +13,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,7 +23,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -56,12 +54,12 @@ import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Output
 import androidx.compose.material.icons.filled.Title
 import androidx.compose.material.icons.filled.Visibility
-import dev.nguekwang.vnitas.ui.common.AppDropdownMenu
-import dev.nguekwang.vnitas.ui.common.AppMenuItem
+import dev.nguekwang.vnitas.ui.common.ListRow
+import dev.nguekwang.vnitas.ui.files.SelectionRow
+import dev.nguekwang.vnitas.ui.files.rememberSelection
 import dev.nguekwang.vnitas.ui.common.AppFab
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -103,8 +101,8 @@ import kotlinx.coroutines.withContext
 fun docRoute(name: String) = "studio/doc/" + android.net.Uri.encode(name)
 
 /**
- * The officina's documents sub tab: every document, newest first. Tap opens it, long press renames,
- * copies, writes it out or deletes it. + makes a new one (pick the kind by its extension), the
+ * The officina's documents sub tab: every document, newest first. Tap opens it, a long press picks
+ * documents (the shared [Selection]) to rename, copy, write out or delete. + makes a new one (pick the kind by its extension), the
  * folder symbol brings in a text file from the phone.
  */
 @OptIn(ExperimentalFoundationApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
@@ -119,9 +117,11 @@ fun DocsPane(a: Actions) {
     val linked = remember(version) { links.all() }
     sender.onTaken = { _, _ -> version++ }
     var creating by remember { mutableStateOf(false) }
-    var menuFor by remember { mutableStateOf<String?>(null) }
+    // Picked documents, by name.
+    val selection = rememberSelection()
+    val picked = files.filter { it.name in selection.paths }
     var renaming by remember { mutableStateOf<String?>(null) }
-    var deleting by remember { mutableStateOf<String?>(null) }
+    var deleting by remember { mutableStateOf<List<String>>(emptyList()) }
 
     val importFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -139,49 +139,42 @@ fun DocsPane(a: Actions) {
     Box(Modifier.fillMaxSize()) {
         if (files.isEmpty()) {
             EmptyState(Icons.Filled.EditNote)
-        } else {
+        } else Column(Modifier.fillMaxSize()) {
+            SelectionRow(selection) {
+                if (picked.size == 1) IconButton(onClick = { renaming = picked[0].name }) { Icon(Icons.Filled.DriveFileRenameOutline, "Rename") }
+                IconButton(onClick = {
+                    picked.forEach { store.duplicate(it.name) }
+                    selection.clear()
+                    version++
+                }) { Icon(Icons.Filled.ContentCopy, "Copy") }
+                IconButton(onClick = {
+                    // Only a failure is told (AGENTS.md: no word on a successful save).
+                    if (picked.map { exportDoc(context, it) }.any { !it }) a.message("\u26A0")
+                    selection.clear()
+                }) { Icon(Icons.Filled.Output, "Write out") }
+                IconButton(onClick = { deleting = picked.map { it.name } }) { Icon(Icons.Filled.Delete, "Delete") }
+            }
             LazyColumn(Modifier.fillMaxSize()) {
                 items(files, key = { it.name }) { f ->
-                    Box {
-                        Row(
-                            Modifier.fillMaxWidth()
-                                .combinedClickable(onClick = { a.nav.navigate(docRoute(f.name)) }, onLongClick = { menuFor = f.name })
-                                .padding(horizontal = 16.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
+                    ListRow(
+                        title = f.name,
+                        subtitle = linked[f.name]?.let { it.repo.substringAfter('/') + "/" + it.path } ?: Format.date(f.lastModified()),
+                        onClick = { selection.tap(f.name) { a.nav.navigate(docRoute(f.name)) } },
+                        onLongClick = { selection.toggle(f.name) },
+                        checked = selection.checked(f.name),
+                        leading = {
                             Box(Modifier.size(56.dp).clip(RoundedCornerShape(8.dp)).background(DarkGray), contentAlignment = Alignment.Center) {
                                 Icon(DocLang.of(f.name).icon(), null)
                             }
-                            Spacer(Modifier.width(12.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(f.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(
-                                    linked[f.name]?.let { it.repo.substringAfter('/') + "/" + it.path } ?: Format.date(f.lastModified()),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                            // A document that goes to GitHub: send it from here too.
-                            if (linked[f.name] != null) SendButton(sender, f.name)
-                        }
-                        AppDropdownMenu(expanded = menuFor == f.name, onDismissRequest = { menuFor = null }) {
-                            AppMenuItem(onClick = { renaming = f.name; menuFor = null }) { Icon(Icons.Filled.DriveFileRenameOutline, "Rename") }
-                            AppMenuItem(onClick = {
-                                store.duplicate(f.name); menuFor = null; version++
-                            }) { Icon(Icons.Filled.ContentCopy, "Copy") }
-                            AppMenuItem(onClick = {
-                                menuFor = null
-                                // Only a failure is told (AGENTS.md: no word on a successful save).
-                                if (!exportDoc(context, f)) a.message("\u26A0")
-                            }) { Icon(Icons.Filled.Output, "Write out") }
-                            AppMenuItem(onClick = { deleting = f.name; menuFor = null }) { Icon(Icons.Filled.Delete, "Delete") }
-                        }
+                        },
+                    ) {
+                        // A document that goes to GitHub: send it from here too.
+                        if (linked[f.name] != null) SendButton(sender, f.name)
                     }
                 }
             }
         }
-        Column(Modifier.align(Alignment.BottomEnd).padding(16.dp), horizontalAlignment = Alignment.End) {
+        if (!selection.active) Column(Modifier.align(Alignment.BottomEnd).padding(16.dp), horizontalAlignment = Alignment.End) {
             AppFab(onClick = { importFile.launch(arrayOf("text/*", "application/json", "application/xml", "image/svg+xml", "application/octet-stream")) }) {
                 Icon(Icons.Filled.FileOpen, "Open a file")
             }
@@ -209,16 +202,21 @@ fun DocsPane(a: Actions) {
                     a.message("\u26A0")
                 }
                 renaming = null
+                selection.clear()
             }
         }
     }
 
-    deleting?.let { name ->
-        ConfirmDialog(Icons.Filled.Delete, name, onDismiss = { deleting = null }, danger = true) {
+    if (deleting.isNotEmpty()) {
+        val gone = deleting
+        ConfirmDialog(Icons.Filled.Delete, gone.singleOrNull() ?: "${gone.size}", onDismiss = { deleting = emptyList() }, danger = true) {
             // Only the phone's copy: what is on GitHub stays.
-            store.delete(name)
-            links.set(name, null)
-            deleting = null
+            gone.forEach { name ->
+                store.delete(name)
+                links.set(name, null)
+            }
+            deleting = emptyList()
+            selection.clear()
             version++
         }
     }

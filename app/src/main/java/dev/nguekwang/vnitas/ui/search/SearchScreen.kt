@@ -50,7 +50,8 @@ import dev.nguekwang.vnitas.ui.MarksViewModel
 import dev.nguekwang.vnitas.ui.QueryViewModel
 import dev.nguekwang.vnitas.ui.common.EmptyState
 import dev.nguekwang.vnitas.ui.common.FileRow
-import dev.nguekwang.vnitas.ui.files.FileActionsSheet
+import dev.nguekwang.vnitas.ui.files.SelectionBar
+import dev.nguekwang.vnitas.ui.files.rememberSelection
 import kotlinx.coroutines.delay
 
 /** [label] is drawn on the chip; null means "any", drawn as the chip's icon alone. */
@@ -92,7 +93,7 @@ fun SearchScreen(a: Actions) {
     val items = vm.items.collectAsLazyPagingItems()
     val marks: MarksViewModel = viewModel { MarksViewModel(a.c) }
     val progress by marks.progress.collectAsState()
-    var menu by remember { mutableStateOf<String?>(null) }
+    val selection = rememberSelection()
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -125,18 +126,19 @@ fun SearchScreen(a: Actions) {
             return@Column
         }
         Text("${items.itemCount}", style = MaterialTheme.typography.bodySmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
+        SelectionBar(a, selection)
         LazyColumn {
             items(items.itemCount) { i ->
                 val f = items[i] ?: return@items
                 FileRow(
-                    f, onClick = { a.open(f, query.copy(kinds = setOf(f.mediaKind)), -1) }, onLongClick = { menu = f.path },
+                    f, onClick = { selection.tap(f.path) { a.open(f, query.copy(kinds = setOf(f.mediaKind)), -1) } },
+                    onLongClick = { selection.toggle(f.path) }, checked = selection.checked(f.path),
                     progress = progress[f.path],
                     subtitle = listOfNotNull(f.artist, "/" + f.parent, dev.nguekwang.vnitas.core.Format.size(f.size)).joinToString("  "),
                 )
             }
         }
     }
-    menu?.let { FileActionsSheet(a, listOf(it), onDismiss = { menu = null }) }
 }
 
 /** Filters are toggles, so they share the one pill shape (AGENTS.md). */

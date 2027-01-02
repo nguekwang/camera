@@ -5,8 +5,6 @@ import dev.nguekwang.vnitas.ui.common.ValueBar
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import dev.nguekwang.vnitas.ui.common.ConfirmDialog
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.WindowInsets
 import dev.nguekwang.vnitas.ui.common.ToolRow
 import android.content.ActivityNotFoundException
@@ -99,6 +97,8 @@ import dev.nguekwang.vnitas.ui.Actions
 import dev.nguekwang.vnitas.ui.MarksViewModel
 import dev.nguekwang.vnitas.ui.common.RowProgress
 import dev.nguekwang.vnitas.ui.files.ContinueRow
+import dev.nguekwang.vnitas.ui.files.SelectionRow
+import dev.nguekwang.vnitas.ui.files.rememberSelection
 import dev.nguekwang.vnitas.ui.common.EmptyState
 import dev.nguekwang.vnitas.ui.common.ErrorBanner
 import dev.nguekwang.vnitas.ui.common.SortMenu
@@ -125,8 +125,8 @@ private sealed interface Ask {
 }
 
 /**
- * The files on this device: storage volumes, then folders. Long press selects;
- * the bar on top then renames, copies, moves, shares, uploads to B2 or deletes.
+ * The files on this device: storage volumes, then folders. Long press selects (the shared
+ * [Selection]); the row on top then renames, copies, moves, shares, uploads to B2 or deletes.
  * Copy and move put the files on a clipboard; open the destination and paste.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -191,7 +191,8 @@ private fun Browser(a: Actions, context: Context, volumes: List<Volume>, initial
     var entries by remember { mutableStateOf<List<LocalEntry>>(emptyList()) }
     var loadError by remember { mutableStateOf<String?>(null) }
     var reload by remember { mutableIntStateOf(0) }
-    var selected by remember { mutableStateOf(initialSelection) }
+    val selection = rememberSelection(initialSelection)
+    val selected = selection.paths
     var clipboard by remember { mutableStateOf<Clipboard?>(null) }
     var busy by remember { mutableStateOf<Float?>(null) }
     var ask by remember { mutableStateOf<Ask?>(null) }
@@ -201,7 +202,7 @@ private fun Browser(a: Actions, context: Context, volumes: List<Volume>, initial
 
     var firstLoad by remember { mutableStateOf(true) }
     LaunchedEffect(dirPath, sort, showHidden, reload) {
-        if (!firstLoad) selected = emptySet()
+        if (!firstLoad) selection.clear()
         firstLoad = false
         if (dir == null) { entries = emptyList(); loadError = null; return@LaunchedEffect }
         try {
@@ -219,8 +220,8 @@ private fun Browser(a: Actions, context: Context, volumes: List<Volume>, initial
         val d = dir ?: return
         dirPath = if (volume != null && d.absolutePath == volume.root.absolutePath) "" else d.parent ?: ""
     }
-    BackHandler(enabled = selected.isNotEmpty()) { selected = emptySet() }
-    BackHandler(enabled = selected.isEmpty() && !atTop) { goUp() }
+    // Back drops an open selection first ([SelectionRow]), then goes to the parent folder.
+    BackHandler(enabled = !atTop) { goUp() }
 
     /** Runs a file operation off the main thread; only a failure is shown. */
     fun work(block: suspend () -> List<File>) {
@@ -265,17 +266,14 @@ private fun Browser(a: Actions, context: Context, volumes: List<Volume>, initial
             Column {
                 // No top bar: a thin row with the count or folder on the left and the symbols on the right.
                 // Back is the phone's back gesture (clear the selection, then the parent folder, then leave).
-                if (selected.isNotEmpty()) {
-                    ToolRow(title = { Text("${selected.size}") }) {
-                        Row(Modifier.horizontalScroll(rememberScrollState())) {
-                            IconButton(onClick = { selected = emptySet() }) { Icon(Icons.Filled.Close, "Clear selection") }
-                            IconButton(onClick = { selected = entries.map { it.path }.toSet() }) { Icon(Icons.Filled.SelectAll, "Select all") }
-                            if (picked.size == 1) IconButton(onClick = { ask = Ask.Rename(picked[0]) }) { Icon(Icons.Filled.Edit, "Rename") }
-                            IconButton(onClick = { clipboard = Clipboard(picked, move = false); selected = emptySet() }) { Icon(Icons.Filled.ContentCopy, "Copy") }
-                            IconButton(onClick = { clipboard = Clipboard(picked, move = true); selected = emptySet() }) { Icon(Icons.AutoMirrored.Filled.DriveFileMove, "Move") }
-                            IconButton(onClick = { ask = Ask.Upload(picked) }) { Icon(Icons.Filled.CloudUpload, "Upload to B2") }
-                            IconButton(onClick = { ask = Ask.Delete(picked) }) { Icon(Icons.Filled.Delete, "Delete", tint = MaterialTheme.colorScheme.error) }
-                        }
+                if (selection.active) {
+                    SelectionRow(selection) {
+                        IconButton(onClick = { selection.set(entries.map { it.path }.toSet()) }) { Icon(Icons.Filled.SelectAll, "Select all") }
+                        if (picked.size == 1) IconButton(onClick = { ask = Ask.Rename(picked[0]) }) { Icon(Icons.Filled.Edit, "Rename") }
+                        IconButton(onClick = { clipboard = Clipboard(picked, move = false); selection.clear() }) { Icon(Icons.Filled.ContentCopy, "Copy") }
+                        IconButton(onClick = { clipboard = Clipboard(picked, move = true); selection.clear() }) { Icon(Icons.AutoMirrored.Filled.DriveFileMove, "Move") }
+                        IconButton(onClick = { ask = Ask.Upload(picked) }) { Icon(Icons.Filled.CloudUpload, "Upload to B2") }
+                        IconButton(onClick = { ask = Ask.Delete(picked) }) { Icon(Icons.Filled.Delete, "Delete", tint = MaterialTheme.colorScheme.error) }
                     }
                 } else if (dir == null) {
                     // The list of volumes (built-in storage, memory card) is /local itself.
@@ -330,17 +328,10 @@ private fun Browser(a: Actions, context: Context, volumes: List<Volume>, initial
                 else -> LazyColumn(Modifier.fillMaxSize()) {
                     if (resume != null && selected.isEmpty()) item { ContinueRow(resume.first.name, resume.second) { open(resume.first) } }
                     items(entries, key = { it.path }) { e ->
-                        val isSel = e.path in selected
                         EntryRow(
-                            e, isSel, progress[e.path],
-                            onClick = {
-                                when {
-                                    selected.isNotEmpty() -> selected = if (isSel) selected - e.path else selected + e.path
-                                    e.isDir -> dirPath = e.path
-                                    else -> open(e)
-                                }
-                            },
-                            onLongClick = { selected = if (isSel) selected - e.path else selected + e.path },
+                            e, selection.checked(e.path), progress[e.path],
+                            onClick = { selection.tap(e.path) { if (e.isDir) dirPath = e.path else open(e) } },
+                            onLongClick = { selection.toggle(e.path) },
                         )
                     }
                 }
@@ -417,11 +408,11 @@ private fun Modifier.combinedClickableCompat(onClick: () -> Unit): Modifier =
     this.then(Modifier.combinedClickable(interactionSource = null, indication = null, onClick = onClick))
 
 @Composable
-private fun EntryRow(e: LocalEntry, selected: Boolean, progress: Float?, onClick: () -> Unit, onLongClick: () -> Unit) {
+private fun EntryRow(e: LocalEntry, checked: Boolean?, progress: Float?, onClick: () -> Unit, onLongClick: () -> Unit) {
     ListRow(
         title = e.name,
         subtitle = (if (e.isDir) (if (e.children >= 0) "${e.children}" else "") else Format.size(e.size)) + "  " + Format.date(e.modified),
-        onClick = onClick, onLongClick = onLongClick, selected = selected, quiet = true,
+        onClick = onClick, onLongClick = onLongClick, checked = checked, quiet = true,
         leading = {
             EntryIcon(e, 48.dp)
             RowProgress(progress)

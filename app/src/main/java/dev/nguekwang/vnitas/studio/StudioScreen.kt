@@ -19,7 +19,6 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,14 +45,14 @@ import androidx.compose.material.icons.filled.DriveFileRenameOutline
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Piano
 import androidx.compose.material.icons.filled.Photo
-import dev.nguekwang.vnitas.ui.common.AppDropdownMenu
-import dev.nguekwang.vnitas.ui.common.AppMenuItem
+import dev.nguekwang.vnitas.ui.common.ListRow
+import dev.nguekwang.vnitas.ui.files.Selection
+import dev.nguekwang.vnitas.ui.files.SelectionRow
 import androidx.compose.material3.ExperimentalMaterial3Api
 import dev.nguekwang.vnitas.ui.common.AppFab
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -65,7 +64,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import coil3.compose.AsyncImage
@@ -93,7 +91,8 @@ enum class Shape(val width: Int, val height: Int, val icon: ImageVector, val lab
 
 /**
  * The studio: works made from scratch. One sub tab each for images, songs, movies and documents; each lists its
- * works (newest first). Tap opens one, long press renames, copies or deletes it, + makes a new one.
+ * works (newest first). Tap opens one, a long press picks works (the shared [Selection]) to rename,
+ * copy or delete, + makes a new one.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @UnstableApi
@@ -108,9 +107,11 @@ fun StudioScreen(a: Actions) {
     var version by remember { mutableIntStateOf(0) }
     val projects = remember(kind, version) { store.list() }
     var creating by remember { mutableStateOf(false) }
-    var menuFor by remember { mutableStateOf<Project?>(null) }
+    // Picked works, by id; another sub tab starts with none.
+    val selection = remember(sub) { Selection() }
+    val picked = projects.filter { it.meta.id in selection.paths }
     var renaming by remember { mutableStateOf<Project?>(null) }
-    var deleting by remember { mutableStateOf<Project?>(null) }
+    var deleting by remember { mutableStateOf<List<Project>>(emptyList()) }
 
     fun openNew(p: Project) {
         version++
@@ -135,18 +136,23 @@ fun StudioScreen(a: Actions) {
             } else if (projects.isEmpty()) {
                 EmptyState(kind.icon())
             } else {
+                SelectionRow(selection) {
+                    if (picked.size == 1) IconButton(onClick = { renaming = picked[0] }) { Icon(Icons.Filled.DriveFileRenameOutline, "Rename") }
+                    IconButton(onClick = {
+                        picked.forEach { store.duplicate(it.meta.id, it.meta.name + " 2") }
+                        selection.clear()
+                        version++
+                    }) { Icon(Icons.Filled.ContentCopy, "Copy") }
+                    IconButton(onClick = { deleting = picked }) { Icon(Icons.Filled.Delete, "Delete") }
+                }
                 LazyColumn(Modifier.fillMaxSize()) {
                     items(projects, key = { it.meta.id }) { p ->
-                        Box {
-                            Row(
-                                Modifier.fillMaxWidth()
-                                    .combinedClickable(
-                                        onClick = { a.nav.navigate("studio/${kind.dir}/${p.meta.id}") },
-                                        onLongClick = { menuFor = p },
-                                    )
-                                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
+                        ListRow(
+                            title = p.meta.name, subtitle = Format.date(p.meta.modified),
+                            onClick = { selection.tap(p.meta.id) { a.nav.navigate("studio/${kind.dir}/${p.meta.id}") } },
+                            onLongClick = { selection.toggle(p.meta.id) },
+                            checked = selection.checked(p.meta.id),
+                            leading = {
                                 Box(Modifier.size(56.dp).clip(RoundedCornerShape(8.dp)).background(DarkGray), contentAlignment = Alignment.Center) {
                                     if (p.thumb.exists()) {
                                         AsyncImage(
@@ -159,35 +165,13 @@ fun StudioScreen(a: Actions) {
                                         Icon(kind.icon(), null)
                                     }
                                 }
-                                Spacer(Modifier.width(12.dp))
-                                Column(Modifier.weight(1f)) {
-                                    Text(p.meta.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(
-                                        Format.date(p.meta.modified),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                            }
-                            AppDropdownMenu(expanded = menuFor == p, onDismissRequest = { menuFor = null }) {
-                                AppMenuItem(onClick = { renaming = p; menuFor = null }) {
-                                    Icon(Icons.Filled.DriveFileRenameOutline, "Rename")
-                                }
-                                AppMenuItem(onClick = {
-                                    store.duplicate(p.meta.id, p.meta.name + " 2")
-                                    menuFor = null
-                                    version++
-                                }) { Icon(Icons.Filled.ContentCopy, "Copy") }
-                                AppMenuItem(onClick = { deleting = p; menuFor = null }) {
-                                    Icon(Icons.Filled.Delete, "Delete")
-                                }
-                            }
-                        }
+                            },
+                        )
                     }
                 }
             }
         }
-        if (!docs) Column(
+        if (!docs && !selection.active) Column(
             Modifier.align(Alignment.BottomEnd).padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -260,16 +244,21 @@ fun StudioScreen(a: Actions) {
             NameDialog(Icons.Filled.DriveFileRenameOutline, p.meta.name, onDismiss = { renaming = null }) { name ->
                 store.rename(p.meta.id, name)
                 renaming = null
+                selection.clear()
                 version++
             }
         }
     }
 
-    deleting?.let { p ->
-        ConfirmDialog(Icons.Filled.Delete, p.meta.name, onDismiss = { deleting = null }, danger = true) {
-            a.works.close(p.dir.path)
-            store.delete(p.meta.id)
-            deleting = null
+    if (deleting.isNotEmpty()) {
+        val gone = deleting
+        ConfirmDialog(Icons.Filled.Delete, gone.singleOrNull()?.meta?.name ?: "${gone.size}", onDismiss = { deleting = emptyList() }, danger = true) {
+            gone.forEach { p ->
+                a.works.close(p.dir.path)
+                store.delete(p.meta.id)
+            }
+            deleting = emptyList()
+            selection.clear()
             version++
         }
     }
