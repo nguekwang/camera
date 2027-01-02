@@ -1,6 +1,8 @@
 package dev.nguekwang.vnitas.ui
 
 import dev.nguekwang.vnitas.ui.common.NoticeSnackbar
+import dev.nguekwang.vnitas.ui.common.SwipeDownToClose
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -142,7 +144,13 @@ fun AppRoot(
                 composable("studio/doc/{name}") { e -> dev.nguekwang.vnitas.studio.DocEditorScreen(actions, e.arguments?.getString("name") ?: "") }
                 composable("search") { SearchScreen(actions) }
                 composable("temperatio") { TemperatioScreen(actions) }
-                composable("nowplaying") { NowPlayingScreen(actions) }
+                // Swiped down, it slides away to the screen it was opened from; the music plays on in the mini player.
+                composable("nowplaying", popExitTransition = { slideOutVertically { it } }) {
+                    SwipeDownToClose(onSwipe = {
+                        // A second swipe while it slides away must not close the screen under it too.
+                        if (nav.currentDestination?.route == "nowplaying") nav.popBackStack()
+                    }) { NowPlayingScreen(actions) }
+                }
                 composable("snaps") {
                     dev.nguekwang.vnitas.ui.snaps.SnapsScreen(container) {
                         nav.popBackStack()
