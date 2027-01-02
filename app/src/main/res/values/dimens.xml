@@ -1,17 +1,11 @@
 <resources>
-    <!-- The shutter row and the audio controls take turns at the bottom. With the
-         same height, the mode strip above them stays put when the mode changes. -->
     <dimen name="bottom_bar_height">132dp</dimen>
     <!-- One pill (a rectangle with a half circle at each end) for every control
-         drawn as a shape: the snap/save toggle, the selected mode in the mode
-         strip and the four buttons. All of them have this size. -->
+         drawn as a shape at the bottom of fons: the snap/save button and the three
+         buttons under it. All of them have this size. -->
     <dimen name="pill_width">96dp</dimen>
     <dimen name="pill_height">48dp</dimen>
     <dimen name="pill_radius">24dp</dimen>
-    <!-- The mode strip sits in a frame: this much space between the frame and the
-         selected pill, above and below, and corners that make a half circle. -->
-    <dimen name="mode_strip_padding">4dp</dimen>
-    <dimen name="mode_strip_radius">28dp</dimen>
     <!-- Every box that opens over a screen (dialogs, menus, the player's track list) has round
          corners, none square (owner, 2026-12-31). The same 28dp as the app's Compose dialogs. -->
     <dimen name="panel_radius">28dp</dimen>

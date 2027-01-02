@@ -9,8 +9,6 @@ import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.runtime.BroadcastFrameClock
-import androidx.compose.runtime.Recomposer
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshots.Snapshot
@@ -21,13 +19,10 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import dev.nguekwang.vnitas.App
+import dev.nguekwang.vnitas.OwnClock
 import dev.nguekwang.vnitas.ui.video.VideoPlayerActivity
 import dev.nguekwang.vnitas.ui.local.LocalScreen
 import dev.nguekwang.vnitas.ui.theme.VNITASTheme
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -54,16 +49,11 @@ class LocalScreenShotTest {
     private fun shoot(name: String, path: String? = null, selection: Set<String> = emptySet(), tapDp: Float? = null): Bitmap {
         val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
         val activity = controller.get()
-        // Its own clock: Compose's shared one stops after the first test of the run, and a folder
-        // read in the background would then never reach the screen.
-        val clock = BroadcastFrameClock()
-        val scope = CoroutineScope(Dispatchers.Main + clock)
-        val recomposer = Recomposer(scope.coroutineContext)
-        scope.launch { recomposer.runRecomposeAndApplyChanges() }
+        val clock = OwnClock()
         fun settle() = repeat(20) {
             Snapshot.sendApplyNotifications()
             shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(100))
-            clock.sendFrame(SystemClock.uptimeMillis() * 1_000_000)
+            clock.frame()
             activity.window.decorView.let { v ->
                 v.measure(
                     android.view.View.MeasureSpec.makeMeasureSpec(v.width, android.view.View.MeasureSpec.EXACTLY),
@@ -73,7 +63,7 @@ class LocalScreenShotTest {
             }
             Thread.sleep(50)
         }
-        activity.setContent(recomposer) {
+        activity.setContent(clock.recomposer) {
             VNITASTheme {
                 val context = LocalContext.current
                 val nav = rememberNavController()
@@ -101,7 +91,7 @@ class LocalScreenShotTest {
         val out = File("build/screens").apply { mkdirs() }
         File(out, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         controller.pause().stop().destroy()
-        scope.cancel()
+        clock.stop()
         return bmp
     }
 

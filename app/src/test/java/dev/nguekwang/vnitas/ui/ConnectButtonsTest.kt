@@ -24,6 +24,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import dev.nguekwang.vnitas.App
+import dev.nguekwang.vnitas.OwnClock
 import dev.nguekwang.vnitas.ui.temperatio.TemperatioScreen
 import dev.nguekwang.vnitas.ui.theme.VNITASTheme
 import org.junit.Assert.assertEquals
@@ -46,10 +47,11 @@ import java.io.File
 @Config(sdk = [35], qualifiers = "w400dp-h2000dp-xhdpi", application = App::class)
 class ConnectButtonsTest {
     private val controller = Robolectric.buildActivity(FragmentActivity::class.java).setup()
+    private val clock = OwnClock()
     private val view get() = controller.get().window.decorView
 
     // idleFor, not idle: the clock must move on for the next frame to be drawn.
-    private fun settle() = repeat(15) { Snapshot.sendApplyNotifications(); shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(100)); Thread.sleep(30) }
+    private fun settle() = repeat(15) { Snapshot.sendApplyNotifications(); shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(100)); clock.frame(); Thread.sleep(30) }
 
     private fun root(v: View): RootForTest? = v as? RootForTest
         ?: (v as? ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { root(g.getChildAt(it)) } }
@@ -72,7 +74,7 @@ class ConnectButtonsTest {
     }
 
     @Test fun reasonsShowUnderTheButtons() {
-        controller.get().setContent {
+        controller.get().setContent(clock.recomposer) {
             VNITASTheme {
                 val context = LocalContext.current
                 val nav = rememberNavController()
@@ -101,5 +103,6 @@ class ConnectButtonsTest {
         File("build/screens").apply { mkdirs() }.let { File(it, "connect-not-saved.png") }
             .outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         controller.pause().stop().destroy()
+        clock.stop()
     }
 }
