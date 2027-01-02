@@ -52,7 +52,7 @@ object NetQueue {
                     .setInputData(
                         workDataOf(
                             "id" to i.id, "url" to i.url, "title" to i.title.take(300), "channel" to i.channel.take(100),
-                            "audio" to audio, "b2" to b2,
+                            "part" to i.part, "audio" to audio, "b2" to b2,
                         ),
                     )
                     .addTag(ID + i.id)
@@ -110,7 +110,7 @@ class NetWorker(context: Context, params: WorkerParameters) : CoroutineWorker(co
             val done = File(dir, "done")
             // Downloaded in an earlier try, and only the way to B2 failed.
             val file = done.takeIf { it.exists() }?.let { File(dir, it.readText()) }?.takeIf { it.exists() }
-                ?: c.ytDlp.download(url, audio, dir) { setProgressAsync(workDataOf(NetQueue.PROGRESS to it)) }
+                ?: c.ytDlp.download(url, inputData.getInt("part", 0), audio, dir) { setProgressAsync(workDataOf(NetQueue.PROGRESS to it)) }
                     .also { done.writeText(it.name) }
             val folder = "$FOLDER/" + FileNaming.eventFolder(FileNaming.eventName(inputData.getString("channel").orEmpty()) ?: FOLDER)
             val stamp = if (audio) FileNaming.audioName() else FileNaming.videoName()

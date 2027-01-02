@@ -183,7 +183,10 @@ class NetViewModel(private val c: AppContainer) : ViewModel() {
         job = viewModelScope.launch {
             shown = try {
                 val known = if (source.isChannel && source.channelId == null) c.ytDlp.identify(source).also(c.net::update) else source
-                NetList(c.ytDlp.list(known).also { c.net.lists[key] = it })
+                val items = c.ytDlp.list(known)
+                c.net.lists[key] = items
+                if (known.title == null) items.singleOrNull()?.let { c.net.update(known.copy(title = it.title)) }
+                NetList(items)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -209,7 +212,11 @@ fun NetSourcesScreen(a: Actions) {
     NetSources(
         sources, vm.finding, vm.hits,
         onOpen = { a.nav.navigate("indago/" + android.net.Uri.encode(it.key)) },
-        onAdd = vm::add,
+        onAdd = {
+            vm.add(it)
+            // An address is pasted to save what is there, so it opens at once.
+            if (!it.isChannel) a.nav.navigate("indago/" + android.net.Uri.encode(it.key))
+        },
         onRemove = a.c.net::remove,
         onSearch = vm::search,
         onSearchEnd = vm::endSearch,
@@ -254,7 +261,7 @@ fun NetSources(
         LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
             items(own, key = { it.key }) { s ->
                 ListRow(
-                    title = s.name, subtitle = s.channelId.orEmpty(),
+                    title = s.name, subtitle = s.about,
                     onClick = { onOpen(s) }, onLongClick = { removing = s }, quiet = true,
                     leading = {
                         Box(Modifier.size(40.dp).clip(CircleShape).background(DarkGray), contentAlignment = Alignment.Center) {
@@ -338,6 +345,10 @@ fun NetContent(
     var picked by remember(filter) { mutableStateOf(emptySet<String>()) }
     var saving by remember { mutableStateOf(false) }
 
+    // The only thing on a page is what was wanted.
+    androidx.compose.runtime.LaunchedEffect(list.items) {
+        list.items?.singleOrNull()?.let { if (!channel && it.id !in saved && it.id !in running) picked = setOf(it.id) }
+    }
     BackHandler(enabled = picked.isNotEmpty()) { picked = emptySet() }
     val all = list.items
     val shown = remember(all, filter, sort) { filter.apply(all.orEmpty(), sort) }

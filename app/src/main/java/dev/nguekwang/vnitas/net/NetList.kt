@@ -27,6 +27,8 @@ data class NetItem(
     val views: Long? = null,
     val thumb: String? = null,
     val kind: NetKind = NetKind.VIDEO,
+    /** Its place on the page [url], counted from 1, when that page has others too; 0 otherwise. */
+    val part: Int = 0,
 )
 
 /**
@@ -49,6 +51,9 @@ data class NetSource(
     /** Everything the channel ever put up, newest first: YouTube keeps it as a playlist named after the ID. */
     val uploads get() = if (isChannel) "https://www.youtube.com/playlist?list=UU${channelId?.removePrefix("UC")}" else page
 
+    /** The small line under [name]. */
+    val about get() = channelId ?: if (title == null) "" else page.substringAfter("://").substringBefore('/')
+
     fun tab(kind: NetKind) = "https://www.youtube.com/channel/$channelId/${kind.tab}"
 
     /** Equal for two that are the same channel or page, however they were typed. */
@@ -57,7 +62,7 @@ data class NetSource(
     fun line() = listOf(key, channelId.orEmpty(), title.orEmpty().replace(Regex("\\s+"), " ")).joinToString("\t")
 
     companion object {
-        private val onYoutube = Regex("""^https?://(?:[\w-]+\.)?(?:youtube\.com|youtu\.be)/""", RegexOption.IGNORE_CASE)
+        val onYoutube = Regex("""^https?://(?:[\w-]+\.)?(?:youtube\.com|youtu\.be)/""", RegexOption.IGNORE_CASE)
         private val youtube = Regex("""^(?:https?://)?(?:www\.|m\.|music\.)?youtube\.com/(.+)$""", RegexOption.IGNORE_CASE)
         private val handles = Regex("""^@[^/?#\s]+""")
         private val ids = Regex("""^UC[\w-]{22}$""")
@@ -75,6 +80,8 @@ data class NetSource(
             if (isChannelId(id)) return channel(id, "channel/$id").copy(channelId = id)
             if (path != null) old.find(path)?.value?.let { return channel("https://youtube.com/$it", it) }
             val web = Regex("""^https?://[^/\s]+\.[^/\s]+\S*$""", RegexOption.IGNORE_CASE)
+            // An address copied without its "https://" has at least a dot and then a slash.
+            if (Regex("""^[\w-]+(\.[\w-]+)+/\S*$""").matches(text)) return of("https://$text")
             if (!web.matches(text)) return null
             // An album, playlist or song of YouTube Music is on YouTube under the same ID.
             val page = path?.takeIf { it.startsWith("playlist?") || it.startsWith("watch?") }?.let { "https://www.youtube.com/$it" }
@@ -165,10 +172,13 @@ data class NetFilter(
 /** Reads yt-dlp's list: one JSON object per line ([TEMPLATE]). */
 object NetJson {
     const val TEMPLATE = "%(.{id,title,webpage_url,url,duration,timestamp,view_count,live_status,channel," +
-        "playlist_channel,playlist_uploader,playlist_title,uploader,channel_id,uploader_id,thumbnails})j"
+        "playlist_channel,playlist_uploader,playlist_title,uploader,channel_id,uploader_id,playlist_index,thumbnails})j"
 
     fun items(out: String, source: String): List<NetItem> =
-        out.lineSequence().filter { it.startsWith("{") }.mapNotNull { item(it, source) }.distinctBy { it.id }.toList()
+        out.lineSequence().filter { it.startsWith("{") }.mapNotNull { item(it, source) }.distinctBy { it.id }.toList().let { all ->
+            val pages = all.groupingBy { it.url }.eachCount()
+            all.map { if (pages.getValue(it.url) > 1) it else it.copy(part = 0) }
+        }
 
     /** The channel's ID, and the [NetSource.title], out of yt-dlp's own JSON of a channel, playlist or video. */
     fun about(out: String, isChannel: Boolean): Pair<String?, String?> {
@@ -199,12 +209,15 @@ object NetJson {
         val url = text("webpage_url", "url") ?: return null
         val id = text("id") ?: url
         return NetItem(
-            id = id, url = url, title = text("title") ?: id,
+            // Only YouTube's IDs are the same thing everywhere; "video.mp4" is called that on many sites.
+            id = if (NetSource.onYoutube.containsMatchIn(url)) id else "$url $id",
+            url = url, title = text("title") ?: id,
             channel = text("channel", "playlist_channel", "playlist_uploader", "uploader", "playlist_title") ?: source,
             seconds = number("duration")?.toLong(),
             at = number("timestamp")?.let { (it * 1000).toLong() },
             views = number("view_count")?.toLong(),
             thumb = thumb(o["thumbnails"] as? JsonArray),
+            part = number("playlist_index")?.toInt() ?: 0,
         )
     }
 

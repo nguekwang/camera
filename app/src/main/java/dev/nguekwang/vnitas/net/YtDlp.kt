@@ -142,14 +142,15 @@ class YtDlp(private val context: Context, private val http: OkHttpClient) {
     }
 
     /**
-     * Saves [url] into [dir] and gives the finished file: MP4 up to 1080p, or only its sound as M4A
-     * (MP3 stays MP3). Its title and artist are written into the file. A file begun before in
+     * Saves [url], or only its [part] (from 1) when it is not 0, into [dir] and gives the finished
+     * file: MP4 up to 1080p, or only its sound as M4A. What is a sound file already stays as it is. Its title and artist are written into the file. A file begun before in
      * [dir] is continued.
      */
-    suspend fun download(url: String, audio: Boolean, dir: File, progress: (Float) -> Unit): File {
+    suspend fun download(url: String, part: Int, audio: Boolean, dir: File, progress: (Float) -> Unit): File {
         dir.mkdirs()
         val request = YoutubeDLRequest(url).apply {
             addOption("--no-playlist")
+            if (part > 0) addOption("--playlist-items", part)
             addOption("--no-mtime")
             addOption("--newline")
             addOption("--match-filters", "!is_live & !is_upcoming")
@@ -157,12 +158,12 @@ class YtDlp(private val context: Context, private val http: OkHttpClient) {
             if (audio) {
                 addOption("-f", "ba[ext=m4a]/ba/b")
                 addOption("-x")
-                addOption("--audio-format", "mp3>mp3/m4a")
+                addOption("--audio-format", "$KEEP/m4a")
             } else {
                 addOption("-f", "bv*+ba/b")
                 addOption("-S", "res:1080")
                 addOption("--merge-output-format", "mp4")
-                addOption("--remux-video", "mp4")
+                addOption("--remux-video", "$KEEP/m4a>m4a/aac>m4a/ogg>ogg/mp4")
             }
             addOption("-o", "${dir.absolutePath}/$NAME.%(ext)s")
         }
@@ -192,6 +193,9 @@ class YtDlp(private val context: Context, private val http: OkHttpClient) {
         private const val CHECKED = "ytdlp_checked_at"
         private const val UPDATE_EVERY = 24L * 60 * 60 * 1000
         private const val NAME = "media"
+
+        /** yt-dlp's words for "a file of this kind stays this kind". */
+        private const val KEEP = "mp3>mp3/flac>flac/wav>wav/opus>opus"
 
         /** yt-dlp's last error line without its mark, for the message on screen. */
         fun reason(err: String): String =

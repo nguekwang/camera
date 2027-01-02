@@ -109,6 +109,15 @@ class NetShotTest {
         assertEquals(listOf("open @samplemusic", "add ${band.key}"), did)
     }
 
+    /** The only entry of a page is picked from the start. */
+    @Test fun onePage() {
+        var saved = emptyList<NetItem>()
+        shoot("net-6-page", taps = listOf(298f to 832f), ok = true) {
+            NetContent(false, NetList(items.take(1)), emptySet(), emptyMap(), onSave = { picked, _, _ -> saved = picked; true })
+        }
+        assertEquals(items.take(1), saved)
+    }
+
     @Test fun filterFields() = shoot("net-1-filter") { NetContent(true, NetList(items), setOf("i2"), emptyMap(), filterOpen = true) }
 
     @Test fun states() {

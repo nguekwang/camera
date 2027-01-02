@@ -114,13 +114,32 @@ class NetListTest {
             noise
             {"id":"x1","title":"One","webpage_url":"https://www.youtube.com/watch?v=x1","duration":1116.0,"timestamp":1797638400,"view_count":5,"playlist_channel":"Ch","thumbnails":[{"url":"t360","width":360},{"url":"t720","width":720}]}
             {"id":"x2","title":"Now","webpage_url":"u","live_status":"is_live"}
-            {"id":"x3","title":"Short","url":"u3","duration":null}
+            {"id":"x3","title":"Short","url":"https://www.youtube.com/watch?v=x3","duration":null}
         """.trimIndent()
         val got = NetJson.items(out, "@src")
         assertEquals(listOf("x1", "x3"), got.map { it.id })
         assertEquals(NetItem("x1", "https://www.youtube.com/watch?v=x1", "One", "Ch", 1116, 1797638400000, 5, "t360"), got[0])
         assertEquals("@src", got[1].channel)
         assertNull(got[1].seconds)
+    }
+
+    @Test
+    fun otherSitesAreReadEntryByEntry() {
+        val page = "https://example.com/page.html"
+        val two = NetJson.items("""
+            {"id":"page-1","title":"My page (1)","webpage_url":"$page","playlist_index":1}
+            {"id":"page-2","title":"My page (2)","webpage_url":"$page","playlist_index":2}
+            {"id":"b","title":"b","webpage_url":"https://example.com/b","playlist_index":3}
+        """.trimIndent(), "s")
+        assertEquals(listOf(1, 2, 0), two.map { it.part })
+        // The same file name on two sites is not the same thing.
+        fun id(site: String) = NetJson.items("""{"id":"a","title":"a","webpage_url":"https://$site/a.mp3"}""", "s").single().id
+        assertTrue(id("one.com") != id("two.com"))
+
+        assertEquals("https://vimeo.com/76979871", NetSource.of("vimeo.com/76979871")!!.uploads)
+        for (name in listOf("AC/DC", "Mr. Big", "will.i.am", "a.b c/d")) assertNull(name, NetSource.of(name))
+        val s = NetSource.of("https://example.com/a.mp3")!!
+        assertEquals("" to "example.com", s.about to s.copy(title = "a").about)
     }
 
     @Test
