@@ -396,6 +396,7 @@ class MainActivity : AppCompatActivity(), DialogHost {
             startCamera()
         }
         showCameraAllow()
+        dev.nguekwang.vnitas.net.NetQueue.resume(this)
         val event = events.current ?: return
         lifecycleScope.launch(Dispatchers.IO) { Screenshots.sweepInto(this@MainActivity, event) }
     }

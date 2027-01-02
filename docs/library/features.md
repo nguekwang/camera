@@ -88,7 +88,7 @@ Channels and pages on the web, for saving what they list (`ui/net/`, `net/`). Th
 - A channel's videos, shorts and live streams are one list, newest first: it is the playlist of all uploads, whose address is made from the channel ID
 
 - Filter: video, short or live, title has, title has not (regular expressions, or plain text with `.*` off), minutes, date, views. The box at the top picks all that the filter shows, without what was saved before. An entry whose value the site does not give does not pass a filter on that value. YouTube's list gives dates only as an estimate
-- Save: the save button asks for the video (MP4, up to 1080p) or only its sound (M4A; an MP3, FLAC, WAV or Opus file stays what it is), to `local://net/YYYYMMDD_{channel}/` or to the same folders on B2. One after another in the background. A file for B2 is first downloaded to the app's cache, and deleted there once it is on B2. File names are the time of saving; the title and artist are written into the file
+- Save: the save button asks for the video (MP4, up to 1080p) or only its sound (M4A; an MP3, FLAC, WAV or Opus file stays what it is), to `local://net/YYYYMMDD_{channel}/` or to the same folders on B2. One after another in the background, also with the app closed: from Android 14 as a transfer the user started, which Android does not stop after a time, so a stream of some hours is saved too (older phones: ordinary background work). What waits is kept and goes on after the app or the network stopped. When all have ended a notice tells how many were saved, and which were not and why. A file for B2 is first downloaded to the app's cache, and deleted there once it is on B2. File names are the time of saving; the title and artist are written into the file
 - All of it runs on the phone: yt-dlp, Python, QuickJS and FFmpeg are packed in the app ([youtubedl-android](https://github.com/yausername/youtubedl-android), GPL-3.0; about 53 MB of the APK). The yt-dlp script is replaced by its newest official release at most once a day, checked against the release's SHA-256, because sites change and an old one stops working
 
 ### 7-2. Files on the device (0.4.0, `ui/local/LocalScreen.kt`, `data/local/`)
@@ -119,7 +119,7 @@ The list is always synced automatically every hour, and always from the whole bu
 
 ## 10. Permissions
 
-INTERNET, ACCESS_NETWORK_STATE, FOREGROUND_SERVICE, FOREGROUND_SERVICE_MEDIA_PLAYBACK, FOREGROUND_SERVICE_DATA_SYNC (download and upload), POST_NOTIFICATIONS (asked at launch on Android 13 and later), WAKE_LOCK. Location and Bluetooth permissions are not requested (see [limitations.md](limitations.md) for why).
+INTERNET, ACCESS_NETWORK_STATE, FOREGROUND_SERVICE, FOREGROUND_SERVICE_MEDIA_PLAYBACK, FOREGROUND_SERVICE_DATA_SYNC (download and upload), RUN_USER_INITIATED_JOBS (saves from the net, which take hours), POST_NOTIFICATIONS (asked at launch on Android 13 and later), WAKE_LOCK. Location and Bluetooth permissions are not requested (see [limitations.md](limitations.md) for why).
 
 From 0.4.0, MANAGE_EXTERNAL_STORAGE ("All files access" on Android 11 and later) and READ/WRITE_EXTERNAL_STORAGE for Android 8 to 10 (maxSdkVersion 29) were added, only for the device files screen. None of them is asked until you open that screen and press the key button. Using only the B2 screens needs no permission.
 
