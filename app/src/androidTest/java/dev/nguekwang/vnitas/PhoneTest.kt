@@ -38,18 +38,34 @@ abstract class PhoneTest {
         SystemClock.sleep(1000)
     }
 
+    /**
+     * Opens the app and waits for its tabs. Without a save folder the camera tab first opens
+     * Android's folder picker, and Back leaves it. Back is pressed only there: pressed while the
+     * app is still loading, it would leave the app.
+     */
     protected fun openApp() {
+        var startedAt = launch()
+        waitFor("The app did not open", 60_000) {
+            if (find("officina") != null) return@waitFor true
+            val front = instrumentation.uiAutomation.rootInActiveWindow?.packageName?.toString()
+            if (front?.endsWith(".documentsui") == true) {
+                shell("input keyevent KEYCODE_BACK")
+                SystemClock.sleep(1500)
+            } else if (front != app.packageName && SystemClock.elapsedRealtime() - startedAt > 10_000) {
+                startedAt = launch()
+            }
+            false
+        }
+    }
+
+    /** Starts the app afresh, and returns when that was. */
+    private fun launch(): Long {
         app.startActivity(
             Intent().setClassName(app, "dev.nguekwang.vnitas.MainActivity")
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
         )
         SystemClock.sleep(4000)
-        // Without a save folder the camera tab first opens Android's folder picker. Back leaves it.
-        repeat(6) {
-            if (find("officina") != null) return
-            shell("input keyevent KEYCODE_BACK")
-            SystemClock.sleep(1500)
-        }
+        return SystemClock.elapsedRealtime()
     }
 
     protected fun screen(n: AccessibilityNodeInfo?): String {
