@@ -57,12 +57,14 @@ android {
                 signingConfig = signingConfigs.getByName("release")
             }
         }
-        // The release build (same R8 and rules) signed with the debug key, so the emulator check
-        // (.github/workflows/r8-check.yml) can install it and open every tab on it.
+        // The release build (same R8 and rules, plus what the tests themselves call) signed with the
+        // debug key, so the emulator check (.github/workflows/r8-check.yml) can install it and open
+        // every tab on it.
         create("r8check") {
             initWith(getByName("release"))
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += "release"
+            proguardFile("r8check-rules.pro")
         }
     }
     // The emulator tests (app/src/androidTest) run on r8check; the Robolectric tests stay on debug.
@@ -198,9 +200,6 @@ dependencies {
     testImplementation("androidx.test:core:1.7.0")
 
     // The emulator check of the R8 build (app/src/androidTest).
-    androidTestImplementation(platform("androidx.compose:compose-bom:2026.12.00"))
-    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     androidTestImplementation("androidx.test:runner:1.7.0")
-    androidTestImplementation("androidx.test:rules:1.7.0")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
 }
