@@ -76,7 +76,7 @@ fun VideoListScreen(a: Actions, header: HorreaHeader = { ToolRow(actions = it) }
         ) {
             items(items.itemCount) { i ->
                 val f = items[i] ?: return@items
-                Column(Modifier.combinedClickable(onClick = { selection.tap(f.path) { a.openVideo(f) } }, onLongClick = { selection.toggle(f.path) })) {
+                Column(Modifier.combinedClickable(onClick = { selection.tap(f.path) { a.open(f, query, i) } }, onLongClick = { selection.toggle(f.path) })) {
                     Box {
                         Thumbnail(f, modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f), size = androidx.compose.ui.unit.Dp.Unspecified, corner = 10.dp)
                         // While a selection is open, every tile shows its check box (owner, 2027-01-01).

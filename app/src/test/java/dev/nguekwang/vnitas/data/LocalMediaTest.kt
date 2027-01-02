@@ -46,6 +46,19 @@ class LocalMediaTest {
         assertNull(c.repository.get(gone))
     }
 
+    @Test fun viewersMoveThroughTheListTheFileWasOpenedFrom() = runBlocking {
+        val small = file("a.mp4", "1"); file("b.mp4", "333"); file("c.mp4", "22"); file("d.jpg")
+        val q = FileQuery(parent = tmp.root.absolutePath + "/", kinds = setOf(MediaKind.VIDEO), sort = SortOrder.LARGEST)
+        val id = dev.nguekwang.vnitas.ui.QueryHolder.put(q)
+        // Opened from a list: that list, and where the file is in it (found when the place was not handed over).
+        assertEquals(q to 2, dev.nguekwang.vnitas.ui.common.Viewer.list(c, id, 2, small.absolutePath, MediaKind.VIDEO))
+        assertEquals(q to 2, dev.nguekwang.vnitas.ui.common.Viewer.list(c, id, -1, small.absolutePath, MediaKind.VIDEO))
+        // Opened without a list: the file's folder by name, only its own kind.
+        val (folder, at) = dev.nguekwang.vnitas.ui.common.Viewer.list(c, 0, -1, small.absolutePath, MediaKind.VIDEO)
+        assertEquals(listOf("a.mp4", "b.mp4", "c.mp4"), c.repository.list(folder).map { it.name })
+        assertEquals(0, at)
+    }
+
     @Test fun playsTheFileItselfWithTheSubtitlesBesideIt() = runBlocking {
         val video = file("clip #1 100%.mp4")
         file("clip #1 100%.ja.srt"); file("other.srt")

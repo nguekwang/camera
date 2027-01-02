@@ -91,7 +91,7 @@ class Actions(
     /** Opens a file from a list made by [query], where it is at [index]. */
     fun open(file: MediaFile, query: FileQuery?, index: Int) {
         when (file.mediaKind) {
-            MediaKind.VIDEO -> openVideo(file)
+            MediaKind.VIDEO -> openVideo(file, query, index)
             MediaKind.AUDIO -> if (query != null) playMusic(query, index, file) else playTracks(listOf(file), 0)
             MediaKind.IMAGE -> {
                 val id = QueryHolder.put(query ?: FileQuery(kinds = setOf(MediaKind.IMAGE), parent = file.parent))
@@ -101,8 +101,11 @@ class Actions(
         }
     }
 
-    fun openVideo(file: MediaFile) {
-        context.startActivity(Intent(context, VideoPlayerActivity::class.java).putExtra(VideoPlayerActivity.EXTRA_PATH, file.path))
+    /** Like a photo, a video is handed the list it was opened from, so next and previous follow that list. */
+    fun openVideo(file: MediaFile, query: FileQuery? = null, index: Int = -1) {
+        val intent = Intent(context, VideoPlayerActivity::class.java).putExtra(VideoPlayerActivity.EXTRA_PATH, file.path)
+        if (query != null) intent.putExtra(VideoPlayerActivity.EXTRA_QUERY, QueryHolder.put(query)).putExtra(VideoPlayerActivity.EXTRA_INDEX, index)
+        context.startActivity(intent)
     }
 
     /**
