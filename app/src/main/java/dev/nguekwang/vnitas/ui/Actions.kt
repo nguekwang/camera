@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.compose.material3.SnackbarHostState
 import androidx.media3.common.util.UnstableApi
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import dev.nguekwang.vnitas.AppContainer
 import dev.nguekwang.vnitas.core.ErrorText
@@ -43,12 +44,20 @@ class Actions(
 
     /** Opens a bottom tab by its route, keeping each tab's own back stack. */
     fun openTab(route: String) {
+        val from = nav.currentBackStackEntry?.id
         nav.navigate(route) {
             popUpTo(nav.graph.findStartDestination().id) { saveState = true }
             launchSingleTop = true
             restoreState = true
         }
+        tabSwitch = from to nav.currentBackStackEntry?.id
     }
+
+    /** The screens the last tab switch went from and to. */
+    private var tabSwitch: Pair<String?, String?>? = null
+
+    /** Tabs lie side by side, so switching between them does not slide; opening and closing a screen does. */
+    fun isTabSwitch(from: NavBackStackEntry, to: NavBackStackEntry) = tabSwitch == from.id to to.id
 
     /** Opens [route]; "horrea/{n}" switches the horrea tab's row instead of opening a screen. */
     fun go(route: String) {
