@@ -2,7 +2,6 @@ package dev.nguekwang.vnitas.ui.temperatio
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -33,7 +32,7 @@ object KeyPages {
  * The two buttons under a key's fields: Connect (save and test) and the web page where the key is
  * made ([keyPage], opened in the browser), side by side, the same width and color, together as
  * wide as the fields. Shared by the B2 key and the GitHub token.
- * [middle] goes between them (B2's sync). Symbols only, with no text label on them (AGENTS.md).
+ * Symbols only, with no text label on them (AGENTS.md).
  */
 @Composable
 fun KeyButtons(
@@ -43,7 +42,6 @@ fun KeyButtons(
     connectDescription: String,
     onFailure: (String) -> Unit,
     onConnect: () -> Unit,
-    middle: @Composable RowScope.() -> Unit = {},
 ) {
     val browser = LocalUriHandler.current
     val noBrowser = stringResource(R.string.no_browsers)
@@ -53,7 +51,6 @@ fun KeyButtons(
             if (testing) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
             else Icon(Icons.Filled.CloudSync, connectDescription, Modifier.size(18.dp))
         }
-        middle()
         // openUri throws when the phone has no browser.
         FillButton(onClick = { runCatching { browser.openUri(keyPage) }.onFailure { onFailure(noBrowser) } }, modifier = Modifier.weight(1f)) {
             Icon(Icons.AutoMirrored.Filled.MenuBook, keyPageDescription, Modifier.size(18.dp))
