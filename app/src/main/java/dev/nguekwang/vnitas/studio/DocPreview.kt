@@ -1,11 +1,19 @@
 package dev.nguekwang.vnitas.studio
 
 import android.annotation.SuppressLint
+import android.net.Uri
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.util.UnstableApi
+import dev.nguekwang.vnitas.core.MediaKind
 import org.commonmark.ext.gfm.strikethrough.StrikethroughExtension
 import org.commonmark.ext.gfm.tables.TablesExtension
 import org.commonmark.ext.task.list.items.TaskListItemsExtension
@@ -16,8 +24,10 @@ import org.commonmark.renderer.html.HtmlRenderer
  * The preview of a document: Markdown turned into HTML (CommonMark with GitHub tables,
  * strikethrough and task lists), HTML as written, SVG as a picture. The phone's WebView draws it.
  *
- * The WebView reaches nothing: no network, no files, no content. Scripts run only in an HTML
- * file's own preview (it is the user's own page); Markdown and SVG previews run none.
+ * The WebView reaches nothing by itself: no network, no files, no content. The pictures and video
+ * frames the document names come from the app ([DocMedia]), which answers for the made-up host
+ * [HOST]; a touch on one opens the app's own viewer. Scripts run only in an HTML file's own preview
+ * (it is the user's own page); Markdown and SVG previews run none.
  */
 object DocHtml {
     private val extensions = listOf(TablesExtension.create(), StrikethroughExtension.create(), TaskListItemsExtension.create())
@@ -33,6 +43,43 @@ object DocHtml {
         DocLang.SVG -> wrap("<div class=\"svg\">$text</div>")
         else -> wrap(markdown(text))
     }
+
+    /** Never a real host (".invalid" is reserved for that): only [DocMedia] answers for it. */
+    const val HOST = "media.invalid"
+    private const val PICTURE = "https://$HOST/picture?a="
+    private const val OPEN = "https://$HOST/open?a="
+
+    private val TAG = Regex("<video\\b[^>]*>(?:[\\s\\S]*?</video\\s*>)?|<img\\b[^>]*>|<image\\b[^>]*>", RegexOption.IGNORE_CASE)
+    private val SRC = Regex("(?<![\\w:-])(?:src|(?:xlink:)?href)\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)')", RegexOption.IGNORE_CASE)
+
+    // ▶ on a round #333333 ground in the middle of a video's frame.
+    private const val PLAY = "<svg viewBox=\"0 0 48 48\" width=\"48\" height=\"48\" style=\"position:absolute;left:50%;top:50%;margin:-24px 0 0 -24px\">" +
+        "<circle cx=\"24\" cy=\"24\" r=\"24\" fill=\"#333333\"/><path d=\"M19 14v20l16-10z\" fill=\"#F3F3F3\"/></svg>"
+
+    /**
+     * [html] with every picture and video that [address] knows (from its src to a full address)
+     * shown by [DocMedia]: a picture as it is, a video as one frame with ▶ on it.
+     */
+    fun media(html: String, address: (String) -> String?): String = TAG.replace(html) { m ->
+        val tag = m.value
+        val src = SRC.findAll(tag).firstOrNull { it.src().let(address) != null } ?: return@replace tag
+        val full = address(src.src())!!
+        val a = java.net.URLEncoder.encode(full, "UTF-8")
+        val open = "<a href=\"$OPEN$a\">"
+        when {
+            tag.startsWith("<image", ignoreCase = true) -> tag.replaceRange(src.range, "href=\"$PICTURE$a\"")
+            MediaAddress.kind(full) == MediaKind.VIDEO ->
+                "$open<span style=\"position:relative;display:inline-block;min-width:96px;min-height:64px;background:#666666\">" +
+                    "<img src=\"$PICTURE$a\" alt=\"\" style=\"display:block;max-width:100%\">$PLAY</span></a>"
+            else -> open + tag.replaceRange(src.range, "src=\"$PICTURE$a\"") + "</a>"
+        }
+    }
+
+    private fun MatchResult.src() = groupValues[1].ifEmpty { groupValues[2] }
+
+    /** The address in a [HOST] link made by [media], of a picture to draw or a file to open. */
+    fun addressOf(url: Uri, open: Boolean): String? =
+        if (url.host == HOST && url.path == (if (open) "/open" else "/picture")) url.getQueryParameter("a") else null
 
     // The app's three colors: ground #333333, #666666 for fills and lines, #F3F3F3 for text.
     private const val STYLE = """
@@ -59,17 +106,29 @@ object DocHtml {
 }
 
 @SuppressLint("SetJavaScriptEnabled")
+@UnstableApi
 @Composable
-fun DocPreview(text: String, lang: DocLang, modifier: Modifier = Modifier) {
-    val html = DocHtml.page(text, lang)
+fun DocPreview(text: String, lang: DocLang, media: DocMedia, onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
+    val html = remember(text, lang, media) { media.page(DocHtml.page(text, lang)) }
+    val open by rememberUpdatedState(onOpen)
     AndroidView(
         modifier = modifier,
         factory = { context ->
             WebView(context).apply {
                 setBackgroundColor(0xFF333333.toInt())
                 webViewClient = object : WebViewClient() {
-                    // Links do not open anything: the preview stays a preview.
-                    override fun shouldOverrideUrlLoading(view: WebView, request: android.webkit.WebResourceRequest) = true
+                    // Links do not open anything: the preview stays a preview. Only a touch on one of
+                    // the document's own pictures or videos opens it, in the app's viewer.
+                    override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                        if (request.hasGesture()) DocHtml.addressOf(request.url, open = true)?.let { open(it) }
+                        return true
+                    }
+
+                    override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+                        if (request.url.host != DocHtml.HOST) return null
+                        return DocHtml.addressOf(request.url, open = false)?.let(media::picture)
+                            ?: WebResourceResponse("text/plain", null, 404, "Not Found", emptyMap(), java.io.ByteArrayInputStream(ByteArray(0)))
+                    }
                 }
                 settings.apply {
                     blockNetworkLoads = true
@@ -82,6 +141,9 @@ fun DocPreview(text: String, lang: DocLang, modifier: Modifier = Modifier) {
             }
         },
         update = { web ->
+            // Drawn again only for a new text, so that the place scrolled to stays.
+            if (web.tag == html) return@AndroidView
+            web.tag = html
             web.settings.javaScriptEnabled = lang == DocLang.HTML
             web.loadDataWithBaseURL(null, html, "text/html", "utf-8", null)
         },

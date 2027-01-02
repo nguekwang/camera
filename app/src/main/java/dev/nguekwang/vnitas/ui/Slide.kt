@@ -8,6 +8,7 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.navigationevent.NavigationEvent
 
 /**
@@ -26,6 +27,9 @@ object Slide {
     val cover: ExitTransition = slideOutHorizontally(spec(FastOutSlowInEasing)) { -it / UNDER }
     val uncover: EnterTransition = slideInHorizontally(spec(FastOutSlowInEasing)) { -it / UNDER }
     val close: ExitTransition = slideOutHorizontally(spec(FastOutSlowInEasing)) { it }
+
+    /** The music player swiped down: it goes on down, off the screen under it, which stays. */
+    val down: ExitTransition = slideOutVertically(spec(FastOutSlowInEasing)) { it }
 
     /** Linear, so the screen stays under the finger; it leaves the way the finger goes. */
     fun uncoverByFinger(edge: Int): EnterTransition = slideInHorizontally(spec(LinearEasing)) { -way(edge) * it / UNDER }

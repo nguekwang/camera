@@ -91,6 +91,12 @@ enum class DocLang(val extensions: List<String>, val preview: Boolean = false) {
             return entries.firstOrNull { ext in it.extensions } ?: PLAIN
         }
 
+        /** The language a code block names: by its extension ("kt") or its name ("kotlin"). */
+        fun named(name: String): DocLang = when (val n = name.lowercase()) {
+            "javascript", "typescript" -> JS
+            else -> entries.firstOrNull { it.name.lowercase() == n || n in it.extensions } ?: PLAIN
+        }
+
         /** Extensions offered when a new document is made, most used first. */
         val NEW = listOf("md", "html", "svg", "kt", "py", "js", "rs", "sh", "json", "txt")
     }

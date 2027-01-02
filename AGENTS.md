@@ -16,7 +16,7 @@ These rules apply to every screen of the app. When a rule cannot be met, tell th
 ## Color
 
 - Use only three colors: #333333 (background), #666666 (fills and lines) and #F3F3F3 (text and symbols). No other color, including pure black, pure white, red or blue.
-- Two exceptions only: the capture flash may be #FFFFFF, and colors inside the user's own content (photos, drawings, color swatches in the image editor) stay as they are.
+- Three exceptions only: the capture flash may be #FFFFFF; colors inside the user's own content (photos, drawings, color swatches in the image editor) stay as they are; and syntax highlighting in the document editor may also use #9FC5E8, #B6D7A8, #F9CB9C and #B7B7B7, for text only.
 - Show "off" or secondary states by symbol shape or text size, never by a different color.
 - No transparency, shadows or gradients. Bars over photos and videos use the solid background color.
 

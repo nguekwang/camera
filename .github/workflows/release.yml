@@ -9,6 +9,9 @@ name: release
 # published as it is instead of being built again, so the release comes out within a minute
 # of the merge. Otherwise the APK is built here.
 #
+# When more is merged while a run is building, only the run of the newest commit on main
+# publishes, so the release holds every merge and two runs never make the same tag.
+#
 # The keystore comes from the secret RELEASE_KEYSTORE_BASE64. The alias and passwords
 # fall back to the values of the shared app key when their secrets are not set.
 on:
@@ -111,6 +114,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           version="${{ steps.version.outputs.version }}"
+          if [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            tip=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+            if [ "$tip" != "$GITHUB_SHA" ]; then
+              echo "main has moved on to $tip; its own run publishes the release."
+              exit 0
+            fi
+          fi
           cp app/build/outputs/apk/release/app-release.apk "VNITAS-$version.apk"
           gh release create "v$version" "VNITAS-$version.apk" \
             --target "$GITHUB_SHA" --title "v$version" --generate-notes

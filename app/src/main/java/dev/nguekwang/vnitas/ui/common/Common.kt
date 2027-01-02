@@ -430,7 +430,7 @@ fun ToolRow(title: (@Composable () -> Unit)? = null, actions: @Composable RowSco
 typealias HorreaHeader = @Composable (actions: @Composable RowScope.() -> Unit) -> Unit
 
 /**
- * The one row of symbols under the bottom tabs that picks a sub tab (horrea, officina), always the
+ * The one row of symbols under the bottom tabs that picks a sub tab (fons, officina, horrea), always the
  * full width, with the shown screen's own symbols, if any, on a row under it at its right end. The
  * shown sub tab sits on the shared pill ([ToggleSymbol]), like the selected mode (AGENTS.md), not on
  * an underline.
@@ -442,7 +442,7 @@ fun SubTabs(selected: Int, subTabs: List<Pair<ImageVector, String>>, onSelect: (
         // whether or not that screen has symbols of its own.
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
             subTabs.forEachIndexed { i, (icon, label) ->
-                ToggleSymbol(checked = selected == i, onCheckedChange = { onSelect(i) }) { Icon(icon, label) }
+                ToggleSymbol(checked = selected == i, onCheckedChange = { onSelect(i) }) { Icon(icon, label, Modifier.size(24.dp)) }
             }
         }
         // The shown screen's own symbols (search, sort) go on a thin row under the sub tabs, at the
