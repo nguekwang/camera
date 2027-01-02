@@ -55,7 +55,7 @@ class TemperatioShotTest {
         val activity = controller.get()
         activity.setContent { VNITASTheme { content(activity) } }
         // idleFor, not idle: the clock must move on for what was read to be drawn.
-        repeat(20) { shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(100)); Thread.sleep(50) }
+        repeat(20) { androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications(); shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(100)); Thread.sleep(50) }
         val view = activity.window.decorView
         val bmp = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         view.draw(Canvas(bmp))
@@ -109,6 +109,16 @@ class TemperatioShotTest {
         }
     }
 
+    @Test fun historyFilters() {
+        fun e(service: String, ok: Boolean) = dev.nguekwang.vnitas.data.local.HistoryEntry(service, "connect", ok, time = "2027-01-01 21:00:00")
+        val all = listOf(e("B2", true), e("B2", false), e("GitHub", false), e("App", true))
+        fun f(target: String?, failed: Boolean) = dev.nguekwang.vnitas.ui.temperatio.filtered(all, target, failed)
+        org.junit.Assert.assertEquals(all, f(null, false))
+        org.junit.Assert.assertEquals(listOf(all[0], all[1]), f("B2", false))
+        org.junit.Assert.assertEquals(listOf(all[1], all[2]), f(null, true))
+        org.junit.Assert.assertEquals(listOf(all[1]), f("B2", true))
+    }
+
     @Test fun repositoriesAreNamedUpToFour() {
         fun names(n: Int) = repoParts((1..n).map { GhRepo("me/r$it", "main", true, true, it * 10L) }).map { it.name to it.bytes }
         org.junit.Assert.assertEquals(listOf("r4" to 40L, "r3" to 30L, "r2" to 20L, "r1" to 10L), names(4))
@@ -131,7 +141,7 @@ class TemperatioShotTest {
     /** The history of a service: what worked, what failed and why; and with nothing in it yet. */
     @Test fun historyPage() = shoot("settings-history") {
         androidx.compose.material3.Surface {
-            dev.nguekwang.vnitas.ui.temperatio.HistoryList(listOf(
+            dev.nguekwang.vnitas.ui.temperatio.HistoryTable(listOf(
                 dev.nguekwang.vnitas.data.local.HistoryEntry("B2", "sync", false, "media", error = "Cannot connect to B2. Check the network", time = "2027-01-01 21:00:00"),
                 dev.nguekwang.vnitas.data.local.HistoryEntry("B2", "sync", true, "media", files = 1234, removed = 2, time = "2027-01-01 20:00:00"),
                 dev.nguekwang.vnitas.data.local.HistoryEntry("B2", "connect", true, "media", time = "2027-01-01 19:00:00"),

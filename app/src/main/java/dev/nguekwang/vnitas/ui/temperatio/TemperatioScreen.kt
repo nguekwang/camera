@@ -68,7 +68,7 @@ private val SUB_TABS = listOf(
 )
 
 /**
- * The settings, in four sub tabs (owner, 2027-01-02). The first three show B2, GitHub and this
+ * The settings, in four sub tabs (owner, 2027-01-02). Connections and space show B2, GitHub and this
  * phone in the same order and the same frame; frames split the groups, so there is no divider.
  */
 @UnstableApi
@@ -82,7 +82,8 @@ fun TemperatioScreen(a: Actions) {
     Column(Modifier.fillMaxSize()) {
         SubTabs(sub, SUB_TABS, { a.temperatioSub.intValue = it })
         // Each sub tab starts at its own top.
-        key(sub) {
+        if (sub == 2) HistoryTab(a.c.history)
+        else key(sub) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(top = 6.dp, bottom = 32.dp)) {
                 when (sub) {
                     0 -> {
@@ -91,14 +92,9 @@ fun TemperatioScreen(a: Actions) {
                         LocalRoot()
                     }
                     1 -> SpaceTab(a)
-                    2 -> {
-                        HistoryGroup(a.c.history, AppHistory.B2, Icons.Filled.Cloud)
-                        HistoryGroup(a.c.history, AppHistory.GITHUB, Icons.Filled.Code)
-                    }
                     else -> {
                         val update by SelfUpdate.step.collectAsState()
                         UpdateArea(update, SelfUpdate::updateNow)
-                        HistoryGroup(a.c.history, AppHistory.APP, Icons.Filled.SystemUpdate)
                     }
                 }
             }

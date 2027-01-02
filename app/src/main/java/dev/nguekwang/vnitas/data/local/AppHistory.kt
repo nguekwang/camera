@@ -71,12 +71,13 @@ class AppHistory(private val context: Context, private val settings: SettingsRep
         }
     }
 
-    /** The entries of [service], newest first. Throws when the file is there but cannot be read. */
-    suspend fun of(service: String): List<HistoryEntry> = withContext(Dispatchers.IO) {
+    suspend fun of(service: String): List<HistoryEntry> = all().filter { it.service == service }
+
+    /** Every entry, newest first. Throws when the file is there but cannot be read. */
+    suspend fun all(): List<HistoryEntry> = withContext(Dispatchers.IO) {
         lock.withLock {
             listOf(file(), own).distinct().filter { it.exists() }
                 .flatMap { ApiJson.decodeFromString<List<HistoryEntry>>(it.readText()) }
-                .filter { it.service == service }
                 // Stable, so entries of the same second keep their order.
                 .sortedBy { it.time }.asReversed()
         }
