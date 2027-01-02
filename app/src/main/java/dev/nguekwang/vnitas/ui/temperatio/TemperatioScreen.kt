@@ -90,8 +90,8 @@ fun TemperatioScreen(a: Actions) {
                 KeyField(keyId, { keyId = it }, Icons.Filled.Badge, "B2 keyID", "keyID")
                 KeyField(appKey, { appKey = it }, Icons.Filled.Key, "B2 applicationKey", "applicationKey", secret = true)
                 KeyField(bucket, { bucket = it }, Icons.Filled.Inventory2, "Bucket", "bucket")
-                // Connect and Guide side by side, as wide as the fields above.
-                KeyButtons(Guides.B2, testing, "Save and test connection", onConnect = {
+                // Connect and the key's web page side by side, as wide as the fields above.
+                KeyButtons(KeyPages.B2, "Open the B2 key page", testing, "Save and test connection", a::message, onConnect = {
                         if (keyId.isBlank() || appKey.isBlank() || bucket.isBlank()) {
                             testResult = TestResult.Failed("Enter the keyID, applicationKey and bucket")
                             return@KeyButtons

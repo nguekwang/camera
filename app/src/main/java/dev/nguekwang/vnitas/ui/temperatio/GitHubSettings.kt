@@ -51,8 +51,8 @@ fun GitHubSettings(a: Actions) {
 
     Column(Modifier.padding(horizontal = 16.dp)) {
         KeyField(token, { token = it }, Icons.Filled.Code, "GitHub token", "github_pat_", secret = true)
-        // Connect and Guide side by side, the same as the B2 key's.
-        KeyButtons(Guides.GH, testing, "Save and check the GitHub token", onConnect = {
+        // Connect and the token's web page side by side, the same as the B2 key's.
+        KeyButtons(KeyPages.GITHUB, "Open the GitHub token page", testing, "Save and check the GitHub token", a::message, onConnect = {
                 if (token.isBlank()) {
                     result = false to ErrorText.of(GitHub.NoTokenException())
                     return@KeyButtons
