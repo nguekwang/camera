@@ -122,6 +122,21 @@ class SleepPlaybackTest : PhoneTest() {
         endsAsleep()
     }
 
+    /** The editor closes and the other tabs open: the song is still heard. */
+    @Test fun studioSongInOtherTabs() {
+        work("music", """{"tempo":120,"bars":1,"tracks":[{"instrument":"SINE","notes":[{"step":0,"pitch":60,"length":16}]}]}""", "Song")
+        openWork("music", "Song")
+        waitFor("No sound", 30_000) { audio.isMusicActive }
+        shell("input keyevent KEYCODE_BACK")
+        for (tab in listOf("horrea", "temperatio", "fons")) {
+            press(tab)
+            repeat(5) {
+                SystemClock.sleep(1000)
+                waitFor("The sound stopped on $tab", 1500) { audio.isMusicActive }
+            }
+        }
+    }
+
     private fun openWork(kind: String, name: String) {
         openApp()
         press("officina")

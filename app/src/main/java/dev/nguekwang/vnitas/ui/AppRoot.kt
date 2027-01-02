@@ -80,6 +80,7 @@ fun AppRoot(
         val scope = rememberCoroutineScope()
         val context = LocalContext.current
         val actions = remember(nav) { Actions(container, player, nav, context, scope, snackbar) }
+        DisposableEffect(actions) { onDispose { actions.works.closeAll() } }
         val backStack by nav.currentBackStackEntryAsState()
         val route = backStack?.destination?.route
         val now by player.state.collectAsState()

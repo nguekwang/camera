@@ -19,23 +19,33 @@ val Player.isUnderWay: Boolean
 @UnstableApi
 object Playing {
     private val players: MutableSet<Player> = ConcurrentHashMap.newKeySet()
+    private val listeners = ConcurrentHashMap<Player, Player.Listener>()
 
     val any: Boolean get() = players.isNotEmpty()
 
     /** Counts [player] while it is under way, until [forget]. */
     fun watch(player: Player) {
         if (player.isUnderWay) players.add(player)
-        player.addListener(object : Player.Listener {
+        val listener = object : Player.Listener {
             override fun onEvents(p: Player, events: Player.Events) {
                 if (events.containsAny(Player.EVENT_PLAY_WHEN_READY_CHANGED, Player.EVENT_PLAYBACK_STATE_CHANGED)) {
-                    if (player.isUnderWay) players.add(player) else forget(player)
+                    if (player.isUnderWay) players.add(player) else over(player)
                 }
             }
-        })
+        }
+        listeners[player] = listener
+        player.addListener(listener)
     }
 
-    /** A player that stopped or is about to be released no longer holds back a waiting app update. */
+    /** A player about to be released is no longer counted, whatever it still reports. */
     fun forget(player: Player) {
+        // First: removing it, like releasing the player, delivers the events that still wait.
+        listeners.remove(player)?.let(player::removeListener)
+        over(player)
+    }
+
+    /** A player that stopped no longer holds back a waiting app update. */
+    private fun over(player: Player) {
         if (players.remove(player)) SelfUpdate.idle()
     }
 }
