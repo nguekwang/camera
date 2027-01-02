@@ -20,3 +20,10 @@
 -keepclassmembers class * implements com.google.firebase.components.ComponentRegistrar {
     public <init>();
 }
+
+# yt-dlp (indago) unpacks its Python with commons-compress, which makes the ZIP extra fields it
+# knows by class with their empty constructor. Nothing else makes them, so R8 turns them abstract
+# and the first unpacking fails ("class ... is not a concrete class").
+-keepclassmembers class * implements org.apache.commons.compress.archivers.zip.ZipExtraField {
+    public <init>();
+}
