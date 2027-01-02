@@ -10,6 +10,11 @@ on:
       - main
   pull_request:
   workflow_dispatch:
+    inputs:
+      repeat:
+        description: How often to run the sleep tests. Above 1 it only reports failures
+        type: number
+        default: 1
 
 permissions:
   contents: read
@@ -97,12 +102,12 @@ jobs:
   # Shows a picture in a document's preview (DocPictureTest), then
   # plays a video, a snap, a studio song and a studio movie with the screen off and the phone in
   # deep sleep (SleepPlaybackTest). On the debug build: R8 removes classes the test tools need.
-  # Started with adb, so that only "OK (n tests)" from the phone's side counts.
+  # Started with adb (.github/sleep-playback.sh).
   sleep-playback:
     needs: checked
     if: ${{ !cancelled() && needs.checked.outputs.done != 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -132,10 +137,6 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
-          script: |
-            adb install -r app/build/outputs/apk/debug/app-debug.apk
-            adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-            adb logcat -c
-            timeout 480 adb shell am instrument -w -e timeout_msec 130000 -e class dev.nguekwang.vnitas.DocPictureTest,dev.nguekwang.vnitas.SleepPlaybackTest dev.nguekwang.camera.test/androidx.test.runner.AndroidJUnitRunner | tee test-result.txt
-            adb logcat -d | grep -E 'E AndroidRuntime|SleepPlayback|PhoneTest|W MovieEditor|E CompositionPlayer' | head -150 || true
-            grep -E '^OK \([1-9][0-9]* tests?\)' test-result.txt
+          script: .github/sleep-playback.sh
+        env:
+          REPEAT: ${{ inputs.repeat || 1 }}
