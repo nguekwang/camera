@@ -207,7 +207,7 @@ class ImageEditorState(width: Int, height: Int, layers: List<Layer>) {
     }
 
     /** Call before drawing on the active layer. */
-    fun beginPixels() = push(Pixels(layer, layer.bitmap.copy(Bitmap.Config.ARGB_8888, true)))
+    fun beginPixels(): Bitmap = layer.bitmap.copy(Bitmap.Config.ARGB_8888, true).also { push(Pixels(layer, it)) }
 
     /** Changes the layers themselves (add, remove, crop, turn); undone all at once. */
     fun whole(block: ImageEditorState.() -> Unit) {
@@ -409,15 +409,20 @@ private fun ImageEditor(a: Actions, s: ImageEditorState, project: Project, store
         if (tool == ImageTool.ERASER) xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
     }
 
-    fun drawSegment(from: Offset, to: Offset) {
+    /**
+     * The whole stroke so far, drawn once over the layer as it was before it: a see-through
+     * color stays even where the stroke's own pieces overlap.
+     */
+    fun drawStroke(before: Bitmap, path: android.graphics.Path, dot: Offset?) {
         val c = android.graphics.Canvas(s.layer.bitmap)
+        val area = RectF().also { path.computeBounds(it, true); it.inset(-brushSize, -brushSize) }
+        c.clipRect(area)
+        c.drawBitmap(before, 0f, 0f, Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC) })
         val p = strokePaint()
-        if (from == to) {
+        if (dot != null) {
             p.style = Paint.Style.FILL
-            c.drawCircle(to.x, to.y, brushSize / 2, p)
-        } else {
-            c.drawLine(from.x, from.y, to.x, to.y, p)
-        }
+            c.drawCircle(dot.x, dot.y, brushSize / 2, p)
+        } else c.drawPath(path, p)
         s.tick++
     }
 
@@ -506,8 +511,9 @@ private fun ImageEditor(a: Actions, s: ImageEditorState, project: Project, store
                         var multi = false
                         var moved = false
                         val start = toCanvas(down.position)
-                        var last = start
                         var drawing = false
+                        var before: Bitmap? = null
+                        val path = android.graphics.Path().apply { moveTo(start.x, start.y); lineTo(start.x, start.y) }
                         val startTick = s.tick
                         val cropStart = cropRect
                         var grip: CropGrip? = null
@@ -544,9 +550,9 @@ private fun ImageEditor(a: Actions, s: ImageEditorState, project: Project, store
                         }
                         when (tool) {
                             ImageTool.BRUSH, ImageTool.ERASER -> {
-                                s.beginPixels()
+                                before = s.beginPixels()
                                 drawing = true
-                                drawSegment(start, start)
+                                drawStroke(before, path, start)
                             }
                             ImageTool.LINE, ImageTool.RECT, ImageTool.OVAL -> {
                                 dragFrom = start
@@ -577,8 +583,8 @@ private fun ImageEditor(a: Actions, s: ImageEditorState, project: Project, store
                                 val p = toCanvas(pressed[0].position)
                                 if ((p - start).getDistance() * baseScale() * zoom > 8f) moved = true
                                 if (drawing) {
-                                    drawSegment(last, p)
-                                    last = p
+                                    path.lineTo(p.x, p.y)
+                                    before?.let { drawStroke(it, path, null) }
                                 } else if (dragFrom != null) {
                                     // Nearly a square or a circle becomes one; there is no button for it.
                                     dragTo = if (tool == ImageTool.RECT || tool == ImageTool.OVAL) {
