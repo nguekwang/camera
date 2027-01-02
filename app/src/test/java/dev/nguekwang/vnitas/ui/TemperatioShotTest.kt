@@ -112,11 +112,12 @@ class TemperatioShotTest {
     @Test fun historyFilters() {
         fun e(service: String, ok: Boolean) = dev.nguekwang.vnitas.data.local.HistoryEntry(service, "connect", ok, time = "2027-01-01 21:00:00")
         val all = listOf(e("B2", true), e("B2", false), e("GitHub", false), e("App", true))
-        fun f(target: String?, failed: Boolean) = dev.nguekwang.vnitas.ui.temperatio.filtered(all, target, failed)
-        org.junit.Assert.assertEquals(all, f(null, false))
-        org.junit.Assert.assertEquals(listOf(all[0], all[1]), f("B2", false))
-        org.junit.Assert.assertEquals(listOf(all[1], all[2]), f(null, true))
-        org.junit.Assert.assertEquals(listOf(all[1]), f("B2", true))
+        fun f(target: String?, ok: Boolean?) = dev.nguekwang.vnitas.ui.temperatio.filtered(all, target, ok)
+        org.junit.Assert.assertEquals(all, f(null, null))
+        org.junit.Assert.assertEquals(listOf(all[0], all[1]), f("B2", null))
+        org.junit.Assert.assertEquals(listOf(all[1], all[2]), f(null, false))
+        org.junit.Assert.assertEquals(listOf(all[1]), f("B2", false))
+        org.junit.Assert.assertEquals(listOf(all[0], all[3]), f(null, true))
     }
 
     @Test fun repositoriesAreNamedUpToFour() {

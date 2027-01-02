@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.SystemUpdate
@@ -51,26 +52,28 @@ internal fun HistoryTab(history: AppHistory) {
     read?.fold({ HistoryTable(it) }, { ErrorBanner("The history cannot be read") })
 }
 
-/** The entries of [target] (null: every target), only the failed ones when [failed]. */
-internal fun filtered(entries: List<HistoryEntry>, target: String?, failed: Boolean): List<HistoryEntry> =
-    entries.filter { (target == null || it.service == target) && (!failed || !it.ok) }
+/** The entries of [target] that ended as [ok] says; null for either means all of them. */
+internal fun filtered(entries: List<HistoryEntry>, target: String?, ok: Boolean?): List<HistoryEntry> =
+    entries.filter { (target == null || it.service == target) && (ok == null || it.ok == ok) }
 
 /**
- * One row for each entry (owner, 2027-01-02), newest first, in two columns: the target and the
- * time. The symbols on top narrow it down to one target, to what failed, or both; a second tap
- * takes that back.
+ * One row for each entry (owner, 2027-01-02), newest first, in three columns: the target, the
+ * time and the status. The symbols on top narrow it down to one target, one status, or both; a
+ * second tap takes that back.
  */
 @Composable
 internal fun HistoryTable(entries: List<HistoryEntry>) {
     var target by rememberSaveable { mutableStateOf<String?>(null) }
-    var failed by rememberSaveable { mutableStateOf(false) }
-    val shown = remember(entries, target, failed) { filtered(entries, target, failed) }
+    var ok by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    val shown = remember(entries, target, ok) { filtered(entries, target, ok) }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
             TARGETS.forEach { (name, icon) ->
                 ToggleSymbol(target == name, { target = if (it) name else null }) { Icon(icon, "Only $name") }
             }
-            ToggleSymbol(failed, { failed = it }) { Icon(Icons.Filled.Warning, "Only failed") }
+            listOf(true, false).forEach { status ->
+                ToggleSymbol(ok == status, { ok = if (it) status else null }) { Icon(statusIcon(status), if (status) "Only done" else "Only failed") }
+            }
         }
         if (shown.isEmpty()) EmptyState(Icons.Filled.Update)
         else LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp)) {
@@ -79,7 +82,9 @@ internal fun HistoryTable(entries: List<HistoryEntry>) {
     }
 }
 
-/** The target and the time, with a warning sign at the right end when it failed. A tap shows or hides the rest under it. */
+private fun statusIcon(ok: Boolean) = if (ok) Icons.Filled.CheckCircle else Icons.Filled.Warning
+
+/** The target, the time and the status. A tap shows or hides the rest under it. */
 @Composable
 private fun HistoryRow(e: HistoryEntry) {
     var open by remember(e) { mutableStateOf(false) }
@@ -95,7 +100,7 @@ private fun HistoryRow(e: HistoryEntry) {
             if (open) Text(historyText(e), style = MaterialTheme.typography.bodyMedium)
         }
         Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-            if (!e.ok) Icon(Icons.Filled.Warning, "Failed", tint = MaterialTheme.colorScheme.onSurface)
+            Icon(statusIcon(e.ok), if (e.ok) "Done" else "Failed", tint = MaterialTheme.colorScheme.onSurface)
         }
     }
 }
