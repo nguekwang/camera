@@ -267,6 +267,7 @@ fun StudioScreen(a: Actions) {
 
     deleting?.let { p ->
         ConfirmDialog(Icons.Filled.Delete, p.meta.name, onDismiss = { deleting = null }, danger = true) {
+            a.works.close(p.dir.path)
             store.delete(p.meta.id)
             deleting = null
             version++
