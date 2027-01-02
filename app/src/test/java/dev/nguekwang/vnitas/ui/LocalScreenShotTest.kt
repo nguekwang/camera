@@ -46,7 +46,10 @@ import java.io.File
 @Config(sdk = [35], qualifiers = "w400dp-h860dp-xhdpi", application = dev.nguekwang.vnitas.App::class)
 class LocalScreenShotTest {
 
-    private fun shoot(name: String, path: String? = null, selection: Set<String> = emptySet(), tapDp: Float? = null): Bitmap {
+    private fun shoot(
+        name: String, path: String? = null, selection: Set<String> = emptySet(), tapDp: Float? = null, tapXDp: Float? = null,
+        screen: (@androidx.compose.runtime.Composable () -> Unit)? = null,
+    ): Bitmap {
         val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
         val activity = controller.get()
         val clock = OwnClock()
@@ -72,7 +75,7 @@ class LocalScreenShotTest {
                     val app = context.applicationContext as App
                     Actions(app.container, PlayerConnection(context), nav, context, scope, SnackbarHostState())
                 }
-                NavHost(nav, startDestination = "local") { composable("local") { LocalScreen(actions, path, selection) } }
+                NavHost(nav, startDestination = "local") { composable("local") { screen?.invoke() ?: LocalScreen(actions, path, selection) } }
             }
         }
         settle()
@@ -80,7 +83,7 @@ class LocalScreenShotTest {
         if (tapDp != null) {
             val y = tapDp * view.resources.displayMetrics.density
             for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
-                val e = MotionEvent.obtain(SystemClock.uptimeMillis(), SystemClock.uptimeMillis(), action, view.width / 2f, y, 0)
+                val e = MotionEvent.obtain(SystemClock.uptimeMillis(), SystemClock.uptimeMillis(), action, tapXDp?.let { it * view.resources.displayMetrics.density } ?: (view.width / 2f), y, 0)
                 view.dispatchTouchEvent(e)
                 shadowOf(Looper.getMainLooper()).idle()
             }
@@ -151,11 +154,39 @@ class LocalScreenShotTest {
         assertEquals(VideoPlayerActivity::class.java.name, video.component?.className)
         assertEquals(File(root, "Movies/clip.mp4").absolutePath, video.getStringExtra(VideoPlayerActivity.EXTRA_PATH))
         assertNull(opened("Music"))
-        assertEquals(android.content.Intent.ACTION_CHOOSER, opened("Pdf")?.action)
+        // Text stays in the app too (the document editor); a file of zero bytes is not text.
+        // This test's screen has no editor page: the tap asks for it and nothing outside starts.
+        val asked = runCatching { opened("Documents") }
+        assertEquals(true, asked.exceptionOrNull()?.message?.contains("doc/file?path="))
+        assertNull(app.nextStartedActivity)
+        assertEquals("hello", dev.nguekwang.vnitas.studio.DocStore.textOf(File(root, "memo.txt")))
+        assertNull(dev.nguekwang.vnitas.studio.DocStore.textOf(File(root, "Documents/notes.txt")))
+        assertNull(dev.nguekwang.vnitas.studio.DocStore.textOf(File(root, "Pdf/manual.pdf")))
+        assertEquals(true, runCatching { opened("Pdf") }.exceptionOrNull()?.message?.contains("pdf?path="))
+        assertNull(app.nextStartedActivity)
+    }
+
+    /** The app's own folder picker: the top of the storage, then the folder a tap goes into, which is the one taken. */
+    @Test fun folderPicker() {
+        StorageAccess.grantedForTest = true
+        val root = makeFiles()
+        var picked: File? = null
+        fun picker(start: String?): @androidx.compose.runtime.Composable () -> Unit = {
+            androidx.compose.material3.Surface(color = androidx.compose.material3.MaterialTheme.colorScheme.background) {
+                dev.nguekwang.vnitas.ui.files.FolderPicker(start) { picked = it }
+            }
+        }
+        shoot("local-7-folder-picker", screen = picker(null))
+        // The symbol at the right end of the thin row takes the folder shown.
+        shoot("local-8-folder-picked", tapDp = TOOLS_DP, tapXDp = 376f, screen = picker(root.path))
+        assertEquals(root, picked)
     }
 
     private companion object {
         /** The middle of the first row, under the row of symbols. */
         const val ROW_DP = 90f
+
+        /** The middle of the row of symbols. */
+        const val TOOLS_DP = 24f
     }
 }

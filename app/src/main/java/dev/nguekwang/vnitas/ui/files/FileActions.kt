@@ -32,7 +32,6 @@ import androidx.compose.material.icons.filled.DriveFileRenameOutline
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.RemoveCircleOutline
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -51,7 +50,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.core.content.FileProvider
 import androidx.media3.common.util.UnstableApi
 import dev.nguekwang.vnitas.core.Format
 import dev.nguekwang.vnitas.core.MediaKind
@@ -120,18 +118,6 @@ fun FileActionsSheet(a: Actions, paths: List<String>, onDismiss: () -> Unit, onC
                     }
                 } else {
                     Item(Icons.Filled.Download, "Download for offline use") { a.download(files.filter { it.path !in done }); onDismiss() }
-                }
-                if (single != null && single.path in done) {
-                    Item(Icons.Filled.Share, "Share") {
-                        val f = File(done.getValue(single.path).localPath)
-                        val uri = FileProvider.getUriForFile(context, context.packageName + ".files", f)
-                        val send = android.content.Intent(android.content.Intent.ACTION_SEND)
-                            .setType(single.contentType.ifBlank { "application/octet-stream" })
-                            .putExtra(android.content.Intent.EXTRA_STREAM, uri)
-                            .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                        context.startActivity(android.content.Intent.createChooser(send, single.name))
-                        onDismiss()
-                    }
                 }
                 if (files.all { it.mediaKind == MediaKind.AUDIO }) Item(Icons.AutoMirrored.Filled.PlaylistAdd, "Add to playlist") { dialog = Dialog.PLAYLIST }
                 if (single != null) Item(Icons.Filled.DriveFileRenameOutline, "Rename") { dialog = Dialog.RENAME }
@@ -278,19 +264,6 @@ private fun PlaylistPicker(a: Actions, paths: List<String>, onDismiss: () -> Uni
         },
         confirmButton = { CancelButton(onDismiss) },
     )
-}
-
-/** Starts the upload of picked files into [folder]. */
-@UnstableApi
-fun uploadAll(a: Actions, context: android.content.Context, uris: List<android.net.Uri>, folder: String) {
-    for (uri in uris) {
-        // Keep read access until the background upload has run.
-        runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-        val name = context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
-            if (it.moveToFirst()) it.getString(0) else null
-        } ?: uri.lastPathSegment?.substringAfterLast('/') ?: continue
-        WorkScheduler.upload(context, uri, folder + name.replace('/', '_'))
-    }
 }
 
 /** Asks before deleting [count] files from B2. */

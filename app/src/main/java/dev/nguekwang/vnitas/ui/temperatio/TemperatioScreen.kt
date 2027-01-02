@@ -193,7 +193,7 @@ private fun B2Connection(a: Actions, f: KeyForm, scope: CoroutineScope) {
 private fun LocalRoot() {
     val context = LocalContext.current
     var shown by remember { mutableIntStateOf(0) }
-    // Read again when coming back from Android's folder picker.
+    // Read again when coming back from the folder picker.
     LifecycleResumeEffect(Unit) { shown++; onPauseOrDispose {} }
     val root = remember(shown) { SaveFolder(context).uri?.let(SaveFolder::label) }
     GroupFrame {
