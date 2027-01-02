@@ -9,6 +9,19 @@ Leave out reasons, file paths, what you kept and optional items unless I ask. Al
 Write it once: shared logic and UI go in one common component, never copied.
 Delete nothing without asking the user once first.
 
+# App policies
+
+- Everything stays inside the app: no Android app chooser, share sheet, browser or system file picker. Only Android's own settings pages (permissions) are opened.
+- No server of our own: the app talks straight to B2 and GitHub.
+- Every file lives under one of three top folders: remote:// (B2), local:// (this phone) and git:// (GitHub). All the app writes on the phone goes inside the one local:// root.
+- Whatever plays goes on playing: in the background, with the screen off and in the other tabs.
+- The app updates itself to the latest release only, and never while something plays or records.
+- Caches keep to fixed limits by themselves; no control to clear them.
+- Show a failure in the app's own notice, never in an Android Toast, as one sentence that says what to do.
+- Names: the app is VNITAS; a tab is one of the bottom tabs (fons, officina, horrea, indago, temperatio), a sub tab is the row above. No older name anywhere.
+- Do not set the version in a pull request: the release workflow numbers each release.
+- Built for arm64 only.
+
 # UI/UX rules
 
 These rules apply to every screen of the app. When a rule cannot be met, tell the user before shipping.
@@ -27,6 +40,8 @@ These rules apply to every screen of the app. When a rule cannot be met, tell th
 - Put values that rarely change in the settings tab, and nowhere else. Values the user changes while using a screen stay on that screen.
 - English only and dark theme only. Do not offer settings to change the language or theme.
 - Show date and time as YYYY-MM-DD HH:MM:SS (24-hour, one half-width space).
+- Show every length as HH:MM:SS.
+- Show an amount as the current value, the shared line, then the whole. No "n / m" counts.
 - Name files YYYYMMDD_HHMMSS and folders YYYYMMDD_{name}.
 
 ## Shape and layout
@@ -39,10 +54,18 @@ These rules apply to every screen of the app. When a rule cannot be met, tell th
 - Show a control only when it is needed, at the moment it is needed. Do not keep controls on screen for occasional actions.
 - Nothing nearly touches: keep at least 8dp free between any two controls (symbols, sliders, frames). Every slider is the one shared slider.
 - Do not add a button for a variant of a tool (a square, a circle): get it from the gesture itself.
+- One tab bar under every tab; it stays still while screens change.
+- Sub tabs always take the full width. A screen's own symbols sit on a thin row under them, at the right end.
+- The same symbol sits in the same place on every screen.
+- Nothing shades the screen behind a dialog; the controls behind it hide while it is open.
+- A button that cannot be used takes no room.
+- The chosen entry of a menu wears the shared pill, not a check mark.
 
 ## Behavior
 
 - Silent everywhere: no sounds, vibration, ripples or focus frames on tap.
+- Screens slide, and follow the finger during the back gesture.
+- Every list picks rows the same way: a long press starts the one shared selection, with its actions on the one shared selection row.
 - The same kind of content always uses the same screen and the same gestures, whichever tab or list it is opened from. Build one viewer per content type and reuse it everywhere.
 - No authentication inside the app.
 - Always save the playback position, with no setting for it. Show a progress line up to the last position in lists, and a "continue" entry at the top of the folder.
