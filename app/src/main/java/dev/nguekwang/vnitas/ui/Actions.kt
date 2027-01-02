@@ -25,6 +25,8 @@ import kotlinx.coroutines.launch
 /** 0 videos, 1 music, 2 photos, 3 folders (HorreaScreen). */
 val horreaRow = androidx.compose.runtime.mutableIntStateOf(0)
 
+val temperatioRow = androidx.compose.runtime.mutableIntStateOf(0)
+
 class Actions(
     val c: AppContainer,
     val player: PlayerConnection,
@@ -33,6 +35,9 @@ class Actions(
     private val scope: CoroutineScope,
     val snackbar: SnackbarHostState,
 ) {
+    /** Which sub tab of temperatio is shown: 0 connections, 1 space, 2 history, 3 version. Kept while the app runs. */
+    val temperatioSub = temperatioRow
+
     /** Which row of the horrea tab is shown. Kept while the app runs. */
     val horreaSub = horreaRow
 

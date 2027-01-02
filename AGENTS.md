@@ -33,7 +33,7 @@ These rules apply to every screen of the app. When a rule cannot be met, tell th
 
 - When content is a sentence or a record, left-align it. Otherwise, center it both vertically and horizontally.
 - No fixed top bar. Put screen actions in a thin row; going back uses the device's back gesture.
-- No heading areas anywhere in the app. Separate groups with the shared divider component.
+- No heading areas anywhere in the app. Separate groups with the shared divider component, or with the shared round-cornered frame (as in the settings tab); framed groups get no divider.
 - Round the corners of every rectangular frame.
 - Toggles, the selected mode and the bottom buttons share one pill shape.
 - Show a control only when it is needed, at the moment it is needed. Do not keep controls on screen for occasional actions.

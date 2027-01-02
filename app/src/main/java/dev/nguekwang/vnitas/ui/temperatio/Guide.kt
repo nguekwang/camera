@@ -11,6 +11,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxSize
@@ -138,10 +139,10 @@ object Guides {
 /**
  * The two buttons under a key's fields: Connect (save and test) and Guide, side by side, the same
  * width and color, together as wide as the fields. Shared by the B2 key and the GitHub token.
- * [trailing] follows them (GitHub's history). Symbols only, with no text label on them (AGENTS.md).
+ * [middle] goes between them (B2's sync). Symbols only, with no text label on them (AGENTS.md).
  */
 @Composable
-fun KeyButtons(guide: Guide, testing: Boolean, connectDescription: String, onConnect: () -> Unit, trailing: @Composable () -> Unit = {}) {
+fun KeyButtons(guide: Guide, testing: Boolean, connectDescription: String, onConnect: () -> Unit, middle: @Composable RowScope.() -> Unit = {}) {
     var open by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         // Not disabled while testing (Material would make it see-through): a second tap does nothing.
@@ -149,10 +150,10 @@ fun KeyButtons(guide: Guide, testing: Boolean, connectDescription: String, onCon
             if (testing) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
             else Icon(Icons.Filled.CloudSync, connectDescription, Modifier.size(18.dp))
         }
+        middle()
         FillButton(onClick = { open = true }, modifier = Modifier.weight(1f)) {
             Icon(Icons.AutoMirrored.Filled.MenuBook, "Guide", Modifier.size(18.dp))
         }
-        trailing()
     }
     if (open) GuidePage(guide) { open = false }
 }

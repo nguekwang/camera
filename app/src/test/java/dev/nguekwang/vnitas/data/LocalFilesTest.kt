@@ -22,6 +22,16 @@ class LocalFilesTest {
             if (modified != null) setLastModified(modified)
         }
 
+    @Test fun usageCountsEachKindInEveryFolder() {
+        val root = tmp.newFolder("usage")
+        java.io.File(root, "a.mp4").writeText("12345")
+        java.io.File(root, "x/y").mkdirs()
+        java.io.File(root, "x/b.mp4").writeText("123")
+        java.io.File(root, "x/y/c.txt").writeText("1")
+        val usage = LocalFiles.usage(listOf(root, java.io.File(root, "missing"))).associate { it.kind to (it.count to it.bytes) }
+        assertEquals(mapOf(1 to (2 to 8L), 0 to (1 to 1L)), usage)
+    }
+
     @Test fun listsFoldersFirstAndHidesDotFiles() {
         file("b.txt"); file("A.txt"); file(".hidden"); File(tmp.root, "z").mkdir()
         assertEquals(listOf("z", "A.txt", "b.txt"), LocalFiles.list(tmp.root, false, SortOrder.NAME).map { it.name })

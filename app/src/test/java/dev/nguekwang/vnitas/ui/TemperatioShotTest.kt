@@ -27,6 +27,14 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.PhoneAndroid
+import dev.nguekwang.vnitas.data.api.GhRepo
+import dev.nguekwang.vnitas.data.db.KindUsage
+import dev.nguekwang.vnitas.ui.temperatio.SpaceGroup
+import dev.nguekwang.vnitas.ui.temperatio.kindParts
+import dev.nguekwang.vnitas.ui.temperatio.repoParts
 import java.io.File
 
 /** Draws the B2 settings without a device. Images go to build/screens/. */
@@ -35,12 +43,19 @@ import java.io.File
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w400dp-h860dp-xhdpi", application = dev.nguekwang.vnitas.App::class)
 class TemperatioShotTest {
+    // Robolectric cannot tell the access by itself.
+    @org.junit.Before fun access() { dev.nguekwang.vnitas.data.local.StorageAccess.grantedForTest = true }
+    @org.junit.After fun reset() {
+        dev.nguekwang.vnitas.data.local.StorageAccess.grantedForTest = null
+        dev.nguekwang.vnitas.ui.temperatioRow.intValue = 0
+    }
 
     private fun shoot(name: String, content: @androidx.compose.runtime.Composable (FragmentActivity) -> Unit) {
         val controller = Robolectric.buildActivity(FragmentActivity::class.java).setup()
         val activity = controller.get()
         activity.setContent { VNITASTheme { content(activity) } }
-        repeat(20) { shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(100) }
+        // idleFor, not idle: the clock must move on for what was read to be drawn.
+        repeat(20) { shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(100)); Thread.sleep(50) }
         val view = activity.window.decorView
         val bmp = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         view.draw(Canvas(bmp))
@@ -66,6 +81,38 @@ class TemperatioShotTest {
     @Test fun settingsWithCameraFolders() {
         // No folder chosen yet: local:// is the whole storage.
         settingsShot("settings-camera-folders")
+    }
+
+    /** The space, history and version sub tabs. */
+    @Test fun otherSubTabs() {
+        listOf("space", "history", "version").forEachIndexed { i, name ->
+            dev.nguekwang.vnitas.ui.temperatioRow.intValue = i + 1
+            settingsShot("settings-tab-$name")
+        }
+        // Until the app may read the storage, the key symbol asks for it.
+        dev.nguekwang.vnitas.data.local.StorageAccess.grantedForTest = false
+        dev.nguekwang.vnitas.ui.temperatioRow.intValue = 1
+        settingsShot("settings-tab-space-no-access")
+    }
+
+    /** B2, GitHub and the phone in the same frame: four kinds, four repositories at most, a failure. */
+    @Test fun space() = shoot("settings-space") {
+        androidx.compose.material3.Surface {
+            androidx.compose.foundation.layout.Column {
+                val kinds = listOf(KindUsage(1, 120, 9_800_000_000), KindUsage(2, 640, 1_900_000_000), KindUsage(0, 44, 100_000_000))
+                SpaceGroup(Icons.Filled.Cloud, "B2", Result.success(kindParts(kinds)))
+                val repos = (1..8).map { GhRepo("me/repository-$it", "main", true, true, it * 9_000_000L) }
+                SpaceGroup(Icons.Filled.Code, "GitHub", Result.success(repoParts(repos)))
+                SpaceGroup(Icons.Filled.Code, "GitHub", Result.failure(dev.nguekwang.vnitas.data.api.GitHub.NoTokenException()))
+                SpaceGroup(Icons.Filled.PhoneAndroid, "This device", null)
+            }
+        }
+    }
+
+    @Test fun repositoriesAreNamedUpToFour() {
+        fun names(n: Int) = repoParts((1..n).map { GhRepo("me/r$it", "main", true, true, it * 10L) }).map { it.name to it.bytes }
+        org.junit.Assert.assertEquals(listOf("r4" to 40L, "r3" to 30L, "r2" to 20L, "r1" to 10L), names(4))
+        org.junit.Assert.assertEquals(listOf("r6" to 60L, "r5" to 50L, "r4" to 40L, "3" to 60L), names(6))
     }
 
     /** The version area in each state after a tap. */
@@ -137,6 +184,6 @@ class TemperatioShotTest {
             val app = context.applicationContext as App
             Actions(app.container, PlayerConnection(context), nav, context, scope, SnackbarHostState())
         }
-        NavHost(nav, startDestination = "s") { composable("s") { TemperatioScreen(actions) } }
+        NavHost(nav, startDestination = "s") { composable("s") { androidx.compose.material3.Surface { TemperatioScreen(actions) } } }
     }
 }
