@@ -20,3 +20,9 @@
 -keepclassmembers class * implements com.google.firebase.components.ComponentRegistrar {
     public <init>();
 }
+
+# yt-dlp's Python is unpacked with commons-compress, which makes one of each kind of zip field from
+# its class as it starts. R8 sees none of them made and turns them abstract, and the app closes.
+-keepclassmembers class * implements org.apache.commons.compress.archivers.zip.ZipExtraField {
+    public <init>();
+}

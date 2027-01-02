@@ -69,7 +69,7 @@ echo "sdk.dir=/path/to/android-sdk" > local.properties
 ```
 
 Tests: `./gradlew testDebugUnitTest` (Robolectric).
-Emulator check of the R8 build: `./gradlew connectedR8checkAndroidTest` with an emulator or phone connected (the `r8check` build type is the release build signed with the debug key).
+Emulator check of the R8 build: `./gradlew assembleR8check assembleR8checkAndroidTest`, then `.github/phone-tests.sh r8check dev.nguekwang.vnitas.R8TabsTest,dev.nguekwang.vnitas.R8DocumentTest` with an emulator or phone connected (the `r8check` build type is the release build signed with the debug key).
 
 If Maven Central returns 429, run again with `--max-workers=1`.
 Signing keys are not kept in the repository.

@@ -45,6 +45,9 @@ class YtDlp(private val context: Context, private val http: OkHttpClient) {
                 FFmpeg.init(context)
             } catch (e: Exception) {
                 throw UserError("yt-dlp could not start: ${e.message}", e)
+            } catch (e: LinkageError) {
+                // A class of it is missing or broken in this build: this tab fails, not the app.
+                throw UserError("yt-dlp could not start: ${e.cause?.message ?: e.message}", e)
             }
             if (System.currentTimeMillis() - prefs.getLong(CHECKED, 0) > UPDATE_EVERY) {
                 // Without it the script already there is used, so a failure here stops nothing.
