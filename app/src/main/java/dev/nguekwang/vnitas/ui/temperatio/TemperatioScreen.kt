@@ -134,7 +134,7 @@ private fun B2Connection(a: Actions, f: KeyForm, scope: CoroutineScope) {
         f.loaded = true
     }
 
-    /** Saves the key and bucket, then connects with them. */
+    /** Saves the key and bucket, then connects with them. The button syncs the list after it. */
     suspend fun connect(): TestResult = try {
         val changed = s.bucket != f.bucket
         a.c.settings.setBucket(f.bucket)
@@ -157,7 +157,7 @@ private fun B2Connection(a: Actions, f: KeyForm, scope: CoroutineScope) {
         KeyField(f.keyId, { f.keyId = it }, Icons.Filled.Badge, "B2 keyID", "keyID")
         KeyField(f.appKey, { f.appKey = it }, Icons.Filled.Key, "B2 applicationKey", "applicationKey", secret = true)
         KeyField(f.bucket, { f.bucket = it }, Icons.Filled.Inventory2, "Bucket", "bucket")
-        KeyButtons(KeyPages.B2, "Open the B2 key page", f.testing, "Save and test connection", a::message, onConnect = {
+        KeyButtons(KeyPages.B2, "Open the B2 key page", f.testing || syncing, "Save and test connection", a::message, onConnect = {
             if (f.keyId.isBlank() || f.appKey.isBlank() || f.bucket.isBlank()) {
                 f.result = TestResult.Failed("Enter the keyID, applicationKey and bucket")
                 return@KeyButtons
@@ -167,13 +167,9 @@ private fun B2Connection(a: Actions, f: KeyForm, scope: CoroutineScope) {
                 val bucket = f.bucket
                 val result = connect()
                 f.result = result
+                if (result is TestResult.Ok) a.syncNow()
                 a.c.history.add(HistoryEntry(AppHistory.B2, "connect", result is TestResult.Ok, bucket, error = (result as? TestResult.Failed)?.reason))
                 f.testing = false
-            }
-        }, middle = {
-            FillButton(onClick = { if (!syncing) a.syncNow() }, modifier = Modifier.weight(1f)) {
-                if (syncing) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                else Icon(Icons.Filled.Refresh, "Sync the B2 list", Modifier.size(18.dp))
             }
         })
         when (val r = f.result) {
