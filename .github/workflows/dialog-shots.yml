@@ -9,6 +9,12 @@ on:
 permissions:
   contents: read
 
+# A new commit on a pull request stops the run of the commit before it. Runs on main and runs
+# started by hand are never stopped.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   shots:
     runs-on: ubuntu-latest
