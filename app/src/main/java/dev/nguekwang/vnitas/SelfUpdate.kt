@@ -91,6 +91,9 @@ object SelfUpdate : DefaultLifecycleObserver {
 
     fun start(context: Context) {
         app = context.applicationContext
+        // A build signed with the debug key cannot be replaced by a release, and on the emulator
+        // the update's settings page would cover the app during the tests.
+        if (BuildConfig.BUILD_TYPE != "release") return
         ProcessLifecycleOwner.get().lifecycle.addObserver(this)
     }
 
