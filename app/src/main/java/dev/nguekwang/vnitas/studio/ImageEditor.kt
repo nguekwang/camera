@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
@@ -70,7 +71,6 @@ import androidx.compose.material.icons.filled.FormatColorFill
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.MergeType
-import androidx.compose.material.icons.filled.OpenWith
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.RotateRight
@@ -104,6 +104,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculateRotation
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -152,7 +156,6 @@ enum class ImageTool(val icon: ImageVector, val label: String) {
     TEXT(Icons.Filled.Title, "Text"),
     FILL(Icons.Filled.FormatColorFill, "Fill"),
     PICK(Icons.Filled.Colorize, "Pick color"),
-    MOVE(Icons.Filled.OpenWith, "Move layer"),
     CROP(Icons.Filled.Crop, "Crop"),
 }
 
@@ -169,6 +172,9 @@ class ImageEditorState(width: Int, height: Int, layers: List<Layer>) {
     private sealed interface Step
     private class Pixels(val layer: Layer, val bitmap: Bitmap) : Step
     private class Whole(val width: Int, val height: Int, val layers: List<Layer>, val active: Int) : Step
+    /** One layer put in at [index] (undone by taking it out), or taken out of there. */
+    private class Added(val layer: Layer, val index: Int) : Step
+    private class Dropped(val layer: Layer, val index: Int) : Step
     private val undos = ArrayDeque<Step>()
     private val redos = ArrayDeque<Step>()
     var canUndo by mutableStateOf(false)
@@ -210,6 +216,15 @@ class ImageEditorState(width: Int, height: Int, layers: List<Layer>) {
         tick++
     }
 
+    /** A new part: its own layer above the active one, which it then is. Undone without copying the others. */
+    fun addPart(bitmap: Bitmap) {
+        val index = active.coerceIn(0, layers.size - 1) + 1
+        layers.add(index, Layer(bitmap))
+        active = index
+        push(Added(layers[index], index))
+        tick++
+    }
+
     fun undo() = step(undos, redos)
     fun redo() = step(redos, undos)
 
@@ -224,6 +239,17 @@ class ImageEditorState(width: Int, height: Int, layers: List<Layer>) {
                 to.addLast(snapshot())
                 restore(s)
             }
+            is Added -> {
+                layers.remove(s.layer)
+                active = (s.index - 1).coerceIn(0, layers.size - 1)
+                to.addLast(Dropped(s.layer, s.index))
+            }
+            is Dropped -> {
+                val index = s.index.coerceAtMost(layers.size)
+                layers.add(index, s.layer)
+                active = index
+                to.addLast(Added(s.layer, index))
+            }
         }
         changed = true
         tick++
@@ -236,9 +262,12 @@ class ImageEditorState(width: Int, height: Int, layers: List<Layer>) {
 }
 
 /**
- * The image editor: draw on a blank canvas or a photo with layers. One finger draws with the
- * chosen tool; two fingers zoom and move the view. Text is typed into a box on the picture, and
- * the crop frame is dragged by its edges and corners. Leaving the screen saves the work.
+ * The image editor: draw on a blank canvas or a photo with layers. It opens choosing: a finger
+ * on a part (a layer; every line, rectangle, oval and text is its own) takes it and moves it, two
+ * fingers size and turn it. A tool's symbol starts editing: one finger draws with the tool, two
+ * fingers zoom and move the view, and going back returns to choosing. Text is typed into a box
+ * on the picture, and the crop frame is dragged by its edges and corners. Leaving the screen
+ * (back while choosing) saves the work.
  */
 @UnstableApi
 @Composable
@@ -269,7 +298,10 @@ fun ImageEditorScreen(a: Actions, id: String) {
 private fun ImageEditor(a: Actions, s: ImageEditorState, project: Project, store: ProjectStore) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var tool by remember { mutableStateOf(ImageTool.BRUSH) }
+    /** The tool being edited with; null while choosing parts. */
+    var tool by remember { mutableStateOf<ImageTool?>(null) }
+    /** How the chosen part is being moved, sized and turned by the fingers on it, in canvas pixels. */
+    var partMove by remember { mutableStateOf<android.graphics.Matrix?>(null) }
     var ink by remember { mutableIntStateOf(android.graphics.Color.BLACK) }
     var brushSize by remember { mutableFloatStateOf(12f) }
     var filled by remember { mutableStateOf(false) }
@@ -299,9 +331,7 @@ private fun ImageEditor(a: Actions, s: ImageEditorState, project: Project, store
     fun commitText() {
         val at = textAt ?: return
         if (typed.isNotBlank()) {
-            s.beginPixels()
-            ImageOps.drawText(s.layer.bitmap, typed, at.x, at.y, ink, brushSize * TEXT_SCALE)
-            s.tick++
+            s.addPart(ImageOps.blank(s.width, s.height).also { ImageOps.drawText(it, typed, at.x, at.y, ink, brushSize * TEXT_SCALE) })
         }
         dropText()
     }
@@ -330,7 +360,13 @@ private fun ImageEditor(a: Actions, s: ImageEditorState, project: Project, store
     }
 
     fun leave() = save { a.nav.popBackStack() }
-    BackHandler { leave() }
+    // Back from editing is back to choosing; back from choosing leaves.
+    BackHandler {
+        if (tool != null) {
+            commitText()
+            tool = null
+        } else leave()
+    }
 
     val addPhotoLayer = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -386,8 +422,8 @@ private fun ImageEditor(a: Actions, s: ImageEditorState, project: Project, store
     }
 
     fun commitShape(from: Offset, to: Offset) {
-        s.beginPixels()
-        val c = android.graphics.Canvas(s.layer.bitmap)
+        val part = ImageOps.blank(s.width, s.height)
+        val c = android.graphics.Canvas(part)
         val p = strokePaint().apply { if (filled && tool != ImageTool.LINE) style = Paint.Style.FILL }
         val r = RectF(min(from.x, to.x), min(from.y, to.y), max(from.x, to.x), max(from.y, to.y))
         when (tool) {
@@ -396,7 +432,7 @@ private fun ImageEditor(a: Actions, s: ImageEditorState, project: Project, store
             ImageTool.OVAL -> c.drawOval(r, p)
             else -> {}
         }
-        s.tick++
+        s.addPart(part)
     }
 
     fun pickColor(at: Offset) {
@@ -475,13 +511,44 @@ private fun ImageEditor(a: Actions, s: ImageEditorState, project: Project, store
                         val startTick = s.tick
                         val cropStart = cropRect
                         var grip: CropGrip? = null
+                        if (tool == null) {
+                            // Choosing: the topmost part under the finger is taken; one finger moves it,
+                            // two size and turn it around the point between them.
+                            s.layers.indices.reversed().firstOrNull { s.layers[it].visible && ImageOps.covers(s.layers[it].bitmap, start.x, start.y) }
+                                ?.let { s.active = it }
+                            val m = android.graphics.Matrix()
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val pressed = event.changes.filter { it.pressed }
+                                if (pressed.isEmpty()) break
+                                val scale = baseScale() * zoom
+                                val by = event.calculatePan()
+                                m.postTranslate(by.x / scale, by.y / scale)
+                                if (pressed.size >= 2) {
+                                    val c = toCanvas(event.calculateCentroid())
+                                    val z = event.calculateZoom()
+                                    m.postScale(z, z, c.x, c.y)
+                                    m.postRotate(event.calculateRotation(), c.x, c.y)
+                                    moved = true
+                                } else if ((pressed[0].position - down.position).getDistance() > 8f) moved = true
+                                if (moved) partMove = android.graphics.Matrix(m)
+                                event.changes.forEach { it.consume() }
+                            }
+                            partMove?.let {
+                                s.beginPixels()
+                                s.layer.bitmap = ImageOps.transform(s.layer.bitmap, it)
+                                s.tick++
+                            }
+                            partMove = null
+                            return@awaitEachGesture
+                        }
                         when (tool) {
                             ImageTool.BRUSH, ImageTool.ERASER -> {
                                 s.beginPixels()
                                 drawing = true
                                 drawSegment(start, start)
                             }
-                            ImageTool.LINE, ImageTool.RECT, ImageTool.OVAL, ImageTool.MOVE -> {
+                            ImageTool.LINE, ImageTool.RECT, ImageTool.OVAL -> {
                                 dragFrom = start
                                 dragTo = start
                             }
@@ -529,13 +596,6 @@ private fun ImageEditor(a: Actions, s: ImageEditorState, project: Project, store
                             when (tool) {
                                 ImageTool.LINE, ImageTool.RECT, ImageTool.OVAL ->
                                     if (from != null && to != null && moved) commitShape(from, to)
-                                ImageTool.MOVE -> if (from != null && to != null && moved) {
-                                    val dx = (to.x - from.x).toInt()
-                                    val dy = (to.y - from.y).toInt()
-                                    s.beginPixels()
-                                    s.layer.bitmap = ImageOps.shift(s.layer.bitmap, dx, dy)
-                                    s.tick++
-                                }
                                 ImageTool.CROP -> {}
                                 else -> if (!moved) tap(start)
                             }
@@ -545,6 +605,8 @@ private fun ImageEditor(a: Actions, s: ImageEditorState, project: Project, store
                     }
                 },
         ) {
+            // Around all that is drawn on the chosen part; only looked for while choosing.
+            val partFrame = remember(s.active, s.tick, tool == null) { if (tool == null) ImageOps.bounds(s.layer.bitmap) else null }
             Canvas(Modifier.fillMaxSize()) {
                 s.tick // redraw when pixels change
                 val scale = baseScale() * zoom
@@ -558,13 +620,19 @@ private fun ImageEditor(a: Actions, s: ImageEditorState, project: Project, store
                     drawRect(DarkGray, Offset.Zero, Size(s.width.toFloat(), s.height.toFloat()))
                     s.layers.forEachIndexed { i, l ->
                         if (!l.visible) return@forEachIndexed
-                        val moving = tool == ImageTool.MOVE && i == s.active && dragFrom != null && dragTo != null
-                        val dx = if (moving) dragTo!!.x - dragFrom!!.x else 0f
-                        val dy = if (moving) dragTo!!.y - dragFrom!!.y else 0f
-                        drawImage(
-                            l.bitmap.asImageBitmap(), topLeft = Offset(dx, dy), alpha = l.opacity,
-                            colorFilter = if (i == s.active) adjust else null,
-                        )
+                        val chosen = tool == null && i == s.active
+                        val m = partMove.takeIf { chosen }
+                        val native = drawContext.canvas.nativeCanvas
+                        if (m != null) { native.save(); native.concat(m) }
+                        drawImage(l.bitmap.asImageBitmap(), alpha = l.opacity, colorFilter = if (i == s.active) adjust else null)
+                        // The chosen part's frame, light on dark so that it shows on any picture.
+                        if (chosen) partFrame?.let { r ->
+                            for ((color, line) in listOf(DarkGray to 4.dp, LightGray to 2.dp)) drawRoundRect(
+                                color, Offset(r.left, r.top), Size(r.width(), r.height()),
+                                CornerRadius(4.dp.toPx() / scale), style = Stroke(width = line.toPx() / scale),
+                            )
+                        }
+                        if (m != null) native.restore()
                     }
                     val from = dragFrom
                     val to = dragTo
@@ -663,8 +731,10 @@ private fun ImageEditor(a: Actions, s: ImageEditorState, project: Project, store
             }
         }
 
-        // Bottom: color, size, filled shapes, then the tools.
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        // Bottom: color, size and filled shapes while editing, then the tools. Their room is kept
+        // while choosing, so the picture stays where it is between the two.
+        if (tool == null) Spacer(Modifier.height(48.dp))
+        else Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier.size(32.dp).clip(CircleShape).background(Color(ink)).border(1.dp, DarkGray, CircleShape)
                     .clickable { showColor = true }

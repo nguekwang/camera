@@ -203,6 +203,34 @@ class ImageEditorTest {
         assertTrue("as wide as it is high: $w x $h", kotlin.math.abs(w - h) <= 2 && w in 560..640)
     }
 
+    @Test fun backFromEditingChoosesAndAPartIsMoved() {
+        open()
+        val f = frame(shot("image-start"))
+        val side = (f[2] - f[0]).toFloat()
+        // It opens choosing: nothing to draw with yet.
+        assertEquals(0, named("Size").size)
+        assertEquals(0, named("Move layer").size)
+        press("Rectangle")
+        assertEquals(1, named("Size").size)
+        press("Filled shapes")
+        // 20% to 40% across, 20% to 50% down.
+        drag(f[0] + side * 0.2f, f[1] + side * 0.2f, f[0] + side * 0.4f, f[1] + side * 0.5f)
+        controller.get().onBackPressedDispatcher.onBackPressed(); settle()
+        assertEquals("back from editing is choosing, still in the editor", 0, named("Size").size)
+        assertEquals(1, named("Crop").size)
+        shot("image-choose")
+        // The rectangle alone, taken by its middle and moved 40% to the right.
+        drag(f[0] + side * 0.3f, f[1] + side * 0.35f, f[0] + side * 0.7f, f[1] + side * 0.35f)
+        shot("image-choose-moved")
+        val out = saved()
+        val xs = (0 until 1000).filter { x -> (0 until 1000).any { y -> out.getPixel(x, y) != Color.WHITE } }
+        val ys = (0 until 1000).filter { y -> (0 until 1000).any { x -> out.getPixel(x, y) != Color.WHITE } }
+        assertEquals(600.0, xs.first().toDouble(), 12.0)
+        assertEquals(800.0, xs.last().toDouble(), 12.0)
+        assertEquals(200.0, ys.first().toDouble(), 12.0)
+        assertEquals(500.0, ys.last().toDouble(), 12.0)
+    }
+
     @Test fun cropFrameIsThereAndIsDragged() {
         open()
         val f = frame(shot("image-start"))

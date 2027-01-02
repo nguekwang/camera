@@ -111,11 +111,40 @@ object ImageOps {
         Bitmap.createBitmap(src, 0, 0, src.width, src.height, Matrix().apply { postScale(-1f, 1f) }, true)
             .copy(Bitmap.Config.ARGB_8888, true)
 
-    /** A copy of [src] moved by ([dx], [dy]); what moves out is lost. */
-    fun shift(src: Bitmap, dx: Int, dy: Int): Bitmap {
+    /** A copy of [src] moved, sized and turned by [matrix]; what leaves the canvas is lost. */
+    fun transform(src: Bitmap, matrix: android.graphics.Matrix): Bitmap {
         val out = blank(src.width, src.height)
-        Canvas(out).drawBitmap(src, dx.toFloat(), dy.toFloat(), null)
+        Canvas(out).drawBitmap(src, matrix, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
         return out
+    }
+
+    /** Whether something is drawn on [bitmap] at ([x], [y]). */
+    fun covers(bitmap: Bitmap, x: Float, y: Float): Boolean {
+        val px = x.toInt()
+        val py = y.toInt()
+        return px in 0 until bitmap.width && py in 0 until bitmap.height && bitmap.getPixel(px, py) ushr 24 != 0
+    }
+
+    /** The smallest frame around all that is drawn on [bitmap]; null when it is empty. */
+    fun bounds(bitmap: Bitmap): RectF? {
+        val w = bitmap.width
+        val h = bitmap.height
+        val px = IntArray(w * h)
+        bitmap.getPixels(px, 0, w, 0, 0, w, h)
+        var left = w
+        var top = h
+        var right = -1
+        var bottom = -1
+        for (y in 0 until h) {
+            val row = y * w
+            for (x in 0 until w) if (px[row + x] ushr 24 != 0) {
+                if (x < left) left = x
+                if (x > right) right = x
+                if (y < top) top = y
+                bottom = y
+            }
+        }
+        return if (right < 0) null else RectF(left.toFloat(), top.toFloat(), right + 1f, bottom + 1f)
     }
 
     /**

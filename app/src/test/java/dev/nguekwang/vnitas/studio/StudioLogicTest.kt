@@ -77,6 +77,21 @@ class StudioLogicTest {
         assertEquals(10f to 10f, ImageOps.shapeEnd(10f, 10f, 10f, 10f))
     }
 
+    @Test fun aPartIsFoundFramedAndTurned() {
+        val b = ImageOps.blank(200, 200)
+        android.graphics.Canvas(b).drawRect(20f, 40f, 120f, 60f, android.graphics.Paint().apply { color = Color.RED })
+        assertNull(ImageOps.bounds(ImageOps.blank(10, 10)))
+        assertEquals(RectF(20f, 40f, 120f, 60f), ImageOps.bounds(b))
+        assertTrue(ImageOps.covers(b, 70f, 50f))
+        assertTrue(!ImageOps.covers(b, 70f, 70f))
+        assertTrue(!ImageOps.covers(b, -1f, 500f))
+        // A quarter turn around its middle: as high as it was wide.
+        val turned = ImageOps.bounds(ImageOps.transform(b, android.graphics.Matrix().apply { postRotate(90f, 70f, 50f) }))!!
+        assertEquals(20f, turned.width(), 2f)
+        assertEquals(100f, turned.height(), 2f)
+        assertEquals(70f, turned.centerX(), 1f)
+    }
+
     @Test fun cropFrameStartsAroundEverything() {
         assertEquals(RectF(0f, 0f, 100f, 200f), CropFrame.whole(100, 200))
     }
