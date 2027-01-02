@@ -108,6 +108,9 @@ jobs:
           fi
           ./gradlew --no-daemon assembleRelease "-PappVersion=${{ steps.version.outputs.version }}"
           rm -f "$RUNNER_TEMP/release.keystore"
+          # An APK with another version inside would make the app update itself again and again.
+          grep -E '"version(Code|Name)"' app/build/outputs/apk/release/output-metadata.json
+          grep -qF '"versionName": "${{ steps.version.outputs.version }}"' app/build/outputs/apk/release/output-metadata.json
 
       # Kept for main: the same tree merged into main is released from this APK.
       - name: Keep the APK

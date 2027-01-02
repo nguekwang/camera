@@ -92,6 +92,19 @@ class BackgroundPlaybackTest {
         controller.destroy()
     }
 
+    /** Reopening the app at once can start the service again before the one before it is gone. */
+    @Test fun aNewServiceStartsWhileTheOldOneIsStillThere() {
+        val old = Robolectric.buildService(PlaybackService::class.java).create()
+        val new = Robolectric.buildService(PlaybackService::class.java).create()
+        old.destroy()
+        // The old one's end does not take the new one's session with it.
+        val music = new.get().onGetSession(MediaSession.ControllerInfo.createTestOnlyControllerInfo(
+            "test", 0, 0, 0, 0, false, android.os.Bundle.EMPTY, false))
+        assertNotNull(music)
+        music!!.player.pause()
+        new.destroy()
+    }
+
     /** The phone's media controls never get a missing artist, nor the word "null" from a tag. */
     @Test fun theSessionShowsNoNullArtist() {
         for ((tag, shown) in listOf(null to "", "null" to "", " " to "", "Björk" to "Björk")) {

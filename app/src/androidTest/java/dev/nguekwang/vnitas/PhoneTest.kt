@@ -2,6 +2,7 @@ package dev.nguekwang.vnitas
 
 import android.app.Instrumentation
 import android.content.Intent
+import android.os.Build
 import android.os.SystemClock
 import android.util.Log
 import android.view.accessibility.AccessibilityNodeInfo
@@ -16,9 +17,18 @@ abstract class PhoneTest {
         android.os.ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command))
             .use { it.readBytes().decodeToString() }
 
+    /**
+     * What is on the screen now. Android keeps a copy of it for the test, and a copy made while one
+     * screen slides over another can stay: the editor is open, but the list is still reported.
+     */
+    protected fun root(): AccessibilityNodeInfo? {
+        if (Build.VERSION.SDK_INT >= 34) instrumentation.uiAutomation.clearCache()
+        return instrumentation.uiAutomation.rootInActiveWindow
+    }
+
     /** What has [name] as its description or text, or the view with that id. */
     protected fun find(
-        name: String, id: Boolean = false, n: AccessibilityNodeInfo? = instrumentation.uiAutomation.rootInActiveWindow,
+        name: String, id: Boolean = false, n: AccessibilityNodeInfo? = root(),
     ): AccessibilityNodeInfo? {
         n ?: return null
         val hit = if (id) n.viewIdResourceName?.endsWith(":id/$name") == true
@@ -38,18 +48,34 @@ abstract class PhoneTest {
         SystemClock.sleep(1000)
     }
 
+    /**
+     * Opens the app and waits for its tabs. Without a save folder the camera tab first opens
+     * Android's folder picker, and Back leaves it. Back is pressed only there: pressed while the
+     * app is still loading, it would leave the app.
+     */
     protected fun openApp() {
+        var startedAt = launch()
+        waitFor("The app did not open", 60_000) {
+            if (find("officina") != null) return@waitFor true
+            val front = root()?.packageName?.toString()
+            if (front?.endsWith(".documentsui") == true) {
+                shell("input keyevent KEYCODE_BACK")
+                SystemClock.sleep(1500)
+            } else if (front != app.packageName && SystemClock.elapsedRealtime() - startedAt > 10_000) {
+                startedAt = launch()
+            }
+            false
+        }
+    }
+
+    /** Starts the app afresh, and returns when that was. */
+    private fun launch(): Long {
         app.startActivity(
             Intent().setClassName(app, "dev.nguekwang.vnitas.MainActivity")
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
         )
         SystemClock.sleep(4000)
-        // Without a save folder the camera tab first opens Android's folder picker. Back leaves it.
-        repeat(6) {
-            if (find("officina") != null) return
-            shell("input keyevent KEYCODE_BACK")
-            SystemClock.sleep(1500)
-        }
+        return SystemClock.elapsedRealtime()
     }
 
     protected fun screen(n: AccessibilityNodeInfo?): String {
@@ -62,7 +88,7 @@ abstract class PhoneTest {
         val end = SystemClock.elapsedRealtime() + ms
         while (!condition()) {
             if (SystemClock.elapsedRealtime() > end) {
-                throw AssertionError("$what\nOn the screen: ${screen(instrumentation.uiAutomation.rootInActiveWindow)}\n" +
+                throw AssertionError("$what\nOn the screen: ${screen(root())}\n" +
                     shell("dumpsys media_session").lines().filter { "camera" in it }.joinToString("\n"))
             }
             SystemClock.sleep(200)
