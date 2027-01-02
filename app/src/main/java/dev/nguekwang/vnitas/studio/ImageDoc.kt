@@ -8,6 +8,11 @@ import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.Matrix
 import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Typeface
+import android.text.Layout
+import android.text.StaticLayout
+import android.text.TextPaint
 import android.net.Uri
 import androidx.exifinterface.media.ExifInterface
 import kotlinx.serialization.Serializable
@@ -140,6 +145,34 @@ object ImageOps {
         return out
     }
 
+    /**
+     * Where a drag from ([fromX], [fromY]) to ([toX], [toY]) ends when the shape must be as wide
+     * as it is high (a square, a circle): the longer side wins, the direction stays.
+     */
+    fun squareEnd(fromX: Float, fromY: Float, toX: Float, toY: Float): Pair<Float, Float> {
+        val dx = toX - fromX
+        val dy = toY - fromY
+        val side = maxOf(kotlin.math.abs(dx), kotlin.math.abs(dy))
+        return (fromX + if (dx < 0) -side else side) to (fromY + if (dy < 0) -side else side)
+    }
+
+    /** The paint typed text is drawn with; the box typed into uses the same letters at the same size. */
+    fun textPaint(color: Int, size: Float): TextPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+        this.color = color
+        textSize = size
+        typeface = Typeface.DEFAULT
+    }
+
+    /** Draws [text] with its top left corner at ([x], [y]); lines break only where the text does. */
+    fun drawText(bitmap: Bitmap, text: String, x: Float, y: Float, color: Int, size: Float) {
+        val paint = textPaint(color, size)
+        val width = kotlin.math.ceil(text.lines().maxOf { Layout.getDesiredWidth(it, paint) }).toInt().coerceAtLeast(1)
+        val layout = StaticLayout.Builder.obtain(text, 0, text.length, paint, width).setIncludePad(false).build()
+        val canvas = Canvas(bitmap)
+        canvas.translate(x, y)
+        layout.draw(canvas)
+    }
+
     /** Fits ([w], [h]) inside [MAX_SIDE] keeping the shape. */
     fun fit(w: Int, h: Int, max: Int = MAX_SIDE): Pair<Int, Int> {
         val scale = minOf(1.0, max.toDouble() / maxOf(w, h))
@@ -163,6 +196,107 @@ object ImageOps {
         val sized = if (w != turned.width || h != turned.height) Bitmap.createScaledBitmap(turned, w, h, true) else turned
         sized.copy(Bitmap.Config.ARGB_8888, true)
     }.getOrNull()
+}
+
+/** A color as the code people type: #RRGGBB, or #AARRGGBB when it is see-through. */
+object ColorCode {
+    fun text(color: Int): String {
+        val opaque = color ushr 24 == 255
+        return "#" + (if (opaque) "%06X" else "%08X").format(if (opaque) color shl 8 ushr 8 else color)
+    }
+
+    /** The color [code] names, or null while it is not a whole code. The # may be left out. */
+    fun parse(code: String): Int? {
+        val hex = code.trim().removePrefix("#")
+        if (hex.any { it !in '0'..'9' && it.lowercaseChar() !in 'a'..'f' }) return null
+        return when (hex.length) {
+            6 -> hex.toInt(16) or (255 shl 24)
+            8 -> hex.toLong(16).toInt()
+            else -> null
+        }
+    }
+}
+
+/** Where the crop frame is held: an edge, a corner, or its inside (which moves it). */
+enum class CropGrip(val left: Boolean = false, val top: Boolean = false, val right: Boolean = false, val bottom: Boolean = false) {
+    LEFT(left = true), TOP(top = true), RIGHT(right = true), BOTTOM(bottom = true),
+    TOP_LEFT(left = true, top = true), TOP_RIGHT(top = true, right = true),
+    BOTTOM_LEFT(left = true, bottom = true), BOTTOM_RIGHT(right = true, bottom = true),
+    MOVE,
+}
+
+/** The crop frame's moves, in canvas pixels, kept free of the screen so they can be tested. */
+object CropFrame {
+    /** The smallest side a frame may have. */
+    const val MIN = 8f
+
+    /** The frame a canvas starts with: all of it, or the largest centered square. */
+    fun whole(width: Int, height: Int, square: Boolean): RectF {
+        val r = RectF(0f, 0f, width.toFloat(), height.toFloat())
+        return if (square) squared(r) else r
+    }
+
+    /** The largest square inside [r], centered. */
+    fun squared(r: RectF): RectF {
+        val side = minOf(r.width(), r.height())
+        val l = r.centerX() - side / 2
+        val t = r.centerY() - side / 2
+        return RectF(l, t, l + side, t + side)
+    }
+
+    /** What a finger at ([x], [y]) takes hold of, within [reach] of an edge; null outside the frame. */
+    fun grip(r: RectF, x: Float, y: Float, reach: Float): CropGrip? {
+        if (x < r.left - reach || x > r.right + reach || y < r.top - reach || y > r.bottom + reach) return null
+        // A small frame keeps a middle to move it by.
+        val rx = minOf(reach, r.width() / 3)
+        val ry = minOf(reach, r.height() / 3)
+        val left = x < r.left + rx
+        val right = !left && x > r.right - rx
+        val top = y < r.top + ry
+        val bottom = !top && y > r.bottom - ry
+        return CropGrip.entries.first { it.left == left && it.top == top && it.right == right && it.bottom == bottom }
+    }
+
+    /**
+     * [start] after [grip] was dragged by ([dx], [dy]), kept inside the canvas and no smaller
+     * than [MIN]. With [square] the frame stays as wide as it is high.
+     */
+    fun drag(start: RectF, grip: CropGrip, dx: Float, dy: Float, width: Int, height: Int, square: Boolean): RectF {
+        val w = width.toFloat()
+        val h = height.toFloat()
+        if (grip == CropGrip.MOVE) {
+            val x = (start.left + dx).coerceIn(0f, w - start.width())
+            val y = (start.top + dy).coerceIn(0f, h - start.height())
+            return RectF(x, y, x + start.width(), y + start.height())
+        }
+        val r = RectF(start)
+        if (grip.left) r.left = (start.left + dx).coerceIn(0f, start.right - MIN)
+        if (grip.right) r.right = (start.right + dx).coerceIn(start.left + MIN, w)
+        if (grip.top) r.top = (start.top + dy).coerceIn(0f, start.bottom - MIN)
+        if (grip.bottom) r.bottom = (start.bottom + dy).coerceIn(start.top + MIN, h)
+        if (!square) return r
+        val across = grip.left || grip.right
+        val down = grip.top || grip.bottom
+        if (across && down) {
+            // A corner: the opposite corner stays, the longer pull wins, as far as the canvas goes.
+            val ax = if (grip.left) start.right else start.left
+            val ay = if (grip.top) start.bottom else start.top
+            val side = maxOf(r.width(), r.height()).coerceAtMost(minOf(if (grip.left) ax else w - ax, if (grip.top) ay else h - ay))
+            return RectF(if (grip.left) ax - side else ax, if (grip.top) ay - side else ay, if (grip.left) ax else ax + side, if (grip.top) ay else ay + side)
+        }
+        // An edge: the other two edges follow, around the frame's middle.
+        return if (across) {
+            val side = r.width().coerceAtMost(h)
+            val x = if (grip.left) r.right - side else r.left
+            val y = (start.centerY() - side / 2).coerceIn(0f, h - side)
+            RectF(x, y, x + side, y + side)
+        } else {
+            val side = r.height().coerceAtMost(w)
+            val y = if (grip.top) r.bottom - side else r.top
+            val x = (start.centerX() - side / 2).coerceIn(0f, w - side)
+            RectF(x, y, x + side, y + side)
+        }
+    }
 }
 
 /** Reading and writing an image work's folder. */

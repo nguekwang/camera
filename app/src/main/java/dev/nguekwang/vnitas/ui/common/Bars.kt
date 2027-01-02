@@ -11,6 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
@@ -58,6 +59,15 @@ fun EditorBar(
         ShownIconButton(onClick = onRedo, enabled = canRedo) { Icon(Icons.AutoMirrored.Filled.Redo, "Redo") }
         actions()
     }
+}
+
+/**
+ * The one symbol for writing a work out as a file (picture, sound, video): the arrow that brings
+ * a file onto the phone, as a download does.
+ */
+@Composable
+fun ExportButton(label: String, enabled: Boolean = true, onClick: () -> Unit) {
+    ShownIconButton(onClick = onClick, enabled = enabled) { Icon(Icons.Filled.Download, label) }
 }
 
 /** The one play symbol: ∥ while playing, ▶ while stopped (owner, 2026-12-31). */

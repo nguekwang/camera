@@ -1,6 +1,7 @@
 package dev.nguekwang.vnitas.studio
 
 import android.graphics.Color
+import android.graphics.RectF
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -48,6 +49,78 @@ class StudioLogicTest {
         assertEquals(Color.WHITE, ImageOps.flatten(2, 2, listOf(bottom, top)).getPixel(0, 0))
         top.visible = true
         assertEquals(Color.BLUE, ImageOps.flatten(2, 2, listOf(bottom, top)).getPixel(0, 0))
+    }
+
+    @Test fun colorCodesReadAndWrite() {
+        assertEquals(0xFF1E88E5.toInt(), ColorCode.parse("#1E88E5"))
+        assertEquals(0xFF1E88E5.toInt(), ColorCode.parse(" 1e88e5 "))
+        assertEquals(0x801E88E5.toInt(), ColorCode.parse("#801E88E5"))
+        assertNull(ColorCode.parse("#1E88E"))
+        assertNull(ColorCode.parse("#GGGGGG"))
+        assertNull(ColorCode.parse("-1E88E5"))
+        assertEquals("#1E88E5", ColorCode.text(0xFF1E88E5.toInt()))
+        assertEquals("#801E88E5", ColorCode.text(0x801E88E5.toInt()))
+        assertEquals("#000000", ColorCode.text(Color.BLACK))
+    }
+
+    @Test fun squareEndKeepsTheLongerSideAndTheDirection() {
+        assertEquals(40f to 40f, ImageOps.squareEnd(10f, 10f, 40f, 20f))
+        assertEquals(-20f to 40f, ImageOps.squareEnd(10f, 10f, 0f, 40f))
+        assertEquals(-40f to -40f, ImageOps.squareEnd(10f, 10f, -40f, 5f))
+    }
+
+    @Test fun cropFrameStartsAroundEverything() {
+        assertEquals(RectF(0f, 0f, 100f, 200f), CropFrame.whole(100, 200, square = false))
+        assertEquals(RectF(0f, 50f, 100f, 150f), CropFrame.whole(100, 200, square = true))
+    }
+
+    @Test fun cropFrameIsHeldByEdgesCornersAndInside() {
+        val r = RectF(100f, 100f, 400f, 500f)
+        assertEquals(CropGrip.TOP_LEFT, CropFrame.grip(r, 90f, 110f, 30f))
+        assertEquals(CropGrip.BOTTOM_RIGHT, CropFrame.grip(r, 410f, 490f, 30f))
+        assertEquals(CropGrip.RIGHT, CropFrame.grip(r, 395f, 300f, 30f))
+        assertEquals(CropGrip.TOP, CropFrame.grip(r, 250f, 100f, 30f))
+        assertEquals(CropGrip.MOVE, CropFrame.grip(r, 250f, 300f, 30f))
+        assertNull(CropFrame.grip(r, 50f, 300f, 30f))
+        // A frame smaller than the reach can still be moved by its middle.
+        assertEquals(CropGrip.MOVE, CropFrame.grip(RectF(0f, 0f, 30f, 30f), 15f, 15f, 30f))
+    }
+
+    @Test fun cropFrameStaysInsideTheCanvas() {
+        val r = RectF(100f, 100f, 400f, 500f)
+        assertEquals(RectF(150f, 100f, 400f, 450f), CropFrame.drag(r, CropGrip.BOTTOM_LEFT, 50f, -50f, 1000, 1000, false))
+        assertEquals(RectF(0f, 0f, 400f, 500f), CropFrame.drag(r, CropGrip.TOP_LEFT, -900f, -900f, 1000, 1000, false))
+        // Never inside out: an edge stops short of the opposite one.
+        assertEquals(RectF(100f, 100f, 100f + CropFrame.MIN, 500f), CropFrame.drag(r, CropGrip.RIGHT, -900f, 0f, 1000, 1000, false))
+        assertEquals(RectF(700f, 0f, 1000f, 400f), CropFrame.drag(r, CropGrip.MOVE, 900f, -900f, 1000, 1000, false))
+    }
+
+    @Test fun squareCropFrameStaysSquare() {
+        val r = RectF(100f, 100f, 400f, 400f)
+        // A corner: the opposite corner stays, the longer pull wins.
+        assertEquals(RectF(100f, 100f, 600f, 600f), CropFrame.drag(r, CropGrip.BOTTOM_RIGHT, 200f, 50f, 1000, 1000, true))
+        // ... as far as the canvas goes.
+        assertEquals(RectF(100f, 100f, 700f, 700f), CropFrame.drag(r, CropGrip.BOTTOM_RIGHT, 900f, 0f, 1000, 700, true))
+        assertEquals(RectF(0f, 0f, 400f, 400f), CropFrame.drag(r, CropGrip.TOP_LEFT, -900f, 0f, 1000, 1000, true))
+        // An edge: the other two follow around the middle.
+        assertEquals(RectF(100f, 50f, 500f, 450f), CropFrame.drag(r, CropGrip.RIGHT, 100f, 0f, 1000, 1000, true))
+        for (grip in CropGrip.entries) for (d in listOf(-900f, -37f, 37f, 900f)) {
+            val out = CropFrame.drag(r, grip, d, d / 2, 900, 600, true)
+            assertEquals("$grip $d", out.width(), out.height(), 0.001f)
+            assertTrue("$grip $d $out", out.left >= 0f && out.top >= 0f && out.right <= 900f && out.bottom <= 600f && out.width() >= CropFrame.MIN)
+        }
+    }
+
+    @Test fun textIsDrawnBelowAndRightOfItsCorner() {
+        val b = ImageOps.blank(300, 200, Color.WHITE)
+        ImageOps.drawText(b, "HI\nHI", 100f, 50f, Color.RED, 40f)
+        fun inked(x0: Int, y0: Int, x1: Int, y1: Int) = (x0 until x1).any { x -> (y0 until y1).any { y -> b.getPixel(x, y) != Color.WHITE } }
+        assertTrue(inked(100, 50, 300, 100))
+        // The second line.
+        assertTrue(inked(100, 100, 300, 150))
+        assertTrue(!inked(0, 0, 300, 50))
+        assertTrue(!inked(0, 0, 100, 200))
+        assertEquals(Color.RED, (100 until 300).firstNotNullOf { x -> (50 until 100).firstOrNull { y -> b.getPixel(x, y) == Color.RED }?.let { Color.RED } })
     }
 
     @Test fun fitKeepsShape() {

@@ -1,7 +1,10 @@
 package dev.nguekwang.vnitas.studio
 
 import dev.nguekwang.vnitas.ui.common.AppAlertDialog
+import dev.nguekwang.vnitas.R
 import dev.nguekwang.vnitas.ui.common.EditorBar
+import dev.nguekwang.vnitas.ui.common.ExportButton
+import dev.nguekwang.vnitas.ui.common.KeyField
 import dev.nguekwang.vnitas.ui.common.ToggleSymbol
 import dev.nguekwang.vnitas.ui.common.ShownIconButton
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -31,6 +34,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -38,6 +45,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Redo
@@ -65,8 +74,10 @@ import androidx.compose.material.icons.filled.OpenWith
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.RotateRight
-import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Square
+import androidx.compose.material.icons.filled.Tag
 import androidx.compose.material.icons.filled.Title
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -77,7 +88,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -93,11 +103,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -106,12 +121,15 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import dev.nguekwang.vnitas.ui.Actions
 import dev.nguekwang.vnitas.ui.common.CancelButton
-import dev.nguekwang.vnitas.ui.common.DialogTitle
 import dev.nguekwang.vnitas.ui.common.OkButton
 import dev.nguekwang.vnitas.ui.theme.DarkGray
 import dev.nguekwang.vnitas.ui.theme.Ground
@@ -122,6 +140,10 @@ import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
+
+/** Typed text is this many times the size slider high, in canvas pixels. */
+private const val TEXT_SCALE = 3f
 
 enum class ImageTool(val icon: ImageVector, val label: String) {
     BRUSH(Icons.Filled.Brush, "Brush"),
@@ -217,7 +239,8 @@ class ImageEditorState(width: Int, height: Int, layers: List<Layer>) {
 
 /**
  * The image editor: draw on a blank canvas or a photo with layers. One finger draws with the
- * chosen tool; two fingers zoom and move the view. Leaving the screen saves the work.
+ * chosen tool; two fingers zoom and move the view. Text is typed into a box on the picture, and
+ * the crop frame is dragged by its edges and corners. Leaving the screen saves the work.
  */
 @UnstableApi
 @Composable
@@ -258,7 +281,11 @@ private fun ImageEditor(a: Actions, s: ImageEditorState, project: Project, store
     var dragFrom by remember { mutableStateOf<Offset?>(null) }
     var dragTo by remember { mutableStateOf<Offset?>(null) }
     var cropRect by remember { mutableStateOf<RectF?>(null) }
+    /** Keeps rectangles, ovals and the crop frame as wide as they are high. */
+    var square by remember { mutableStateOf(false) }
+    /** The top left corner of the box being typed into, in canvas pixels, and what it holds. */
     var textAt by remember { mutableStateOf<Offset?>(null) }
+    var typed by remember { mutableStateOf("") }
     var showLayers by remember { mutableStateOf(false) }
     var showAdjust by remember { mutableStateOf(false) }
     var showColor by remember { mutableStateOf(false) }
@@ -267,7 +294,29 @@ private fun ImageEditor(a: Actions, s: ImageEditorState, project: Project, store
     var saturation by remember { mutableFloatStateOf(1f) }
     var busy by remember { mutableStateOf(false) }
 
+    fun dropText() {
+        textAt = null
+        typed = ""
+    }
+
+    /** Draws what was typed onto the layer, where and as it is seen in the box. */
+    fun commitText() {
+        val at = textAt ?: return
+        if (typed.isNotBlank()) {
+            s.beginPixels()
+            ImageOps.drawText(s.layer.bitmap, typed, at.x, at.y, ink, brushSize * TEXT_SCALE)
+            s.tick++
+        }
+        dropText()
+    }
+
+    // The crop frame is there as soon as the tool is chosen, around the whole picture.
+    LaunchedEffect(tool, s.width, s.height) {
+        cropRect = if (tool == ImageTool.CROP) CropFrame.whole(s.width, s.height, square) else null
+    }
+
     fun save(after: () -> Unit = {}) {
+        commitText()
         if (!s.changed) return after()
         busy = true
         val layers = s.layers.toList()
@@ -313,6 +362,10 @@ private fun ImageEditor(a: Actions, s: ImageEditorState, project: Project, store
         val cx = view.width / 2f + pan.x
         val cy = view.height / 2f + pan.y
         return Offset((p.x - cx) / scale + s.width / 2f, (p.y - cy) / scale + s.height / 2f)
+    }
+    fun toScreen(p: Offset): Offset {
+        val scale = baseScale() * zoom
+        return Offset((p.x - s.width / 2f) * scale + view.width / 2f + pan.x, (p.y - s.height / 2f) * scale + view.height / 2f + pan.y)
     }
 
     fun strokePaint(): Paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -367,12 +420,16 @@ private fun ImageEditor(a: Actions, s: ImageEditorState, project: Project, store
                 s.tick++
             }
             ImageTool.PICK -> pickColor(at)
-            ImageTool.TEXT -> textAt = at
+            ImageTool.TEXT -> {
+                commitText()
+                textAt = at
+            }
             else -> {}
         }
     }
 
-    Column(Modifier.fillMaxSize().background(Ground)) {
+    // The keyboard takes room from the canvas, so the box typed into and the tools stay in sight.
+    Column(Modifier.fillMaxSize().background(Ground).imePadding()) {
         // Top: leave, undo, redo, layers, adjust, turn, mirror, export.
         EditorBar(canUndo = s.canUndo, onUndo = { s.undo() }, canRedo = s.canRedo, onRedo = { s.redo() }) {
             ToggleSymbol(checked = showLayers, onCheckedChange = { showLayers = it; showAdjust = false }) { Icon(Icons.Filled.Layers, "Layers") }
@@ -391,7 +448,7 @@ private fun ImageEditor(a: Actions, s: ImageEditorState, project: Project, store
             IconButton(onClick = { s.whole { layers.forEach { it.bitmap = ImageOps.flipHorizontal(it.bitmap) } } }) {
                 Icon(Icons.Filled.Flip, "Mirror")
             }
-            IconButton(onClick = {
+            ExportButton("Save as a picture") {
                 save()
                 scope.launch {
                     busy = true
@@ -404,14 +461,14 @@ private fun ImageEditor(a: Actions, s: ImageEditorState, project: Project, store
                     busy = false
                     if (out == null) a.message("\u26A0 folder")
                 }
-            }) { Icon(Icons.Filled.Save, "Save as a picture") }
+            }
             if (busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
         }
 
         // The canvas.
         Box(
-            Modifier.weight(1f).fillMaxWidth().background(Ground).onSizeChanged { view = it }
-                .pointerInput(tool, ink, brushSize, filled) {
+            Modifier.weight(1f).fillMaxWidth().background(Ground).clipToBounds().onSizeChanged { view = it }
+                .pointerInput(tool, ink, brushSize, filled, square) {
                     awaitEachGesture {
                         val down = awaitFirstDown()
                         var multi = false
@@ -420,16 +477,20 @@ private fun ImageEditor(a: Actions, s: ImageEditorState, project: Project, store
                         var last = start
                         var drawing = false
                         val startTick = s.tick
+                        val cropStart = cropRect
+                        var grip: CropGrip? = null
                         when (tool) {
                             ImageTool.BRUSH, ImageTool.ERASER -> {
                                 s.beginPixels()
                                 drawing = true
                                 drawSegment(start, start)
                             }
-                            ImageTool.LINE, ImageTool.RECT, ImageTool.OVAL, ImageTool.MOVE, ImageTool.CROP -> {
+                            ImageTool.LINE, ImageTool.RECT, ImageTool.OVAL, ImageTool.MOVE -> {
                                 dragFrom = start
                                 dragTo = start
                             }
+                            // A finger takes the frame by whatever is within 24dp of it.
+                            ImageTool.CROP -> grip = cropStart?.let { CropFrame.grip(it, start.x, start.y, 24.dp.toPx() / (baseScale() * zoom)) }
                             else -> {}
                         }
                         while (true) {
@@ -444,6 +505,8 @@ private fun ImageEditor(a: Actions, s: ImageEditorState, project: Project, store
                                     drawing = false
                                     dragFrom = null
                                     dragTo = null
+                                    if (grip != null) cropRect = cropStart
+                                    grip = null
                                 }
                                 zoom = (zoom * event.calculateZoom()).coerceIn(0.2f, 20f)
                                 pan += event.calculatePan()
@@ -454,7 +517,11 @@ private fun ImageEditor(a: Actions, s: ImageEditorState, project: Project, store
                                     drawSegment(last, p)
                                     last = p
                                 } else if (dragFrom != null) {
-                                    dragTo = p
+                                    dragTo = if (square && (tool == ImageTool.RECT || tool == ImageTool.OVAL)) {
+                                        ImageOps.squareEnd(start.x, start.y, p.x, p.y).let { (x, y) -> Offset(x, y) }
+                                    } else p
+                                } else if (grip != null && cropStart != null) {
+                                    cropRect = CropFrame.drag(cropStart, grip, p.x - start.x, p.y - start.y, s.width, s.height, square)
                                 }
                             }
                             event.changes.forEach { it.consume() }
@@ -472,20 +539,12 @@ private fun ImageEditor(a: Actions, s: ImageEditorState, project: Project, store
                                     s.layer.bitmap = ImageOps.shift(s.layer.bitmap, dx, dy)
                                     s.tick++
                                 }
-                                ImageTool.CROP -> if (from != null && to != null && moved) {
-                                    val l = min(from.x, to.x).coerceIn(0f, s.width.toFloat())
-                                    val t = min(from.y, to.y).coerceIn(0f, s.height.toFloat())
-                                    val r = max(from.x, to.x).coerceIn(0f, s.width.toFloat())
-                                    val b = max(from.y, to.y).coerceIn(0f, s.height.toFloat())
-                                    cropRect = if (r - l >= 2 && b - t >= 2) RectF(l, t, r, b) else null
-                                }
+                                ImageTool.CROP -> {}
                                 else -> if (!moved) tap(start)
                             }
                         }
-                        if (tool != ImageTool.CROP) {
-                            dragFrom = null
-                            dragTo = null
-                        }
+                        dragFrom = null
+                        dragTo = null
                     }
                 },
         ) {
@@ -521,35 +580,67 @@ private fun ImageEditor(a: Actions, s: ImageEditorState, project: Project, store
                             ImageTool.LINE -> drawLine(preview, from, to, strokeWidth = brushSize)
                             ImageTool.RECT -> if (filled) drawRect(preview, tl, sz) else drawRect(preview, tl, sz, style = stroke)
                             ImageTool.OVAL -> if (filled) drawOval(preview, tl, sz) else drawOval(preview, tl, sz, style = stroke)
-                            ImageTool.CROP -> drawRect(LightGray, tl, sz, style = Stroke(width = 2f / scale))
                             else -> {}
                         }
                     }
-                    cropRect?.takeIf { tool == ImageTool.CROP && dragFrom == null }?.let { r ->
-                        drawRect(LightGray, Offset(r.left, r.top), Size(r.width(), r.height()), style = Stroke(width = 2f / scale))
+                    // The crop frame: a line with a handle at each corner, light on dark so that it
+                    // shows on any picture.
+                    cropRect?.takeIf { tool == ImageTool.CROP }?.let { r ->
+                        val arm = min(20.dp.toPx() / scale, min(r.width(), r.height()) / 3)
+                        for ((color, line, handle) in listOf(Triple(DarkGray, 4.dp, 8.dp), Triple(LightGray, 2.dp, 6.dp))) {
+                            drawRect(color, Offset(r.left, r.top), Size(r.width(), r.height()), style = Stroke(width = line.toPx() / scale))
+                            for ((x, dx) in listOf(r.left to arm, r.right to -arm)) for ((y, dy) in listOf(r.top to arm, r.bottom to -arm)) {
+                                drawLine(color, Offset(x, y), Offset(x + dx, y), strokeWidth = handle.toPx() / scale, cap = StrokeCap.Square)
+                                drawLine(color, Offset(x, y), Offset(x, y + dy), strokeWidth = handle.toPx() / scale, cap = StrokeCap.Square)
+                            }
+                        }
                     }
                 }
             }
-            if (tool == ImageTool.CROP && cropRect != null) {
-                Row(Modifier.align(Alignment.BottomCenter).padding(8.dp)) {
-                    IconButton(onClick = { cropRect = null; dragFrom = null; dragTo = null }) { Icon(Icons.Filled.Close, "Cancel") }
-                    IconButton(onClick = {
-                        val r = cropRect ?: return@IconButton
-                        s.whole {
-                            val l = r.left.toInt()
-                            val t = r.top.toInt()
-                            val w = r.width().toInt().coerceAtLeast(1)
-                            val h = r.height().toInt().coerceAtLeast(1)
-                            layers.forEach { it.bitmap = ImageOps.crop(it.bitmap, l, t, w, h) }
-                            width = w
-                            height = h
-                        }
-                        cropRect = null
-                        dragFrom = null
-                        dragTo = null
-                        zoom = 1f
-                        pan = Offset.Zero
-                    }) { Icon(Icons.Filled.Check, "Crop") }
+            // Typed where it will stand: a box on the picture, in the chosen color and size.
+            textAt?.let { at ->
+                val focus = remember { FocusRequester() }
+                LaunchedEffect(at) { focus.requestFocus() }
+                val corner = toScreen(at)
+                val gap = 4.dp
+                BasicTextField(
+                    value = typed, onValueChange = { typed = it },
+                    textStyle = TextStyle(
+                        color = Color(ink), fontFamily = FontFamily.Default,
+                        fontSize = with(LocalDensity.current) { (brushSize * TEXT_SCALE * baseScale() * zoom).toSp() },
+                    ),
+                    cursorBrush = SolidColor(Color(ink)),
+                    modifier = Modifier.wrapContentSize(Alignment.TopStart, unbounded = true)
+                        .offset { IntOffset(corner.x.roundToInt() - gap.roundToPx(), corner.y.roundToInt() - gap.roundToPx()) }
+                        .border(1.dp, DarkGray, RoundedCornerShape(8.dp)).padding(gap)
+                        .widthIn(min = 48.dp).focusRequester(focus),
+                )
+            }
+            // Cancel and done, for the text being typed or a crop frame that was moved.
+            val crop = cropRect?.takeIf { tool == ImageTool.CROP && it != CropFrame.whole(s.width, s.height, false) }
+            val pending: Pair<() -> Unit, () -> Unit>? = when {
+                textAt != null -> ({ dropText() } to { commitText() })
+                crop != null -> ({ cropRect = CropFrame.whole(s.width, s.height, square) } to {
+                    s.whole {
+                        val l = crop.left.roundToInt().coerceIn(0, width - 1)
+                        val t = crop.top.roundToInt().coerceIn(0, height - 1)
+                        var w = crop.width().roundToInt().coerceIn(1, width - l)
+                        var h = crop.height().roundToInt().coerceIn(1, height - t)
+                        if (square) { w = min(w, h); h = w }
+                        layers.forEach { it.bitmap = ImageOps.crop(it.bitmap, l, t, w, h) }
+                        width = w
+                        height = h
+                    }
+                    cropRect = CropFrame.whole(s.width, s.height, square)
+                    zoom = 1f
+                    pan = Offset.Zero
+                })
+                else -> null
+            }
+            pending?.let { (cancel, done) ->
+                Row(Modifier.align(Alignment.BottomCenter).padding(8.dp).clip(RoundedCornerShape(percent = 50)).background(Ground)) {
+                    IconButton(onClick = cancel) { Icon(Icons.Filled.Close, "Cancel") }
+                    IconButton(onClick = done) { Icon(Icons.Filled.Check, "Done") }
                 }
             }
         }
@@ -588,12 +679,19 @@ private fun ImageEditor(a: Actions, s: ImageEditorState, project: Project, store
             ToggleSymbol(checked = filled, onCheckedChange = { filled = it }) {
                 Icon(if (filled) Icons.Filled.Square else Icons.Filled.CropSquare, "Filled shapes")
             }
+            // Only where it does something: squares, circles and a square crop.
+            if (tool == ImageTool.RECT || tool == ImageTool.OVAL || tool == ImageTool.CROP) {
+                ToggleSymbol(checked = square, onCheckedChange = {
+                    square = it
+                    if (it) cropRect = cropRect?.let(CropFrame::squared)
+                }) { Icon(if (square) Icons.Filled.Lock else Icons.Filled.LockOpen, "Square or circle") }
+            }
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
             ImageTool.entries.forEach { t ->
                 ToggleSymbol(checked = tool == t, onCheckedChange = {
+                    commitText()
                     tool = t
-                    cropRect = null
                 }) {
                     Icon(t.icon, t.label)
                 }
@@ -602,29 +700,6 @@ private fun ImageEditor(a: Actions, s: ImageEditorState, project: Project, store
     }
 
     if (showColor) ColorDialog(ink, onDismiss = { showColor = false }) { ink = it; showColor = false }
-
-    textAt?.let { at ->
-        var text by remember(at) { mutableStateOf("") }
-        AppAlertDialog(
-            onDismissRequest = { textAt = null },
-            title = { DialogTitle(Icons.Filled.Title) },
-            text = { OutlinedTextField(text, { text = it }) },
-            confirmButton = {
-                OkButton(enabled = text.isNotBlank(), onClick = {
-                    s.beginPixels()
-                    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                        this.color = ink
-                        textSize = brushSize * 3f
-                    }
-                    val c = android.graphics.Canvas(s.layer.bitmap)
-                    text.lines().forEachIndexed { i, line -> c.drawText(line, at.x, at.y + i * paint.textSize * 1.2f, paint) }
-                    s.tick++
-                    textAt = null
-                })
-            },
-            dismissButton = { CancelButton { textAt = null } },
-        )
-    }
 }
 
 @Composable
@@ -713,7 +788,10 @@ fun SliderRow(icon: ImageVector, label: String, value: Float, range: ClosedFloat
     }
 }
 
-/** Colors for the picture (not for the app): a row of ready colors, then hue, strength, brightness and see-through. */
+/**
+ * Colors for the picture (not for the app): a row of ready colors, the color's code to type or
+ * paste, then hue, strength, brightness and see-through.
+ */
 @Composable
 fun ColorDialog(initial: Int, onDismiss: () -> Unit, onPick: (Int) -> Unit) {
     val hsv = remember { FloatArray(3).also { android.graphics.Color.colorToHSV(initial, it) } }
@@ -721,7 +799,22 @@ fun ColorDialog(initial: Int, onDismiss: () -> Unit, onPick: (Int) -> Unit) {
     var sat by remember { mutableFloatStateOf(hsv[1]) }
     var v by remember { mutableFloatStateOf(hsv[2]) }
     var alpha by remember { mutableFloatStateOf(android.graphics.Color.alpha(initial) / 255f) }
-    val current = android.graphics.Color.HSVToColor((alpha * 255).toInt(), floatArrayOf(h, sat, v))
+    fun mixed() = android.graphics.Color.HSVToColor((alpha * 255).toInt(), floatArrayOf(h, sat, v))
+    // A typed code is kept to the digit; the sliders alone would round it.
+    var exact by remember { mutableStateOf<Int?>(initial) }
+    var code by remember { mutableStateOf(ColorCode.text(initial)) }
+    val current = exact ?: mixed()
+    fun show(color: Int) {
+        val t = FloatArray(3)
+        android.graphics.Color.colorToHSV(color, t)
+        h = t[0]; sat = t[1]; v = t[2]; alpha = android.graphics.Color.alpha(color) / 255f
+        exact = color
+    }
+    fun slide(change: () -> Unit) {
+        change()
+        exact = null
+        code = ColorCode.text(mixed())
+    }
     val ready = listOf(
         0xFF333333, 0xFF666666, 0xFFCCCCCC, 0xFFF3F3F3, 0xFFE53935, 0xFFFB8C00, 0xFFFDD835, 0xFF43A047,
         0xFF00ACC1, 0xFF1E88E5, 0xFF3949AB, 0xFF8E24AA, 0xFFD81B60, 0xFF6D4C41, 0xFFFFCCBC, 0xFFB2DFDB,
@@ -732,7 +825,7 @@ fun ColorDialog(initial: Int, onDismiss: () -> Unit, onPick: (Int) -> Unit) {
             Box(Modifier.size(40.dp).clip(CircleShape).background(Color(current)).border(1.dp, DarkGray, CircleShape))
         },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 ready.chunked(8).forEach { row ->
                     Row {
                         row.forEach { c ->
@@ -740,19 +833,18 @@ fun ColorDialog(initial: Int, onDismiss: () -> Unit, onPick: (Int) -> Unit) {
                                 Modifier.padding(3.dp).size(26.dp).clip(CircleShape).background(Color(c))
                                     .border(1.dp, DarkGray, CircleShape)
                                     .clickable {
-                                        val t = FloatArray(3)
-                                        android.graphics.Color.colorToHSV(c, t)
-                                        h = t[0]; sat = t[1]; v = t[2]; alpha = 1f
+                                        show(c)
+                                        code = ColorCode.text(c)
                                     }
                             )
                         }
                     }
                 }
-                Spacer(Modifier.width(8.dp))
-                SliderRow(Icons.Filled.Palette, "Hue", h, 0f..360f) { h = it }
-                SliderRow(Icons.Filled.Contrast, "Saturation", sat, 0f..1f) { sat = it }
-                SliderRow(Icons.Filled.LightMode, "Brightness", v, 0f..1f) { v = it }
-                SliderRow(Icons.Filled.Opacity, "Opacity", alpha, 0f..1f) { alpha = it }
+                KeyField(code, { code = it; ColorCode.parse(it)?.let(::show) }, Icons.Filled.Tag, "Color code", "#RRGGBB")
+                SliderRow(Icons.Filled.Palette, "Hue", h, 0f..360f) { slide { h = it } }
+                SliderRow(Icons.Filled.Contrast, "Saturation", sat, 0f..1f) { slide { sat = it } }
+                SliderRow(Icons.Filled.LightMode, "Brightness", v, 0f..1f) { slide { v = it } }
+                SliderRow(Icons.Filled.Opacity, "Opacity", alpha, 0f..1f) { slide { alpha = it } }
             }
         },
         confirmButton = { OkButton(onClick = { onPick(current) }) },

@@ -3,6 +3,7 @@ package dev.nguekwang.vnitas.studio
 import dev.nguekwang.vnitas.ui.common.AppAlertDialog
 import dev.nguekwang.vnitas.ui.common.PlayIcon
 import dev.nguekwang.vnitas.ui.common.EditorBar
+import dev.nguekwang.vnitas.ui.common.ExportButton
 import dev.nguekwang.vnitas.ui.common.ToggleSymbol
 import dev.nguekwang.vnitas.ui.common.ShownIconButton
 import android.graphics.Bitmap
@@ -51,7 +52,6 @@ import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Piano
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.ShowChart
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Square
@@ -284,7 +284,7 @@ private fun MusicEditor(a: Actions, project: Project, store: ProjectStore, initi
             Text("${song.bars}")
             IconButton(onClick = { edit(SongEdit.bars(song, song.bars + 1)) }) { Icon(Icons.Filled.Add, "More bars") }
             IconButton(onClick = { edit(SongEdit.repeat(song)) }) { Icon(Icons.Filled.ContentCopy, "Repeat the song") }
-            IconButton(onClick = {
+            ExportButton("Save as sound") {
                 save()
                 busy = true
                 val s = song
@@ -296,7 +296,7 @@ private fun MusicEditor(a: Actions, project: Project, store: ProjectStore, initi
                     busy = false
                     if (out == null) a.message("\u26A0 folder")
                 }
-            }) { Icon(Icons.Filled.Save, "Save as sound") }
+            }
             if (busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
         }
 
