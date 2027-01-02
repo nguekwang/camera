@@ -14,8 +14,9 @@ name: release
 # the merge. Otherwise the APK is built here.
 #
 # When more is merged while a run is building, that run is stopped and only the run of the
-# newest commit on main publishes, so the release holds every merge and two runs never make the
-# same tag.
+# newest commit on main publishes, so the release holds every merge. When two runs still take
+# the same version, the one that finds the tag taken starts a new run on main, which publishes
+# the next version.
 #
 # The keystore comes from the secret RELEASE_KEYSTORE_BASE64. The alias and passwords
 # fall back to the values of the shared app key when their secrets are not set.
@@ -28,7 +29,7 @@ on:
 
 permissions:
   contents: write
-  actions: read
+  actions: write
   pull-requests: read
 
 # A new commit on a pull request, or on main, stops the run of the commit before it.
@@ -135,5 +136,15 @@ jobs:
             fi
           fi
           cp app/build/outputs/apk/release/app-release.apk "VNITAS-$version.apk"
-          gh release create "v$version" "VNITAS-$version.apk" \
-            --target "$GITHUB_SHA" --title "v$version" --generate-notes
+          if gh release create "v$version" "VNITAS-$version.apk" \
+            --target "$GITHUB_SHA" --title "v$version" --generate-notes; then
+            exit 0
+          fi
+          # Another run published this version while this one was building: run again on main,
+          # which takes the next version, so this commit is not left unreleased.
+          if git ls-remote --exit-code --tags origin "refs/tags/v$version" > /dev/null; then
+            echo "v$version was taken meanwhile; starting a new run for the next version."
+            gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref main
+            exit 0
+          fi
+          exit 1
