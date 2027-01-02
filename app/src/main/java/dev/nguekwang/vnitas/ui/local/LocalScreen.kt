@@ -252,9 +252,14 @@ private fun Browser(a: Actions, context: Context, volumes: List<Volume>, initial
         positions.filter { it.path in byPath }.maxByOrNull { it.updatedAt }?.let { byPath.getValue(it.path) to it }
     }
 
-    /** Videos, music and photos open in the app's own viewers, the same as B2's; anything else in the app the user picks. */
+    /** Videos, music, photos and text open in the app's own viewers, the same as B2's; anything else in the app the user picks. */
     fun open(e: LocalEntry) {
-        if (e.kind == MediaKind.OTHER) return openOutside(context, e.file, a)
+        // Text opens in the document editor; only what the app has no viewer for yet goes outside.
+        if (e.kind == MediaKind.OTHER) {
+            return if (dev.nguekwang.vnitas.studio.DocLang.known(e.name) && e.size <= dev.nguekwang.vnitas.studio.DocStore.MAX_TEXT) {
+                a.go(dev.nguekwang.vnitas.studio.fileDocRoute(e.path))
+            } else openOutside(context, e.file, a)
+        }
         val file = LocalMedia.of(e.file)
         a.open(file, FileQuery(parent = file.parent, kinds = setOf(e.kind), sort = sort, hideHelperFiles = !showHidden), -1)
     }

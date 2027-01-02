@@ -289,7 +289,26 @@ fun DocEditorScreen(a: Actions, name: String) {
         return
     }
     val sender = if (linked) rememberDocSender(a, store, links) else null
-    DocEditor(a, store, name, text, sender, link)
+    DocEditor(a, { store.write(name, it) }, name, name, text, sender, link)
+}
+
+fun fileDocRoute(path: String) = "doc/file?path=" + android.net.Uri.encode(path)
+
+/** The same editor on a text file where it lies on this phone (opened from a file list), saved in place. */
+@Composable
+fun FileDocScreen(a: Actions, path: String) {
+    val file = remember(path) { java.io.File(path) }
+    var text by remember(path) { mutableStateOf<String?>(null) }
+    LaunchedEffect(path) {
+        text = withContext(Dispatchers.IO) { DocStore.textOf(file) }
+        if (text == null) {
+            a.message(dev.nguekwang.vnitas.ui.common.Notices.NO_PREVIEW)
+            a.nav.popBackStack()
+        }
+    }
+    val initial = text
+    if (initial == null) return Box(Modifier.fillMaxSize().background(Ground))
+    DocEditor(a, { runCatching { file.writeText(it) }.isSuccess }, path, file.name, initial, null, null)
 }
 
 /** What an open document keeps while one of its pictures is shown in the viewer. */
@@ -309,13 +328,13 @@ class DocSession : androidx.lifecycle.ViewModel() {
  * GitHub, by its address ([MediaAddress]).
  */
 @Composable
-private fun DocEditor(a: Actions, store: DocStore, name: String, initial: String, sender: DocSender?, link: DocLink?) {
+private fun DocEditor(a: Actions, write: (String) -> Boolean, key: String, name: String, initial: String, sender: DocSender?, link: DocLink?) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val lang = remember(name) { DocLang.of(name) }
     var value by remember { mutableStateOf(TextFieldValue(initial)) }
     var saved by remember { mutableStateOf(initial) }
-    val session = androidx.lifecycle.viewmodel.compose.viewModel(key = name) { DocSession() }
+    val session = androidx.lifecycle.viewmodel.compose.viewModel(key = key) { DocSession() }
     val opened = remember { session.opened ?: initial.also { session.opened = it } }
     val preview = session.preview
     val undos = session.undos
@@ -344,7 +363,7 @@ private fun DocEditor(a: Actions, store: DocStore, name: String, initial: String
         val text = value.text
         if (text == saved) return after()
         scope.launch {
-            val ok = withContext(Dispatchers.IO) { store.write(name, text) }
+            val ok = withContext(Dispatchers.IO) { write(text) }
             if (ok) saved = text else a.message("\u26A0")
             after()
         }

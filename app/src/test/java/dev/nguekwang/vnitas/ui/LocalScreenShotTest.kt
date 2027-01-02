@@ -151,6 +151,14 @@ class LocalScreenShotTest {
         assertEquals(VideoPlayerActivity::class.java.name, video.component?.className)
         assertEquals(File(root, "Movies/clip.mp4").absolutePath, video.getStringExtra(VideoPlayerActivity.EXTRA_PATH))
         assertNull(opened("Music"))
+        // Text stays in the app too (the document editor); a file of zero bytes is not text.
+        // This test's screen has no editor page: the tap asks for it and nothing outside starts.
+        val asked = runCatching { opened("Documents") }
+        assertEquals(true, asked.exceptionOrNull()?.message?.contains("doc/file?path="))
+        assertNull(app.nextStartedActivity)
+        assertEquals("hello", dev.nguekwang.vnitas.studio.DocStore.textOf(File(root, "memo.txt")))
+        assertNull(dev.nguekwang.vnitas.studio.DocStore.textOf(File(root, "Documents/notes.txt")))
+        assertNull(dev.nguekwang.vnitas.studio.DocStore.textOf(File(root, "Pdf/manual.pdf")))
         assertEquals(android.content.Intent.ACTION_CHOOSER, opened("Pdf")?.action)
     }
 

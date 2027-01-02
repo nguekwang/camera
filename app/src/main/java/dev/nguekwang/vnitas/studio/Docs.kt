@@ -58,6 +58,14 @@ class DocStore(context: Context) {
             name.isNotBlank() && name.length <= 200 && !name.startsWith(".") &&
                 name.none { it == '/' || it == '\\' || it == '\u0000' || it == ':' || it == '*' || it == '?' || it == '"' || it == '<' || it == '>' || it == '|' }
 
+        /** The text of [file] if the document editor can hold it: a known text extension, not too long, no binary. */
+        fun textOf(file: File): String? {
+            if (!DocLang.known(file.name) || !file.isFile || file.length() > MAX_TEXT) return null
+            return runCatching { file.readText() }.getOrNull()?.takeIf { '\u0000' !in it }
+        }
+
+        const val MAX_TEXT = 1_000_000L
+
         /** A name for a new document: the date and time with the extension, safe for every file system. */
         fun defaultName(ext: String): String =
             dev.nguekwang.vnitas.FileNaming.creationName("document", ext)
@@ -86,6 +94,9 @@ enum class DocLang(val extensions: List<String>, val preview: Boolean = false) {
     PLAIN(listOf("txt"));
 
     companion object {
+        /** Whether [name] has one of the extensions the editor is made for. */
+        fun known(name: String): Boolean = name.substringAfterLast('.', "").lowercase().let { ext -> entries.any { ext in it.extensions } }
+
         fun of(name: String): DocLang {
             val ext = name.substringAfterLast('.', "").lowercase()
             return entries.firstOrNull { ext in it.extensions } ?: PLAIN
