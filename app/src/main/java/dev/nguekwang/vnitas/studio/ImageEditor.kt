@@ -170,7 +170,7 @@ class ImageEditorState(width: Int, height: Int, layers: List<Layer>) {
     var changed = false
 
     private sealed interface Step
-    private class Pixels(val layer: Layer, val bitmap: Bitmap) : Step
+    private class Pixels(val layer: Layer, val bitmap: Bitmap, val whole: Bitmap?, val placed: android.graphics.Matrix?) : Step
     private class Whole(val width: Int, val height: Int, val layers: List<Layer>, val active: Int) : Step
     /** One layer put in at [index] (undone by taking it out), or taken out of there. */
     private class Added(val layer: Layer, val index: Int) : Step
@@ -207,7 +207,17 @@ class ImageEditorState(width: Int, height: Int, layers: List<Layer>) {
     }
 
     /** Call before drawing on the active layer. */
-    fun beginPixels(): Bitmap = layer.bitmap.copy(Bitmap.Config.ARGB_8888, true).also { push(Pixels(layer, it)) }
+    fun beginPixels(): Bitmap = layer.bitmap.copy(Bitmap.Config.ARGB_8888, true).also {
+        push(Pixels(layer, it, layer.whole, layer.placed))
+        layer.bitmap = layer.bitmap
+    }
+
+    /** Moves, sizes and turns the active layer; what leaves the canvas is kept for the next move. */
+    fun movePart(by: android.graphics.Matrix) {
+        push(Pixels(layer, layer.bitmap, layer.whole, layer.placed))
+        layer.move(by)
+        tick++
+    }
 
     /** Changes the layers themselves (add, remove, crop, turn); undone all at once. */
     fun whole(block: ImageEditorState.() -> Unit) {
@@ -232,8 +242,8 @@ class ImageEditorState(width: Int, height: Int, layers: List<Layer>) {
         val s = from.removeLastOrNull() ?: return
         when (s) {
             is Pixels -> {
-                to.addLast(Pixels(s.layer, s.layer.bitmap.copy(Bitmap.Config.ARGB_8888, true)))
-                s.layer.bitmap = s.bitmap
+                to.addLast(Pixels(s.layer, s.layer.bitmap.copy(Bitmap.Config.ARGB_8888, true), s.layer.whole, s.layer.placed))
+                s.layer.put(s.bitmap, s.whole, s.placed)
             }
             is Whole -> {
                 to.addLast(snapshot())
@@ -540,11 +550,7 @@ private fun ImageEditor(a: Actions, s: ImageEditorState, project: Project, store
                                 if (moved) partMove = android.graphics.Matrix(m)
                                 event.changes.forEach { it.consume() }
                             }
-                            partMove?.let {
-                                s.beginPixels()
-                                s.layer.bitmap = ImageOps.transform(s.layer.bitmap, it)
-                                s.tick++
-                            }
+                            partMove?.let { s.movePart(it) }
                             partMove = null
                             return@awaitEachGesture
                         }

@@ -25,9 +25,33 @@ data class ImageFile(val width: Int, val height: Int, val layers: List<LayerFile
 @Serializable
 data class LayerFile(val file: String, val visible: Boolean = true, val opacity: Float = 1f)
 
-/** One layer while editing. [bitmap] is drawn on directly. */
-class Layer(var bitmap: Bitmap, var visible: Boolean = true, var opacity: Float = 1f) {
-    fun copy() = Layer(bitmap.copy(Bitmap.Config.ARGB_8888, true), visible, opacity)
+/**
+ * One layer while editing. [bitmap] is drawn on directly. A layer that was moved, sized or turned
+ * keeps the picture from before ([whole]) and how it is placed, so that what leaves the canvas
+ * comes back when it is moved again; drawing on it or setting [bitmap] lets that go.
+ */
+class Layer(bitmap: Bitmap, var visible: Boolean = true, var opacity: Float = 1f) {
+    var bitmap: Bitmap = bitmap
+        set(value) { field = value; whole = null; placed = null }
+    var whole: Bitmap? = null
+        private set
+    var placed: Matrix? = null
+        private set
+
+    fun copy() = Layer(bitmap.copy(Bitmap.Config.ARGB_8888, true), visible, opacity).also { it.whole = whole; it.placed = placed }
+
+    /** Moves, sizes and turns what is on the layer by [by]. */
+    fun move(by: Matrix) {
+        val from = whole ?: bitmap
+        val to = Matrix(placed ?: Matrix()).apply { postConcat(by) }
+        put(ImageOps.transform(from, to), from, to)
+    }
+
+    fun put(bitmap: Bitmap, whole: Bitmap?, placed: Matrix?) {
+        this.bitmap = bitmap
+        this.whole = whole
+        this.placed = placed
+    }
 }
 
 /** Pixel work on layers, kept free of the screen so it can be tested. */
@@ -111,7 +135,7 @@ object ImageOps {
         Bitmap.createBitmap(src, 0, 0, src.width, src.height, Matrix().apply { postScale(-1f, 1f) }, true)
             .copy(Bitmap.Config.ARGB_8888, true)
 
-    /** A copy of [src] moved, sized and turned by [matrix]; what leaves the canvas is lost. */
+    /** A copy of [src] moved, sized and turned by [matrix], cut to the canvas. */
     fun transform(src: Bitmap, matrix: android.graphics.Matrix): Bitmap {
         val out = blank(src.width, src.height)
         Canvas(out).drawBitmap(src, matrix, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
