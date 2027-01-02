@@ -54,6 +54,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.Lifecycle
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
@@ -132,6 +133,11 @@ class MainActivity : AppCompatActivity(), DialogHost {
     /** The tab on screen. */
     private val tab = MutableStateFlow(Tab.FONS)
     private var libraryShown = false
+    /** Whether the Compose screen on show has the tab bar under it (not the player, a viewer or an editor). */
+    private var libraryBar = true
+    private lateinit var tabsBar: View
+    /** Turns the camera on or off after a tab switch ([afterMotion]). */
+    private var cameraSwitch: Runnable? = null
     /** Set when the notification or lock screen asked to open the player. */
     private val openPlayerRequest = MutableStateFlow(false)
     /** Voice search ("play ... on VNITAS"): songs matching this text are played. */
@@ -227,6 +233,7 @@ class MainActivity : AppCompatActivity(), DialogHost {
         cameraColumn = findViewById(R.id.camera_column)
         header = findViewById(R.id.header)
         library = findViewById(R.id.library)
+        tabsBar = findViewById(R.id.tabs)
         // Back on officina, horrea or temperatio (with nothing open there) returns to fons.
         // Added before the Compose screens, so their own back handling comes first.
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(false) {
@@ -286,11 +293,8 @@ class MainActivity : AppCompatActivity(), DialogHost {
         }, ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         findViewById<androidx.compose.ui.platform.ComposeView>(R.id.tabs).setContent {
             VNITASTheme {
-                TabsBar(
-                    selected = Tab.FONS,
-                    onSelect = { unlocked { showTab(it) } },
-                    windowInsets = androidx.compose.foundation.layout.WindowInsets(0),
-                )
+                val selected by tab.collectAsState()
+                TabsBar(selected = selected, onSelect = { unlocked { showTab(it) } })
             }
         }
 
@@ -427,18 +431,24 @@ class MainActivity : AppCompatActivity(), DialogHost {
         if (tab.value == Tab.FONS) {
             recording?.stop()
             if (audio != null) stopAudio()
-            ProcessCameraProvider.getInstance(this).addListener({
-                if (tab.value != Tab.FONS) ProcessCameraProvider.getInstance(this).get().unbindAll()
-            }, ContextCompat.getMainExecutor(this))
+            afterMotion {
+                ProcessCameraProvider.getInstance(this).addListener({
+                    if (tab.value != Tab.FONS) ProcessCameraProvider.getInstance(this).get().unbindAll()
+                }, ContextCompat.getMainExecutor(this))
+            }
             camera = null
+            // The shutter does nothing until the camera is on again.
+            imageCapture = null
+            videoCapture = null
         }
         tab.value = next
         if (next == Tab.FONS) {
             library.visibility = View.GONE
             cameraScreen.visibility = View.VISIBLE
+            tabsBar.visible(true)
             showLabels()
             showCameraAllow()
-            if (granted(Manifest.permission.CAMERA)) startCamera()
+            afterMotion { if (tab.value == Tab.FONS && granted(Manifest.permission.CAMERA)) startCamera() }
             askEventFirst()
             return
         }
@@ -449,6 +459,7 @@ class MainActivity : AppCompatActivity(), DialogHost {
                     container = container, player = player, openPlayer = openPlayerRequest,
                     playFromSearch = playFromSearch, openTab = openTab, openSnaps = openSnaps,
                     onFons = { showTab(Tab.FONS) },
+                    onScreen = ::onLibraryScreen,
                     // The first tab asked for is the start screen, so nothing navigates before the graph is set.
                     start = next.route ?: "horrea",
                 )
@@ -457,6 +468,24 @@ class MainActivity : AppCompatActivity(), DialogHost {
         openTab.value = next.name
         cameraScreen.visibility = View.GONE
         library.visibility = View.VISIBLE
+        tabsBar.visible(libraryBar)
+    }
+
+    /** The Compose screens moved by themselves (back, a link to another tab): the tab bar follows. */
+    private fun onLibraryScreen(shown: Tab, bar: Boolean) {
+        libraryBar = bar
+        if (tab.value == Tab.FONS) return
+        tab.value = shown
+        tabsBar.visible(bar)
+    }
+
+    /**
+     * Runs [action] once the tab bar's motion has ended: binding and unbinding the camera holds
+     * the main thread long enough to drop its frames. Only the last switch counts.
+     */
+    private fun afterMotion(action: () -> Unit) {
+        cameraSwitch?.let(tabsBar::removeCallbacks)
+        cameraSwitch = Runnable(action).also { tabsBar.postDelayed(it, TAB_MOTION_MS) }
     }
 
     /** Runs [action] once the phone is unlocked. */
@@ -561,6 +590,8 @@ class MainActivity : AppCompatActivity(), DialogHost {
     }
 
     private fun startCamera() {
+        // A start still waiting for the tab bar's motion would bind the camera a second time.
+        cameraSwitch?.let(tabsBar::removeCallbacks)
         // The crop of the photo is taken from the preview's shape, so wait until it is laid out.
         if (mode == Mode.PHOTO && (preview.width == 0 || preview.isLayoutRequested)) {
             preview.post { startCamera() }
@@ -1165,13 +1196,13 @@ class MainActivity : AppCompatActivity(), DialogHost {
 
     /**
      * The sub tabs start right under the status bar, as on the other tabs, and the controls end
-     * above the navigation bar. The event label sits over the preview; the audio panel, which has
+     * above the tab bar. The event label sits over the preview; the audio panel, which has
      * no preview to put it on, starts below it.
      */
     private fun applyInsets() {
         ViewCompat.setOnApplyWindowInsetsListener(cameraScreen) { _, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            cameraColumn.setPadding(0, bars.top, 0, bars.bottom)
+            cameraColumn.setPadding(0, bars.top, 0, 0)
             insets
         }
         header.addOnLayoutChangeListener { _, _, top, _, bottom, _, _, _, _ ->
@@ -1237,6 +1268,8 @@ class MainActivity : AppCompatActivity(), DialogHost {
         openDialogs += if (open) 1 else -1
         val alpha = if (openDialogs > 0) 0f else 1f
         BEHIND_DIALOG.forEach { findViewById<View>(it).alpha = alpha }
+        // The other tabs keep the tab bar behind their dialogs.
+        if (tab.value != Tab.FONS) tabsBar.alpha = 1f
         val notice = findViewById<View>(R.id.notice)
         notice.removeCallbacks(hideNotice)
         if (openDialogs == 0) notice.postDelayed(hideNotice, NOTICE_MS)
@@ -1269,6 +1302,8 @@ class MainActivity : AppCompatActivity(), DialogHost {
             ParcelFileDescriptor.MODE_CREATE or ParcelFileDescriptor.MODE_TRUNCATE
         const val REPEAT_MS = 3000L
         const val TICK_MS = 100L
+        /** How long the tab bar takes to move to another tab. */
+        private const val TAB_MOTION_MS = 300L
 
         const val FOCUS_HOLD_S = 5L
         const val SEARCH_URL = "https://www.google.com/search?q="
