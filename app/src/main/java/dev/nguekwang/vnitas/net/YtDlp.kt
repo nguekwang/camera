@@ -79,19 +79,20 @@ class YtDlp(private val context: Context, private val http: OkHttpClient) {
         MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
     /**
-     * Finds the channel's ID and handle from whatever was typed: a handle, an old address, the ID,
+     * Finds the channel's ID and the title from whatever was typed: a handle, an old address, the ID,
      * a playlist or a video. Nothing of the list itself is read.
      */
     suspend fun identify(source: NetSource): NetSource {
-        val (id, handle) = NetJson.channel(
+        val (id, title) = NetJson.about(
             run(YoutubeDLRequest(source.page).apply {
                 addOption("--flat-playlist")
                 addOption("--playlist-items", "0")
                 addOption("--ignore-no-formats-error")
                 addOption("--dump-single-json")
             }) {},
+            source.isChannel,
         )
-        val found = source.copy(channelId = id ?: source.channelId, handle = handle ?: source.handle)
+        val found = source.copy(channelId = id ?: source.channelId, title = title ?: source.title)
         if (found.isChannel && found.channelId == null) throw NetException("No channel ID for ${source.name}")
         return found
     }

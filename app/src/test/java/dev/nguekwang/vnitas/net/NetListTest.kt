@@ -36,16 +36,33 @@ class NetListTest {
     }
 
     @Test
+    fun youtubeMusicIsReadFromYoutube() {
+        val artist = NetSource.of("https://music.youtube.com/channel/$uc?si=x")!!
+        assertEquals(uc, artist.channelId)
+        assertTrue(artist.isChannel)
+        for (rest in listOf("playlist?list=OLAK5uy_nZZjkBu_E4olFSb5Ey-fQ-4a0ZCqJICdQ&si=x", "watch?v=IluRBvnYMoY")) {
+            val s = NetSource.of("https://music.youtube.com/$rest")!!
+            assertFalse(s.isChannel)
+            assertEquals("https://www.youtube.com/$rest", s.uploads)
+            val album = s.copy(title = "An Album")
+            assertFalse(album.unknown)
+            assertEquals("An Album", album.name)
+            assertEquals(album, NetSource.ofLine(album.line()))
+        }
+    }
+
+    @Test
     fun theChannelIdIsFoundKeptAndUsed() {
-        val found = NetJson.channel("""noise
-            |{"_type":"playlist","channel_id":"$uc","uploader_id":"@YouTube","entries":[]}""".trimMargin())
+        val found = NetJson.about("""noise
+            |{"_type":"playlist","channel_id":"$uc","uploader_id":"@YouTube","entries":[]}""".trimMargin(), true)
         assertEquals(uc to "@YouTube", found)
-        assertEquals(null to null, NetJson.channel("""{"channel_id":"12","uploader_id":"someone"}"""))
-        assertEquals(null to null, NetJson.channel("null"))
+        assertEquals(null to "Some One", NetJson.about("""{"channel_id":"12","uploader_id":"someone","channel":"Some One"}""", true))
+        assertEquals(null to "Album", NetJson.about("""{"channel_id":null,"title":"Album"}""", false))
+        assertEquals(null to null, NetJson.about("null", true))
 
         val typed = NetSource.of("https://www.youtube.com/c/YouTube")!!
         assertTrue(typed.unknown)
-        val known = typed.copy(channelId = uc, handle = "@YouTube")
+        val known = typed.copy(channelId = uc, title = "@YouTube")
         assertFalse(known.unknown)
         assertEquals("@YouTube", known.name)
         assertEquals("https://www.youtube.com/playlist?list=UU${uc.drop(2)}", known.uploads)

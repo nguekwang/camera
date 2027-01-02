@@ -33,7 +33,7 @@ import java.io.File
 @Config(sdk = [35], qualifiers = "w400dp-h860dp-xhdpi", application = android.app.Application::class)
 class NetShotTest {
     private val sources = listOf("samplemusic", "pier9sessions", "harborlights").mapIndexed { n, it ->
-        NetSource.of("@$it")!!.copy(channelId = "UC" + "$n".repeat(22), handle = "@$it")
+        NetSource.of("@$it")!!.copy(channelId = "UC" + "$n".repeat(22), title = "@$it")
     } + NetSource.of("@nightferry")!! + NetSource.of("https://vimeo.com/channels/staffpicks")!!
     private val items = List(12) {
         NetItem("i$it", "u", "Harbor Light $it (Official Video)", "c", 150L + it * 37, 1_797_638_400_000 - it * 800_000_000L, 1200L * it, kind = NetKind.entries[it % 3])
