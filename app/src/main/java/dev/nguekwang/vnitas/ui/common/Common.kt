@@ -98,13 +98,7 @@ fun FileRow(
     trailing: @Composable (() -> Unit)? = null,
     checked: Boolean? = null,
     onSwipe: (() -> Unit)? = null,
-) = SwipeToDelete(onSwipe) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        // While a selection is open, every row shows its check box on the left (owner, 2027-01-01).
-        if (checked != null) androidx.compose.material3.Checkbox(checked, onCheckedChange = { onClick() }, Modifier.padding(start = 8.dp))
-        Box(Modifier.weight(1f)) { FileRowBody(file, onClick, onLongClick, selected, downloaded, progress, subtitle, trailing) }
-    }
-}
+) = SwipeToDelete(onSwipe) { FileRowBody(file, onClick, onLongClick, selected, downloaded, progress, subtitle, trailing, checked) }
 
 @Composable
 private fun FileRowBody(
@@ -116,6 +110,7 @@ private fun FileRowBody(
     progress: Float?,
     subtitle: String?,
     trailing: @Composable (() -> Unit)?,
+    checked: Boolean?,
 ) {
     ListRow(
         title = file.displayTitle,
@@ -123,6 +118,7 @@ private fun FileRowBody(
         onClick = onClick,
         onLongClick = onLongClick,
         selected = selected,
+        checked = checked,
         leading = {
             Thumbnail(file)
             RowProgress(progress)
@@ -142,7 +138,8 @@ fun androidx.compose.foundation.layout.BoxScope.RowProgress(progress: Float?) {
 /**
  * The one list row of the file lists: a 48 dp picture on the left (a check mark on it when
  * [selected]), the name and a small grey line under it, then [trailing]. [quiet] drops the
- * press ripple and the vibration on a long press.
+ * press ripple and the vibration on a long press. While a selection is open ([checked] is not
+ * null), every row shows its check box on the left (owner, 2027-01-01).
  */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
@@ -153,6 +150,7 @@ fun ListRow(
     onLongClick: (() -> Unit)? = null,
     selected: Boolean = false,
     quiet: Boolean = false,
+    checked: Boolean? = null,
     leading: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
@@ -161,16 +159,18 @@ fun ListRow(
     } else {
         Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick)
     }
-    Row(
+    Row(verticalAlignment = Alignment.CenterVertically) {
+      if (checked != null) androidx.compose.material3.Checkbox(checked, onCheckedChange = { onClick() }, Modifier.padding(start = 8.dp))
+      Row(
         Modifier
-            .fillMaxWidth()
+            .weight(1f)
             // Round corners on the selected row's #666666 box too (AGENTS.md).
             .clip(MaterialTheme.shapes.extraSmall)
             .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)
             .then(click)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-    ) {
+      ) {
         Box {
             leading()
             if (selected) Icon(Icons.Filled.CheckCircle, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.align(Alignment.TopEnd).size(18.dp))
@@ -185,6 +185,7 @@ fun ListRow(
             )
         }
         trailing()
+      }
     }
 }
 

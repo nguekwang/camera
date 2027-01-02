@@ -3,7 +3,6 @@ package dev.nguekwang.vnitas.ui.music
 import dev.nguekwang.vnitas.ui.files.rememberSelection
 import dev.nguekwang.vnitas.ui.files.SelectionBar
 import dev.nguekwang.vnitas.ui.files.FileStart
-import androidx.compose.foundation.combinedClickable
 import dev.nguekwang.vnitas.ui.common.HorreaActions
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -72,6 +71,8 @@ import dev.nguekwang.vnitas.ui.MarksViewModel
 import dev.nguekwang.vnitas.ui.QueryViewModel
 import dev.nguekwang.vnitas.ui.common.EmptyState
 import dev.nguekwang.vnitas.ui.common.FileRow
+import dev.nguekwang.vnitas.ui.common.ListRow
+import dev.nguekwang.vnitas.ui.files.SelectionRow
 import dev.nguekwang.vnitas.ui.common.SortMenu
 import dev.nguekwang.vnitas.ui.files.FileActionsSheet
 import java.io.File
@@ -217,9 +218,14 @@ private fun ArtistsList(a: Actions) {
 private fun PlaylistsList(a: Actions) {
     val lists by a.c.repository.playlists().collectAsState(initial = emptyList())
     var creating by remember { mutableStateOf(false) }
-    var deleting by remember { mutableStateOf<Long?>(null) }
+    // Picked playlists, by id (the shared selection: a long press starts it).
+    val selection = rememberSelection()
+    var deleting by remember { mutableStateOf<List<Long>>(emptyList()) }
+    SelectionRow(selection) {
+        IconButton(onClick = { deleting = lists.map { it.id }.filter { "$it" in selection.paths } }) { Icon(Icons.Filled.Delete, "Delete") }
+    }
     LazyColumn {
-        item {
+        if (!selection.active) item {
             // An action, not a record: centered (AGENTS.md).
             Box(Modifier.fillMaxWidth().clickable { creating = true }.padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
                 Icon(Icons.AutoMirrored.Filled.PlaylistAdd, "New playlist")
@@ -228,16 +234,14 @@ private fun PlaylistsList(a: Actions) {
         items(lists.size) { i ->
             val p = lists[i]
             // A left swipe asks to delete, the same as the file lists (owner, 2027-01-01).
-            dev.nguekwang.vnitas.ui.common.SwipeToDelete({ deleting = p.id }) { ListItem(
-                // Delete is asked on a long press, like the other lists: no delete symbol kept on
-                // every row (AGENTS.md: a control only when it is needed).
-                modifier = Modifier.combinedClickable(
-                    onClick = { a.nav.navigate("tracks/playlist/${p.id}") },
-                    onLongClick = { deleting = p.id },
-                ),
-                leadingContent = { Icon(Icons.AutoMirrored.Filled.QueueMusic, null) },
-                headlineContent = { Text(p.name) },
-                supportingContent = { Text("${p.count}") },
+            dev.nguekwang.vnitas.ui.common.SwipeToDelete({ deleting = listOf(p.id) }) { ListRow(
+                // A long press picks playlists, like the other lists; delete is then on the
+                // selection row (AGENTS.md: a control only when it is needed).
+                title = p.name, subtitle = "${p.count}",
+                onClick = { selection.tap("${p.id}") { a.nav.navigate("tracks/playlist/${p.id}") } },
+                onLongClick = { selection.toggle("${p.id}") },
+                checked = selection.checked("${p.id}"),
+                leading = { Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { Icon(Icons.AutoMirrored.Filled.QueueMusic, null) } },
             ) }
         }
     }
@@ -245,10 +249,12 @@ private fun PlaylistsList(a: Actions) {
         creating = false
         a.run { a.c.repository.createPlaylist(name) }
     }
-    deleting?.let { id ->
-        ConfirmDialog(Icons.Filled.Delete, lists.firstOrNull { it.id == id }?.name, onDismiss = { deleting = null }) {
-            deleting = null
-            a.run { a.c.repository.deletePlaylist(id) }
+    if (deleting.isNotEmpty()) {
+        val gone = deleting
+        ConfirmDialog(Icons.Filled.Delete, gone.singleOrNull()?.let { id -> lists.firstOrNull { it.id == id }?.name } ?: "${gone.size}", onDismiss = { deleting = emptyList() }) {
+            deleting = emptyList()
+            selection.clear()
+            a.run { gone.forEach { a.c.repository.deletePlaylist(it) } }
         }
     }
 }

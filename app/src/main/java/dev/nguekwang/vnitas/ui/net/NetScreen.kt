@@ -77,6 +77,8 @@ import dev.nguekwang.vnitas.net.NetKind
 import dev.nguekwang.vnitas.net.NetQueue
 import dev.nguekwang.vnitas.net.NetSort
 import dev.nguekwang.vnitas.net.NetSource
+import dev.nguekwang.vnitas.ui.files.SelectionRow
+import dev.nguekwang.vnitas.ui.files.rememberSelection
 import dev.nguekwang.vnitas.ui.Actions
 import dev.nguekwang.vnitas.ui.common.Clearance
 import dev.nguekwang.vnitas.ui.common.AppAlertDialog
@@ -198,7 +200,9 @@ fun NetSources(
     onRemove: (NetSource) -> Unit = {},
 ) {
     var text by rememberSaveable { mutableStateOf("") }
-    var removing by remember { mutableStateOf<NetSource?>(null) }
+    // Picked sources, by key (the shared selection: a long press starts it).
+    val selection = rememberSelection()
+    var removing by remember { mutableStateOf<List<NetSource>>(emptyList()) }
     val keyboard = LocalSoftwareKeyboardController.current
     // Only an address, a handle or an ID can be added; anything else just narrows the list below.
     val typed = NetSource.of(text)
@@ -220,11 +224,15 @@ fun NetSources(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).semantics { contentDescription = "Address, handle or ID" },
         )
         val own = sources.filter { s -> listOf(s.name, s.key, s.channelId.orEmpty()).any { it.contains(text.trim(), ignoreCase = true) } }
+        SelectionRow(selection) {
+            IconButton(onClick = { removing = sources.filter { it.key in selection.paths } }) { Icon(Icons.Filled.Delete, "Delete") }
+        }
         LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
             items(own, key = { it.key }) { s ->
                 ListRow(
                     title = s.name, subtitle = s.about,
-                    onClick = { onOpen(s) }, onLongClick = { removing = s }, quiet = true,
+                    onClick = { selection.tap(s.key) { onOpen(s) } }, onLongClick = { selection.toggle(s.key) },
+                    checked = selection.checked(s.key), quiet = true,
                     leading = {
                         Box(Modifier.size(40.dp).clip(CircleShape).background(DarkGray), contentAlignment = Alignment.Center) {
                             if (s.isChannel) Text(s.name.removePrefix("@").take(1).uppercase()) else Icon(Icons.Filled.Public, null)
@@ -234,10 +242,12 @@ fun NetSources(
             }
         }
     }
-    removing?.let { s ->
-        ConfirmDialog(Icons.Filled.Delete, s.name, { removing = null }, danger = true) {
-            removing = null
-            onRemove(s)
+    if (removing.isNotEmpty()) {
+        val gone = removing
+        ConfirmDialog(Icons.Filled.Delete, gone.singleOrNull()?.name ?: "${gone.size}", { removing = emptyList() }, danger = true) {
+            removing = emptyList()
+            selection.clear()
+            gone.forEach(onRemove)
         }
     }
 }
