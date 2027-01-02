@@ -47,7 +47,7 @@ Android app ──(B2 application key, HTTPS)──> B2 API          list, uploa
 
 1. Install the APK and open it
 2. Open the temperatio tab (the rightmost bottom tab). Enter the keyID, the applicationKey and the bucket name. The folder is optional (empty = the whole bucket, or the key's folder)
-3. Tap Save and test connection. When the bucket name and permission (read only, or read and write) appear, tap manual sync at the top of temperatio. After that, the list is also refreshed automatically every hour
+3. Tap Save and test connection. When the bucket name and permission (read only, or read and write) appear, tap the sync button (the turning arrow) beside it. After that, the list is also refreshed automatically every hour
 4. On Android 13 and later, the app asks for notification permission. Allowing it lets you control music from the notification shade and the lock screen
 5. To remove the key from the phone, tap the key-off button in temperatio. To stop the key everywhere, delete it in the Backblaze console
 

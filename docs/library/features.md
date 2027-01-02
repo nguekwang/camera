@@ -10,7 +10,7 @@ What was built for each chapter of the specification, and where it lives. For ch
 | Paging | Backend up to 10,000 per page, app sync 5,000 per page, 500 at a time into the DB. Screens load 60 at a time with Paging 3 | `SyncEngine.kt`, `LibraryRepository.kt` |
 | Tens to hundreds of thousands of files | The whole list is never held in memory. Checked with 100,000 files (test) | `SyncEngineTest` |
 | Room cache | Shows the previous list right away. Sync deletes only files no longer found, and keeps titles and other data for unchanged files | `data/db/` |
-| Manual and periodic refresh | Refresh button on Home and manual sync in temperatio; periodic WorkManager job (1 to 24 hours) | `data/work/Workers.kt` |
+| Manual and periodic refresh | Sync button in temperatio; periodic WorkManager job (1 to 24 hours) | `data/work/Workers.kt` |
 | Download and Range streaming | Directly from B2 with a time-limited token. Seeking fetches only the needed part with Range. Parts already read come from the on-device cache | `DownloadAuth.kt`, `AppContainer.kt`, `RangeCacheTest` |
 | Search | File name, title, artist, album, folder name | `FileQuery.kt` |
 
@@ -29,7 +29,7 @@ What was built for each chapter of the specification, and where it lives. For ch
 ## 3. Home screen
 
 - Eight categories (videos, music, photos, folders)
-- Bottom tabs on the one screen, switching in place (`Tabs.kt`, `MainActivity.kt`): fons (the camera screen), officina (the studio), horrea (storage) and temperatio (the settings). horrea has a row of symbols at the top for videos, music, photos and files (`ui/horrea/HorreaScreen.kt`). Manual sync and the last sync time are at the top of Settings (`ui/home/HomeScreen.kt` HomePanel)
+- Bottom tabs on the one screen, switching in place (`Tabs.kt`, `MainActivity.kt`): fons (the camera screen), officina (the studio), horrea (storage) and temperatio (the settings). horrea has a row of symbols at the top for videos, music, photos and files (`ui/horrea/HorreaScreen.kt`). Sync is a button in the B2 frame of temperatio
 - Thumbnail rows for recently played and recently added. Sync status and failures are shown
 - Dark theme only. There is no light theme and no setting to switch
 - The UI language is English only, whatever the device language
@@ -79,6 +79,18 @@ Grid (lazy loading), all or by folder, full view, pinch zoom (1x to 5x), draggin
 - Upload: pick files on the device (several allowed) from the bottom right of the folder view. Sent in the background
 - New folder
 
+### 7-1. indago: saving from the web (0.85.0)
+
+Channels and pages on the web, for saving what they list (`ui/net/`, `net/`). The tab lists them; a tap opens one, a long press removes it. The one field at the top narrows the list while typing. Its globe (or the keyboard's search key) adds a YouTube channel by handle (`@name`), channel ID (`UC...`) or address, or the address of any page yt-dlp can read; anything else is a name, looked for on YouTube: channels, songs and videos, and playlists, each added by a tap. YouTube Music's artists, albums, playlists and songs work by their address too; they are read from YouTube, where they have the same ID. The channels YouTube makes for artists by itself ("{name} - Topic") list nothing there, so they show up empty and a search leaves them out.
+
+- Any other site: paste the address of a page, video or sound file. It opens at once, and when it holds one thing that is picked already, so only the save button is left. What works is what yt-dlp knows (about 1,750 sites, and pages with plain media on them). Not possible: sites with copy protection (DRM: Netflix, Spotify and the like), and what needs a login
+- Channel ID: YouTube's own ID of the channel (`UC...`) is looked up from whatever was typed (also the owner's from a video or playlist address), shown under the name and kept. Channels are read by it, so one that changes its handle is still found, and one added by both handle and ID stays once. Without a network it is looked up the next time the tab opens
+- A channel's videos, shorts and live streams are one list, newest first: it is the playlist of all uploads, whose address is made from the channel ID
+
+- Filter: video, short or live, title has, title has not (regular expressions, or plain text with `.*` off), minutes, date, views. The box at the top picks all that the filter shows, without what was saved before. An entry whose value the site does not give does not pass a filter on that value. YouTube's list gives dates only as an estimate
+- Save: the save button asks for the video (MP4, up to 1080p) or only its sound (M4A; an MP3, FLAC, WAV or Opus file stays what it is), to `local://net/YYYYMMDD_{channel}/` or to the same folders on B2. One after another in the background. A file for B2 is first downloaded to the app's cache, and deleted there once it is on B2. File names are the time of saving; the title and artist are written into the file
+- All of it runs on the phone: yt-dlp, Python, QuickJS and FFmpeg are packed in the app ([youtubedl-android](https://github.com/yausername/youtubedl-android), GPL-3.0; about 53 MB of the APK). The yt-dlp script is replaced by its newest official release at most once a day, checked against the release's SHA-256, because sites change and an old one stops working
+
 ### 7-2. Files on the device (0.4.0, `ui/local/LocalScreen.kt`, `data/local/`)
 
 Opened as `local://` (see above). Works with the files in its root (the folder chosen on the temperatio tab; the whole device until one is chosen), up to the space of the device, not on B2.
@@ -101,7 +113,7 @@ List (Room), thumbnails and photos (Coil disk cache; video thumbnails are saved 
 
 ## 9. temperatio (settings)
 
-No headings: groups are set apart by space, with no line. From the top: manual sync with the time of the last sync, and the reason of a failed sync in two lines (what went wrong, what to do); B2 keyID, applicationKey and bucket, then Connect (save and test: shows bucket, permission and download host) and Guide side by side; GitHub token, then Connect (save and check) and Guide side by side. In both sections the two buttons are the same width and color and together as wide as the fields (`KeyButtons` in `ui/settings/Guide.kt`). Each Guide opens a full-screen page (`ui/settings/Guide.kt`) with two parts, First time (register the key on that device's terminal: Termux or the Arch PC) and From the second time (only show it), in numbered steps, each command with its own copy button; install commands sit under one step as "On Arch" and "On Termux", and the web pages (Application Keys, Device activation) are links in the step text. The B2 key is made in the B2 web console (Application Keys, limited to the one bucket); the first-time rclone command asks for it with `read`, so no key is in a command or the shell history; the camera's folders; app version.
+Four sub tabs (`TemperatioScreen.kt`), no headings, each group in a round-cornered frame, with no line. Connections: B2, GitHub, this phone (the local:// root). Space: the same three, each with its total, a bar and its parts (B2 as of the last sync; GitHub's own rough count for the repositories the token can write to; the files under the local:// root). History (`HistoryTab.kt`): one row for each connect, sync and app update (target, time, status), newest first; a tap on Target or Status filters by it, a tap on a row shows the rest. Version: the app's version (a tap updates). The B2 frame has the sync button between Connect and the key's web page, and the reason of a failed sync in two lines (what went wrong, what to do). Fields: B2 keyID, applicationKey and bucket, then Connect (save and test: shows bucket, permission and download host) and the key's web page side by side; GitHub token, then Connect (save and check) and the token's web page side by side. In both sections the two buttons are the same width and color and together as wide as the fields (`KeyButtons` in `ui/temperatio/KeyButtons.kt`). The web page opens in the browser: Backblaze's Application Keys, and GitHub's form for a new fine-grained token. The B2 key is made in the B2 web console (Application Keys, limited to the one bucket); the camera's folders; app version.
 
 The list is always synced automatically every hour, and always from the whole bucket. Shuffle and repeat are changed in the music player, the video speed in the video player (it is kept for the next video). The applicationKey is shown as `********` after saving. There are no favorites (owner, 2026-12-31).
 

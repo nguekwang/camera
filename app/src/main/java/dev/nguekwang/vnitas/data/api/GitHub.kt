@@ -14,6 +14,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -25,7 +26,7 @@ import java.io.File
 import java.io.IOException
 
 /** A repository the token can reach. */
-data class GhRepo(val fullName: String, val defaultBranch: String, val private: Boolean, val canPush: Boolean)
+data class GhRepo(val fullName: String, val defaultBranch: String, val private: Boolean, val canPush: Boolean, val bytes: Long = 0)
 
 /** One entry of a folder in a repository. */
 data class GhEntry(val name: String, val path: String, val dir: Boolean, val sha: String)
@@ -70,6 +71,8 @@ class GitHub(
                     defaultBranch = r.s("default_branch") ?: "main",
                     private = r["private"]?.jsonPrimitive?.booleanOrNull ?: false,
                     canPush = r["permissions"]?.jsonObject?.get("push")?.jsonPrimitive?.booleanOrNull ?: false,
+                    // In KB, and counted by GitHub now and then only.
+                    bytes = (r["size"]?.jsonPrimitive?.longOrNull ?: 0) * 1024,
                 )
             }
             if (arr.size < 100) break
