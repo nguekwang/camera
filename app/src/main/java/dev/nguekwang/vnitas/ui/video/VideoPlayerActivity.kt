@@ -1,7 +1,22 @@
 package dev.nguekwang.vnitas.ui.video
 
-import dev.nguekwang.vnitas.ui.common.ViewerBar
-import dev.nguekwang.vnitas.ui.common.FillButton
+import dev.nguekwang.vnitas.ui.common.NoticeSnackbar
+import dev.nguekwang.vnitas.ui.common.Viewer
+import dev.nguekwang.vnitas.ui.common.ViewerChrome
+import dev.nguekwang.vnitas.ui.common.ViewerError
+import dev.nguekwang.vnitas.ui.common.ViewerLoading
+import dev.nguekwang.vnitas.ui.common.swipeSideways
+import dev.nguekwang.vnitas.ui.Actions
+import dev.nguekwang.vnitas.ui.PlayerConnection
+import dev.nguekwang.vnitas.core.MediaKind
+import dev.nguekwang.vnitas.data.db.MediaFile
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.media3.ui.PlayerControlView
+import androidx.navigation.compose.rememberNavController
 import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.filled.*
 import android.content.pm.ActivityInfo
@@ -64,8 +79,11 @@ import dev.nguekwang.vnitas.ui.theme.LightGray
  * Full-screen video player. Streams from B2 with Range requests through the
  * shared media cache, so seeking fetches only the needed bytes. Survives
  * rotation (configChanges in the manifest) without rebuffering. The player and its controls
- * come from [AppPlayer], the same as the snaps opened from the fons tab. With another app in
- * front or the screen off the sound plays on ([ScreenPlayback]); going back stops it.
+ * come from [AppPlayer], the same as the snaps opened from the fons tab; the list it moves
+ * through, the row over the picture, the details, the file menu, waiting and failing are the
+ * photo viewer's ([Viewer], [ViewerChrome]). A swipe to the left or right goes to the next or
+ * previous video, as in the snaps. With another app in front or the screen off the sound plays
+ * on ([ScreenPlayback]); going back stops it.
  */
 @UnstableApi
 class VideoPlayerActivity : ComponentActivity() {
@@ -78,6 +96,17 @@ class VideoPlayerActivity : ComponentActivity() {
     private var title by mutableStateOf("")
     private var controlsVisible by mutableStateOf(true)
     private var speed by mutableStateOf(1.0f)
+
+    /** The videos of the list by path, and the one being watched. */
+    private var files: Map<String, MediaFile> = emptyMap()
+    private var current by mutableStateOf<MediaFile?>(null)
+
+    /** Waiting for the list or for the next part of the video. */
+    private var waiting by mutableStateOf(true)
+
+    /** The details are open: the controls stay until they are closed. */
+    private var infoOpen by mutableStateOf(false)
+    private var view: PlayerView? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -99,6 +128,10 @@ class VideoPlayerActivity : ComponentActivity() {
                 if (!isPlaying) savePosition()
             }
 
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                waiting = playbackState == Player.STATE_BUFFERING
+            }
+
             override fun onPlayerError(e: PlaybackException) {
                 savePosition()
                 error = ErrorText.of(e)
@@ -106,6 +139,7 @@ class VideoPlayerActivity : ComponentActivity() {
 
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 title = mediaItem?.mediaMetadata?.title?.toString() ?: ""
+                current = files[mediaItem?.mediaId]
                 error = null
                 mediaItem?.let { lifecycleScope.launch { c.repository.recordPlay(it.mediaId) } }
             }
@@ -124,12 +158,13 @@ class VideoPlayerActivity : ComponentActivity() {
         lifecycleScope.launch {
             try {
                 val file = c.repository.get(path) ?: throw dev.nguekwang.vnitas.core.UserError("File not found. Refresh the list")
-                val siblings = c.repository.siblings(file)
-                val at = siblings.indexOfFirst { it.path == path }.coerceAtLeast(0)
+                val (query, at) = Viewer.list(c, intent.getIntExtra(EXTRA_QUERY, 0), intent.getIntExtra(EXTRA_INDEX, -1), path, MediaKind.VIDEO)
                 val from = (at - 200).coerceAtLeast(0)
-                val window = if (siblings.isEmpty()) listOf(file) else siblings.subList(from, (from + 400).coerceAtMost(siblings.size))
+                val window = c.repository.list(query.copy(limit = from + 400)).drop(from).take(400)
+                    .takeIf { list -> list.any { it.path == path } } ?: listOf(file)
+                files = window.associateBy { it.path }
                 val items = window.map { MediaItems.playable(c, it, withSubtitles = true) }
-                val index = window.indexOfFirst { it.path == path }.coerceAtLeast(0)
+                val index = window.indexOfFirst { it.path == path }
                 val pos = c.repository.position(path)
                 player.setMediaItems(items, index, pos)
                 speed = c.settings.current().videoSpeed
@@ -137,6 +172,7 @@ class VideoPlayerActivity : ComponentActivity() {
                 player.prepare()
                 player.play()
             } catch (e: Exception) {
+                waiting = false
                 error = ErrorText.of(e)
             }
         }
@@ -149,33 +185,48 @@ class VideoPlayerActivity : ComponentActivity() {
 
         setContent {
             VNITASTheme {
-                Box(Modifier.fillMaxSize().background(Ground)) {
+                val scope = rememberCoroutineScope()
+                val snackbar = remember { SnackbarHostState() }
+                val nav = rememberNavController()
+                val actions = remember { Actions(c, PlayerConnection(this), nav, this, scope, snackbar) }
+                Box(
+                    Modifier.fillMaxSize().background(Ground)
+                        .swipeSideways(enabled = true, own = { at -> view?.let { AppPlayer.onTimeBar(it, at.y) } == true }) {
+                            if (it > 0) player.seekToNextMediaItem() else player.seekToPreviousMediaItem()
+                        },
+                ) {
                     AndroidView(
                         modifier = Modifier.fillMaxSize(),
                         factory = { ctx ->
                             AppPlayer.view(ctx, this@VideoPlayerActivity.player, onControls = { controlsVisible = it }, onFullscreen = { setFullscreen(it) })
+                                .also { view = it }
                         },
+                        update = { it.controllerShowTimeoutMs = if (infoOpen) 0 else PlayerControlView.DEFAULT_SHOW_TIMEOUT_MS },
                     )
-                    if (controlsVisible) {
-                        ViewerBar(title) { SpeedButton(speed) { player.setPlaybackSpeed(it) } }
-                    }
+                    if (waiting && error == null) ViewerLoading()
                     error?.let { msg ->
-                        Column(
-                            Modifier.align(Alignment.Center).clip(MaterialTheme.shapes.extraLarge).background(Ground).padding(24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Icon(Icons.Filled.Warning, null, tint = LightGray)
-                            Text(msg, color = LightGray, textAlign = dev.nguekwang.vnitas.ui.common.alignFor(msg))
-                            FillButton(onClick = {
-                                error = null
-                                player.prepare()
-                                player.play()
-                            }) { Icon(Icons.Filled.Refresh, "Retry") }
+                        ViewerError(Icons.Filled.Warning, "Cannot play", msg) {
+                            error = null
+                            player.prepare()
+                            player.play()
                         }
                     }
+                    ViewerChrome(actions, current, controlsVisible, title, onInfo = { infoOpen = it }, onChanged = { dropIfGone() }) {
+                        SpeedButton(speed) { player.setPlaybackSpeed(it) }
+                    }
+                    // Only failures of the file menu show here (AGENTS.md: a success is not announced).
+                    SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding()) { NoticeSnackbar(it) }
                 }
             }
+        }
+    }
+
+    /** After the file menu: a video that was renamed, moved or deleted leaves the list, and the next one plays. */
+    private fun dropIfGone() {
+        val id = player.currentMediaItem?.mediaId ?: return
+        lifecycleScope.launch {
+            if (c.repository.get(id) != null || player.currentMediaItem?.mediaId != id) return@launch
+            if (player.mediaItemCount <= 1) finish() else player.removeMediaItem(player.currentMediaItemIndex)
         }
     }
 
@@ -214,5 +265,9 @@ class VideoPlayerActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_PATH = "path"
+
+        /** The list the video was opened from ([dev.nguekwang.vnitas.ui.QueryHolder]) and where it is in it; both may be left out. */
+        const val EXTRA_QUERY = "query"
+        const val EXTRA_INDEX = "index"
     }
 }

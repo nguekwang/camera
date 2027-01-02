@@ -92,6 +92,14 @@ object AppPlayer {
             findViewById<ComposeView>(R.id.player_time)?.setContent { VNITASTheme { PlayerTime(player) } }
         }
 
+    /** Whether [y] of [view] is at its time bar while that shows: a sideways drag there moves through the video. */
+    fun onTimeBar(view: PlayerView, y: Float): Boolean {
+        val bar = view.findViewById<View>(androidx.media3.ui.R.id.exo_progress)?.takeIf { it.isShown } ?: return false
+        val at = android.graphics.Rect(0, 0, bar.width, bar.height)
+        view.offsetDescendantRectToMyCoords(bar, at)
+        return y >= at.top && y <= at.bottom
+    }
+
     /**
      * Media3's symbols and time bar are pure white in its own files. Pure white is not used in
      * the app (owner, 2026-12-31), so every symbol is tinted light gray 3 (#F3F3F3) (shuffle and

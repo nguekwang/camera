@@ -2,7 +2,10 @@ package dev.nguekwang.vnitas.ui.photo
 
 import dev.nguekwang.vnitas.ui.files.rememberSelection
 import dev.nguekwang.vnitas.ui.files.SelectionBar
-import dev.nguekwang.vnitas.ui.common.ViewerBar
+import dev.nguekwang.vnitas.ui.common.Viewer
+import dev.nguekwang.vnitas.ui.common.ViewerChrome
+import dev.nguekwang.vnitas.ui.common.ViewerError
+import dev.nguekwang.vnitas.ui.common.ViewerLoading
 import dev.nguekwang.vnitas.ui.common.HorreaActions
 import dev.nguekwang.vnitas.ui.common.HorreaHeader
 import dev.nguekwang.vnitas.ui.common.ToolRow
@@ -191,39 +194,23 @@ class ViewerViewModel(c: AppContainer, query: FileQuery, start: Int) : ViewModel
 @UnstableApi
 @Composable
 fun PhotoViewerScreen(a: Actions, queryId: Int, index: Int, path: String) {
-    // Work out the list and where the photo is in it.
-    val resolved by produceState<Pair<FileQuery, Int>?>(null, queryId, index, path) {
-        var q = dev.nguekwang.vnitas.ui.QueryHolder.get(queryId)
-        var i = index
-        if (q == null || i < 0) {
-            val file = a.c.repository.get(path)
-            if (q != null && file != null) {
-                i = a.c.repository.list(q.copy(limit = 20000)).indexOfFirst { it.path == path }
-            }
-            if (q == null || i < 0) {
-                q = FileQuery(kinds = setOf(MediaKind.IMAGE), parent = file?.parent ?: "", sort = SortOrder.NAME)
-                i = a.c.repository.list(q).indexOfFirst { it.path == path }.coerceAtLeast(0)
-            }
-        }
-        value = q to i
-    }
+    // The list and where the photo is in it.
+    val resolved by produceState<Pair<FileQuery, Int>?>(null, queryId, index, path) { value = Viewer.list(a.c, queryId, index, path, MediaKind.IMAGE) }
     val r = resolved
     if (r == null) {
-        Box(Modifier.fillMaxSize().background(Ground), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        ViewerLoading(Modifier.background(Ground))
         return
     }
     val vm: ViewerViewModel = viewModel(key = "viewer:${r.first}:${r.second}") { ViewerViewModel(a.c, r.first, r.second) }
     val items = vm.items.collectAsLazyPagingItems()
     if (items.itemCount == 0) {
-        Box(Modifier.fillMaxSize().background(Ground), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        ViewerLoading(Modifier.background(Ground))
         return
     }
     val pager = rememberPagerState(initialPage = r.second.coerceIn(0, items.itemCount - 1)) { items.itemCount }
     var chrome by remember { mutableStateOf(true) }
     var zoomed by remember { mutableStateOf(false) }
     var slideshow by remember { mutableStateOf(false) }
-    var showInfo by remember { mutableStateOf(false) }
-    var menuFor by remember { mutableStateOf<String?>(null) }
     val current = items.peek(pager.currentPage)
 
     LaunchedEffect(slideshow, pager.currentPage) {
@@ -235,35 +222,14 @@ fun PhotoViewerScreen(a: Actions, queryId: Int, index: Int, path: String) {
     Box(Modifier.fillMaxSize().background(Ground)) {
         HorizontalPager(state = pager, userScrollEnabled = !zoomed, beyondViewportPageCount = 1, key = { it }) { page ->
             val f = items[page]
-            if (f == null) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            if (f == null) ViewerLoading()
             else ZoomableImage(Thumb(f), f.name, f.path, onTap = { chrome = !chrome }, onZoomChanged = { if (page == pager.currentPage) zoomed = it })
         }
-        if (chrome && current != null) {
-            ViewerBar(current.name) {
-                    IconButton(onClick = { slideshow = !slideshow }) {
-                        Icon(if (slideshow) Icons.Filled.Pause else Icons.Filled.Slideshow, "Slideshow", tint = LightGray)
-                    }
-                    IconButton(onClick = { showInfo = !showInfo }) { Icon(Icons.Filled.Info, "Details", tint = LightGray) }
-                    // The menu's actions are B2's; a file of this phone is managed in local://.
-                    if (!LocalMedia.isLocal(current.path)) IconButton(onClick = { menuFor = current.path }) { Icon(Icons.Filled.MoreVert, "Other", tint = LightGray) }
+        ViewerChrome(a, current, chrome) {
+            IconButton(onClick = { slideshow = !slideshow }) {
+                Icon(if (slideshow) Icons.Filled.Pause else Icons.Filled.Slideshow, "Slideshow", tint = LightGray)
             }
-            if (showInfo) PhotoInfo(a, current, Modifier.align(Alignment.BottomCenter))
         }
-    }
-    menuFor?.let { FileActionsSheet(a, listOf(it), onDismiss = { menuFor = null }) }
-}
-
-@UnstableApi
-@Composable
-private fun PhotoInfo(a: Actions, f: MediaFile, modifier: Modifier) {
-    val taken by produceState(f.takenAt, f.path) { value = f.takenAt ?: PhotoExif.takenAt(a.c, f) }
-    // A rounded panel (AGENTS.md). The name is centered; the lines under it are records, left-aligned.
-    Column(modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).background(Ground).navigationBarsPadding().padding(16.dp)) {
-        Text(f.name, color = LightGray, style = MaterialTheme.typography.titleSmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth())
-        InfoLine(Icons.Filled.PhotoCamera, taken?.let { Format.date(it) } ?: "?", "Taken", LightGray)
-        InfoLine(Icons.Filled.Update, Format.date(f.modified), "Modified", LightGray)
-        InfoLine(Icons.Filled.Straighten, Format.size(f.size), "Size", LightGray)
-        InfoLine(Icons.Filled.Folder, "/" + f.parent.trimStart('/'), "Location", LightGray)
     }
 }
 
@@ -322,12 +288,8 @@ fun ZoomableImage(model: Any, description: String, key: Any, onTap: () -> Unit, 
                 translationX = offset.x
                 translationY = offset.y
             },
-            loading = { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() } },
-            error = {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.BrokenImage, "This photo cannot be shown", tint = LightGray, modifier = Modifier.size(56.dp))
-                }
-            },
+            loading = { ViewerLoading() },
+            error = { ViewerError(Icons.Filled.BrokenImage, "This photo cannot be shown") },
         )
     }
 }

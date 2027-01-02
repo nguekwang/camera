@@ -37,7 +37,9 @@ What was built for each chapter of the specification, and where it lives. For ch
 
 ## 4. Video player (`ui/video/VideoPlayerActivity.kt`)
 
-List (thumbnail grid, sorting), full screen, play/pause, seek bar, 10 seconds back/forward, playback speed (player settings button; initial value in temperatio), previous/next video (videos in the same folder), saving the playback position and resuming, keeps playing across rotation, full-screen button in landscape, subtitles (embedded in MKV and similar, and .srt/.vtt/.ass/.ssa/.ttml with the same name), display of network errors and unsupported codecs with retry.
+List (thumbnail grid, sorting), full screen, play/pause, seek bar, 10 seconds back/forward, playback speed (player settings button; initial value in temperatio), previous/next video (the list it was opened from, as the photo viewer does; without one, the videos in the same folder by name), left/right swipe to the next or previous video (not from the seek bar), saving the playback position and resuming, keeps playing across rotation, full-screen button in landscape, subtitles (embedded in MKV and similar, and .srt/.vtt/.ass/.ssa/.ttml with the same name), display of network errors and unsupported codecs with retry.
+
+Shared with the photo viewer (`ui/common/Viewer.kt`): the list to move through, the thin row with the name, the details symbol (name, length, modified, size, location, in a panel under the row; the controls stay while it is open), the file menu for a B2 file (a video that was renamed, moved or deleted leaves the list and the next one plays), the waiting circle and the failure symbol.
 
 ## 5. Music player
 
