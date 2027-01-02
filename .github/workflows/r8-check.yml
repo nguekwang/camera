@@ -2,7 +2,8 @@ name: r8-check
 
 # Opens every tab of the release build after R8 on an emulator (app/src/androidTest), so code
 # that R8 removed or renamed but is still needed fails here instead of on the phone.
-# Runs on every pull request and on main.
+# Runs on every pull request and on main. On main it is skipped when the pull request held
+# exactly the same files and passed this check.
 on:
   push:
     branches:
@@ -12,9 +13,45 @@ on:
 
 permissions:
   contents: read
+  actions: read
+  pull-requests: read
+
+# A new commit on a pull request stops the run of the commit before it. Runs on main and runs
+# started by hand are never stopped.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
+  # Looks whether the pull request already passed with the same files. If this fails, the
+  # checks below run.
+  checked:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      done: ${{ steps.look.outputs.done }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Look for the pull request's own check
+        id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head=$(.github/same-as-pr.sh)
+          if [ -z "$head" ]; then echo "Checking."; exit 0; fi
+          passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/r8-check.yml/runs?head_sha=$head&event=pull_request&status=success" --jq '.total_count') || true
+          if [ "${passed:-0}" -gt 0 ]; then
+            echo "$head passed with the same files; nothing to check."
+            echo "done=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "$head has not passed; checking."
+          fi
+
   emulator:
+    needs: checked
+    if: ${{ !cancelled() && needs.checked.outputs.done != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -54,10 +91,13 @@ jobs:
           name: r8-check-report
           path: app/build/reports/androidTests/
 
-  # Plays a video, a snap, a studio song and a studio movie with the screen off and the phone in
+  # Shows a picture in a document's preview (DocPictureTest), then
+  # plays a video, a snap, a studio song and a studio movie with the screen off and the phone in
   # deep sleep (SleepPlaybackTest). On the debug build: R8 removes classes the test tools need.
   # Started with adb, so that only "OK (n tests)" from the phone's side counts.
   sleep-playback:
+    needs: checked
+    if: ${{ !cancelled() && needs.checked.outputs.done != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -90,6 +130,6 @@ jobs:
             adb install -r app/build/outputs/apk/debug/app-debug.apk
             adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             adb logcat -c
-            timeout 480 adb shell am instrument -w -e timeout_msec 130000 -e class dev.nguekwang.vnitas.SleepPlaybackTest dev.nguekwang.camera.test/androidx.test.runner.AndroidJUnitRunner | tee test-result.txt
-            adb logcat -d | grep -E 'E AndroidRuntime|SleepPlayback|W MovieEditor|E CompositionPlayer' | head -150 || true
+            timeout 480 adb shell am instrument -w -e timeout_msec 130000 -e class dev.nguekwang.vnitas.DocPictureTest,dev.nguekwang.vnitas.SleepPlaybackTest dev.nguekwang.camera.test/androidx.test.runner.AndroidJUnitRunner | tee test-result.txt
+            adb logcat -d | grep -E 'E AndroidRuntime|SleepPlayback|PhoneTest|W MovieEditor|E CompositionPlayer' | head -150 || true
             grep -E '^OK \([1-9][0-9]* tests?\)' test-result.txt

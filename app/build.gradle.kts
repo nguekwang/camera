@@ -24,8 +24,8 @@ android {
         applicationId = "dev.nguekwang.camera"
         minSdk = 26
         targetSdk = 37
-        versionCode = 95
-        versionName = "0.84.0"
+        versionCode = 98
+        versionName = "0.85.0"
     }
 
     // Release builds are signed in GitHub Actions (.github/workflows/release.yml).
@@ -63,6 +63,15 @@ android {
     // The emulator tests (app/src/androidTest) run on r8check; the Robolectric tests stay on debug.
     // SleepPlaybackTest runs with -PtestBuildType=debug (.github/workflows/r8-check.yml).
     testBuildType = (findProperty("testBuildType") as String?) ?: "r8check"
+
+    // The app's real version. The release workflow gives it (-PappVersion=0.84.3), so do not
+    // raise one in a pull request. The two version lines in defaultConfig above have no effect;
+    // they stay only so that pull requests that still change them merge without a conflict.
+    // 0.84.3 has the code 84003.
+    val appVersion = property("appVersion") as String
+    val numbers = appVersion.split('.').map { it.toInt() }
+    defaultConfig.versionCode = numbers[0] * 1_000_000 + numbers[1] * 1_000 + (numbers.getOrNull(2) ?: 0)
+    defaultConfig.versionName = appVersion
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

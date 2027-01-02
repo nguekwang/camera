@@ -40,7 +40,7 @@ class ScreenPlayback(context: Context, private val player: Player, screen: Class
         }
     }
 
-    private val session = MediaSession.Builder(app, player)
+    private val session = MediaSession.Builder(app, SessionPlayer(player))
         .setId("screen-${UUID.randomUUID()}")
         .setSessionActivity(
             PendingIntent.getActivity(

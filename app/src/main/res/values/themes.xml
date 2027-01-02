@@ -23,6 +23,15 @@
         <item name="buttonStyle">@style/Widget.VNITAS.Button</item>
         <item name="android:buttonStyle">@style/Widget.VNITAS.Button</item>
         <item name="alertDialogTheme">@style/Theme.VNITAS.Dialog</item>
+        <item name="android:windowAnimationStyle">@style/Animation.VNITAS</item>
+    </style>
+
+    <!-- The video player opens and closes with the movement of every other screen (ui/Slide.kt). -->
+    <style name="Animation.VNITAS" parent="@android:style/Animation.Activity">
+        <item name="android:activityOpenEnterAnimation">@anim/slide_open</item>
+        <item name="android:activityOpenExitAnimation">@anim/slide_cover</item>
+        <item name="android:activityCloseEnterAnimation">@anim/slide_uncover</item>
+        <item name="android:activityCloseExitAnimation">@anim/slide_close</item>
     </style>
 
     <style name="Widget.VNITAS.Button" parent="Widget.AppCompat.Button">

@@ -95,10 +95,13 @@ fun FileActionsSheet(a: Actions, paths: List<String>, onDismiss: () -> Unit, onC
         // No see-through shade behind the sheet (owner, 2026-12-31): a #666666 outline marks its edge.
         ModalBottomSheet(
             onDismissRequest = onDismiss,
+            // Material shrinks the sheet during the back gesture; the BackHandler below closes it without that.
+            properties = androidx.compose.material3.ModalBottomSheetProperties(shouldDismissOnBackPress = false),
             scrimColor = androidx.compose.ui.graphics.Color.Transparent,
             modifier = Modifier.border(1.dp, dev.nguekwang.vnitas.ui.theme.DarkGray, BottomSheetDefaults.ExpandedShape),
         ) {
             dev.nguekwang.vnitas.ui.common.NoDimBehind()
+            androidx.activity.compose.BackHandler(onBack = onDismiss)
             Column(Modifier.navigationBarsPadding()) {
                 Text(
                     single?.name ?: "${files.size}",
@@ -210,7 +213,6 @@ private fun ActionGrid(items: List<Triple<ImageVector, String, () -> Unit>>) {
 @Composable
 fun MoveDialog(a: Actions, start: String, onDismiss: () -> Unit, onMove: (String) -> Unit) {
     var dest by remember { mutableStateOf(start) }
-    val children by a.c.repository.subfolders(dest).collectAsState(initial = emptyList())
     AppAlertDialog(
         onDismissRequest = onDismiss,
         title = { DialogTitle(Icons.AutoMirrored.Filled.DriveFileMove) },
@@ -220,21 +222,9 @@ fun MoveDialog(a: Actions, start: String, onDismiss: () -> Unit, onMove: (String
                     value = dest, onValueChange = { dest = it }, singleLine = true,
                     leadingIcon = { Icon(Icons.Filled.Folder, null) }, prefix = { Text("/") },
                 )
-                LazyColumn(Modifier.padding(top = 8.dp)) {
-                    if (dest.isNotEmpty()) item {
-                        ListItem(
-                            modifier = Modifier.clickable { dest = MediaTypes.parentOf(dest) },
-                            leadingContent = { Icon(Icons.Filled.ArrowUpward, "Parent folder") }, headlineContent = { Text("..") },
-                        )
-                    }
-                    items(children.size) { i ->
-                        val f = children[i]
-                        ListItem(
-                            modifier = Modifier.clickable { dest = f.path },
-                            leadingContent = { Icon(Icons.Filled.Folder, null) }, headlineContent = { Text(f.name) },
-                        )
-                    }
-                }
+                val place = Place.Remote(dest)
+                PlaceList(place, Place.Remote(), rememberPlaceContents(a, place, emptySet()),
+                    onPlace = { dest = (it as Place.Remote).path }, modifier = Modifier.padding(top = 8.dp))
             }
         },
         confirmButton = {

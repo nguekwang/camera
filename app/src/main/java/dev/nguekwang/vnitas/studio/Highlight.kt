@@ -1,5 +1,6 @@
 package dev.nguekwang.vnitas.studio
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontStyle
@@ -10,23 +11,31 @@ import androidx.compose.ui.text.input.VisualTransformation
 import dev.nguekwang.vnitas.ui.theme.DarkGray
 
 /**
- * Syntax highlighting in the app's three colors only: the kind of a word shows by weight, slant
- * and a fill, not by hue or a dimmer text color (#666666 is never text). Keywords and tags are
- * bold, strings, comments and Markdown emphasis are italic, inline code sits on a #666666 fill,
- * marks such as quotes and rules stay plain.
+ * Syntax highlighting. The one place outside the user's own work where the app shows more than its
+ * three colors (owner, 2027-01-01), held to four: blue for keywords, tags and headings, green for
+ * strings, orange for numbers and links, gray for comments and marks. Everything else stays
+ * #F3F3F3. Keywords are also bold, and code inside Markdown sits on a #666666 fill
+ * unless it names its language.
  *
  * It is a set of regular expressions per language, tried in order; a span already taken by an
  * earlier rule (a string, a comment) is not styled again. The same approach as Markor: plain
  * Kotlin, no native code, fast enough for the files a phone edits.
  */
 object Highlight {
-    private val KEYWORD = SpanStyle(fontWeight = FontWeight.Bold)
-    private val STRING = SpanStyle(fontStyle = FontStyle.Italic)
-    private val COMMENT = SpanStyle(fontStyle = FontStyle.Italic)
-    private val NUMBER = SpanStyle(fontStyle = FontStyle.Italic)
+    // Google Sheets' palette, like the app's own three: light blue, green and orange 2, dark gray 1.
+    private val Blue = Color(0xFF9FC5E8)
+    private val Green = Color(0xFFB6D7A8)
+    private val Orange = Color(0xFFF9CB9C)
+    private val Gray = Color(0xFFB7B7B7)
+
+    private val KEYWORD = SpanStyle(color = Blue, fontWeight = FontWeight.Bold)
+    private val STRING = SpanStyle(color = Green)
+    private val COMMENT = SpanStyle(color = Gray)
+    private val NUMBER = SpanStyle(color = Orange)
+    private val BOLD = SpanStyle(fontWeight = FontWeight.Bold)
+    private val ITALIC = SpanStyle(fontStyle = FontStyle.Italic)
     private val CODE = SpanStyle(background = DarkGray)
-    private val HEADING = SpanStyle(fontWeight = FontWeight.Bold)
-    private val MARK = SpanStyle()
+    private val MARK = COMMENT
 
     private class Rule(val regex: Regex, val style: SpanStyle, val group: Int = 0)
 
@@ -125,11 +134,13 @@ object Highlight {
     private val markdown = listOf(
         Rule(Regex("^(```|~~~)[^\\n]*\\n[\\s\\S]*?(?:^\\1[^\\n]*$|\\z)", ML), CODE),
         Rule(Regex("<!--[\\s\\S]*?(?:-->|$)"), COMMENT),
-        Rule(Regex("^#{1,6}\\s[^\\n]*", ML), HEADING),
+        Rule(Regex("^#{1,6}\\s[^\\n]*", ML), KEYWORD),
         Rule(Regex("`[^`\\n]+`"), CODE),
-        Rule(Regex("\\*\\*[^*\\n]+\\*\\*|__[^_\\n]+__"), KEYWORD),
-        Rule(Regex("(?<![*\\w])\\*[^*\\n]+\\*(?!\\*)|(?<![_\\w])_[^_\\n]+_(?!\\w)"), STRING),
-        Rule(Regex("!?\\[[^\\]\\n]*\\]\\([^)\\n]*\\)"), STRING),
+        Rule(Regex("\\*\\*[^*\\n]+\\*\\*|__[^_\\n]+__"), BOLD),
+        Rule(Regex("(?<![*\\w])\\*[^*\\n]+\\*(?!\\*)|(?<![_\\w])_[^_\\n]+_(?!\\w)"), ITALIC),
+        Rule(Regex("!?\\[[^\\]\\n]*\\]\\([^)\\n]*\\)"), NUMBER),
+        // Pictures and videos written as HTML.
+        Rule(Regex("</?[a-zA-Z][^>\\n]*>"), NUMBER),
         Rule(Regex("^\\s*(?:[-*+]|\\d+[.)])\\s", ML), KEYWORD),
         Rule(Regex("^\\s*>[^\\n]*", ML), MARK),
         Rule(Regex("^\\s*(?:-{3,}|\\*{3,}|_{3,})\\s*$", ML), MARK),
@@ -150,6 +161,7 @@ object Highlight {
         if (rules.isEmpty() || text.length > LIMIT) return AnnotatedString(text)
         val taken = BooleanArray(text.length)
         val b = AnnotatedString.Builder(text)
+        if (lang == DocLang.MARKDOWN) fences(text, b, taken)
         for (rule in rules) {
             for (m in rule.regex.findAll(text)) {
                 val range = (if (rule.group == 0) m.range else m.groups[rule.group]?.range) ?: continue
@@ -162,6 +174,22 @@ object Highlight {
             }
         }
         return b.toAnnotatedString()
+    }
+
+    private val FENCE = Regex("^(```|~~~)[ \\t]*(\\w+)[^\\n]*\\n([\\s\\S]*?)(?:^\\1[^\\n]*$|\\z)", ML)
+
+    /** Code blocks that name their language (```kotlin) look as a file of it does; the others sit on the fill. */
+    private fun fences(text: String, b: AnnotatedString.Builder, taken: BooleanArray) {
+        for (m in FENCE.findAll(text)) {
+            val inner = DocLang.named(m.groupValues[2])
+            if (inner == DocLang.MARKDOWN || inner == DocLang.PLAIN) continue
+            val code = m.groups[3]!!
+            val at = code.range.first
+            b.addStyle(MARK, m.range.first, at)
+            annotate(code.value, inner).spanStyles.forEach { b.addStyle(it.item, at + it.start, at + it.end) }
+            b.addStyle(MARK, at + code.value.length, m.range.last + 1)
+            taken.fill(true, m.range.first, m.range.last + 1)
+        }
     }
 }
 
