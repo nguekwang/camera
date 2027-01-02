@@ -51,6 +51,7 @@ private class FakeGitHub : Dispatcher() {
             val files = branches[ref] ?: return json(404, """{"message":"No ref"}""")
             when (request.method) {
                 "GET" -> {
+                    if (request.headers["Accept"] == "application/vnd.github.raw+json") return files[file]?.let { json(200, it) } ?: json(404, """{"message":"Not Found"}""")
                     files[file]?.let { return json(200, """{"type":"file","name":"${file.substringAfterLast('/')}","path":"$file","sha":"${GitHub.blobSha(it)}","content":"${b64(it).replace("\r\n", "\\n")}"}""") }
                     val children = files.keys.filter { file.isEmpty() || it.startsWith("$file/") }
                         .map { it.removePrefix(if (file.isEmpty()) "" else "$file/") }
@@ -148,6 +149,17 @@ class DocGitTest {
         assertEquals(listOf("web" to true, "b.md" to false), top.map { it.name to it.dir })
         assertEquals("A", gh.file("me/notes", "blog/articles/web/a.md", "main")!!.text)
         assertNull(gh.file("me/notes", "nothing.md", "main"))
+    }
+
+    @Test fun downloadsAFileWhole() = runTest {
+        fake.branches["main"]!!["img/a.png"] = "bytes"
+        val dir = java.io.File.createTempFile("git", null).apply { delete() }
+        val to = java.io.File(dir, "a.png")
+        assertEquals(true, gh.download("me/notes", "img/a.png", to))
+        assertEquals("bytes", to.readText())
+        assertEquals(false, gh.download("me/notes", "img/none.png", java.io.File(dir, "b.png")))
+        // Nothing else is left beside it.
+        assertEquals(listOf("a.png"), dir.list()!!.toList())
     }
 
     @Test fun noToken() = runTest {

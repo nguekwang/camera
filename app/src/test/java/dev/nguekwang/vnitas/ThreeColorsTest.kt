@@ -12,6 +12,8 @@ import org.junit.Test
  */
 class ThreeColorsTest {
     private val allowed = setOf("333333", "666666", "F3F3F3")
+    /** Syntax highlighting has four more, for text in a document only (owner, 2027-01-01). */
+    private val syntax = setOf("9FC5E8", "B6D7A8", "F9CB9C", "B7B7B7")
     private val userWork = setOf("ImageEditor.kt", "Movie.kt")
 
     @Test
@@ -29,7 +31,7 @@ class ThreeColorsTest {
                         val alpha = if (v.length == 8) v.take(2) else "FF"
                         val rgb = v.takeLast(6)
                         val clear = v == "00000000"
-                        if (!clear && (alpha != "FF" || rgb !in allowed)) bad += "${f.path}:${i + 1} #$v"
+                        if (!clear && (alpha != "FF" || rgb !in allowed && !(f.name == "Highlight.kt" && rgb in syntax))) bad += "${f.path}:${i + 1} #$v"
                     }
                 }
             }

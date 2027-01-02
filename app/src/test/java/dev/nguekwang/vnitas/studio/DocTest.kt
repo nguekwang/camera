@@ -19,6 +19,8 @@ import androidx.test.core.app.ApplicationProvider
 import dev.nguekwang.vnitas.App
 import dev.nguekwang.vnitas.ui.Actions
 import dev.nguekwang.vnitas.ui.PlayerConnection
+import dev.nguekwang.vnitas.ui.files.FilePickerDialog
+import dev.nguekwang.vnitas.ui.files.Place
 import dev.nguekwang.vnitas.ui.theme.VNITASTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -81,6 +83,81 @@ class DocTest {
         assertEquals(code, a.text)
     }
 
+    @Test fun highlightColors() {
+        val code = "val s = \"if\" // if\nif (x) return 1"
+        val a = Highlight.annotate(code, DocLang.KOTLIN)
+        fun color(t: androidx.compose.ui.text.AnnotatedString, i: Int) = t.spanStyles.filter { i >= it.start && i < it.end }.map { it.item.color }.lastOrNull()
+        val kinds = listOf("val", "\"if\"", "// if", "1").map { color(a, code.indexOf(it)) }
+        assertEquals(4, kinds.filterNotNull().toSet().size)
+        // A code block in Markdown that names its language looks as the file would.
+        val md = Highlight.annotate("# T\n```kotlin\n$code\n```\nval", DocLang.MARKDOWN)
+        assertEquals(kinds, listOf("val", "\"if\"", "// if", "1").map { color(md, md.text.indexOf(it)) })
+        assertEquals(null, color(md, md.text.lastIndexOf("val")))
+    }
+
+    private val link = DocLink("me/notes", "docs/trip/a.md", "main")
+
+    @Test fun mediaAddresses() {
+        val name = "a (1)_\u5199\u771f 100%.jpg"
+        val b2 = MediaAddress.of(Place.Remote("p/"), "p/$name", null)
+        assertEquals("remote://p/a%20%281%29%5F\u5199\u771f%20100%25.jpg", b2)
+        assertEquals("p/$name", android.net.Uri.decode(b2.removePrefix("remote://")))
+        assertEquals("local:///storage/emulated/0/x.mp4", MediaAddress.of(Place.Local(), "/storage/emulated/0/x.mp4", link))
+        val git = Place.Git("me/notes", "main", "img")
+        assertEquals("../../img/x.png", MediaAddress.of(git, "img/x.png", link))
+        assertEquals("x.png", MediaAddress.of(git, "docs/trip/x.png", link))
+        assertEquals("git://me/other/img/x.png", MediaAddress.of(git.copy(repo = "me/other"), "img/x.png", link))
+        // What is written is found again.
+        assertEquals("git://me/notes/img/x.png", MediaAddress.absolute("../../img/x.png", link))
+        assertEquals("git://me/notes/img/x.png", MediaAddress.absolute("/img/x.png", link))
+        assertEquals(null, MediaAddress.absolute("../../../x.png", link))
+        assertEquals(null, MediaAddress.absolute("https://example.com/x.png", link))
+        assertEquals(null, MediaAddress.absolute("x.png", null))
+        assertEquals(null, MediaAddress.absolute("remote://a/secret.txt", null))
+    }
+
+    @Test fun mediaInPreview() {
+        fun page(s: String, lang: DocLang = DocLang.MARKDOWN) = DocHtml.media(DocHtml.page(s, lang)) { MediaAddress.absolute(it, link) }
+        for (kind in listOf("jpg", "mp4")) for (lang in listOf(DocLang.MARKDOWN, DocLang.HTML)) {
+            val address = MediaAddress.of(Place.Remote(), "p/a [1] & \"b\".$kind", null)
+            val html = page(MediaAddress.snippet(lang, address, "a [1] & \"b\""), lang)
+            val urls = Regex("\"(https://media.invalid/[^\"]*)\"").findAll(html).map { android.net.Uri.parse(it.groupValues[1]) }.toList()
+            assertEquals(html, 2, urls.size)
+            assertEquals(address, DocHtml.addressOf(urls[0], open = true))
+            assertEquals(address, DocHtml.addressOf(urls[1], open = false))
+            assertEquals(null, DocHtml.addressOf(urls[1], open = true))
+            assertEquals(kind == "mp4", html.contains("<path"))
+        }
+        // Code that shows the mark, and pictures of the web, stay as they are.
+        assertFalse(page("`<img src=\"remote://a.jpg\">` ![x](https://example.com/a.jpg)").contains("media.invalid"))
+        val long = "<video src=\"remote://a.mp4\">" + "x ".repeat(100_000)
+        assertTrue(DocHtml.media(long) { it }.contains("media.invalid/picture"))
+    }
+
+    @Test fun placesGoUp() {
+        val sd = listOf("/s/0", "/s/card")
+        assertEquals(Place.Remote("a/"), Place.Remote("a/b/").parent())
+        assertEquals(Place.Top, Place.Remote().parent())
+        assertEquals(Place.Local(), Place.Local("/s/0").parent(sd))
+        assertEquals(Place.Top, Place.Local("/s/0").parent(sd.take(1)))
+        assertEquals(Place.Local("/s/0"), Place.Local("/s/0/DCIM").parent(sd))
+        assertEquals(Place.Git("o/r", "main"), Place.Git("o/r", "main", "a").parent())
+        assertEquals(Place.Git(), Place.Git("o/r", "main").parent())
+    }
+
+    /** A picture of this phone: found by its address, drawn for the preview, and never another kind of file. */
+    @Test fun localPicture() {
+        val dir = File(context.cacheDir, "pics").apply { mkdirs() }
+        val pic = File(dir, "a b.png")
+        pic.outputStream().use { Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, it) }
+        val media = DocMedia(context, (context.applicationContext as App).container, null)
+        val address = MediaAddress.of(Place.Local(), pic.absolutePath, null)
+        assertEquals(pic.absolutePath, kotlinx.coroutines.runBlocking { media.file(address) }?.path)
+        assertEquals("image/png", media.picture(address)?.mimeType)
+        assertEquals(null, media.picture("remote://" + pic.absolutePath))
+        assertEquals(null, media.picture("local:///gone.png"))
+    }
+
     @Test fun markdownHtml() {
         val html = DocHtml.markdown("# T\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n- [x] done\n\n~~no~~")
         assertTrue(html.contains("<h1>T</h1>"))
@@ -90,6 +167,7 @@ class DocTest {
         assertTrue(DocHtml.page("<svg/>", DocLang.SVG).contains("<div class=\"svg\"><svg/></div>"))
     }
 
+    /** Every window is drawn, so that a dialog shows too. */
     private fun shoot(name: String, content: @Composable (Actions) -> Unit) {
         val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
         val activity = controller.get()
@@ -110,6 +188,9 @@ class DocTest {
         val view = activity.window.decorView
         val bmp = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         view.draw(Canvas(bmp))
+        org.robolectric.shadows.ShadowDialog.getLatestDialog()?.takeIf { it.isShowing }?.window?.decorView?.let {
+            it.draw(Canvas(bmp).apply { translate((view.width - it.width) / 2f, (view.height - it.height) / 2f) })
+        }
         val out = File("build/screens").apply { mkdirs() }
         File(out, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         controller.pause().stop().destroy()
@@ -152,6 +233,14 @@ class DocTest {
         shoot("doc-list") { DocsPane(it) }
         shoot("doc-markdown") { DocEditorScreen(it, "trip.md") }
         shoot("doc-kotlin") { DocEditorScreen(it, "Add.kt") }
+        dev.nguekwang.vnitas.data.local.StorageAccess.grantedForTest = true
+        val dir = File(context.cacheDir, "pick").apply { File(this, "Camera").mkdirs() }
+        File(dir, "photo.png").outputStream().use { Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF9FC5E8.toInt()) }.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        File(dir, "clip.mp4").writeText("x")
+        File(dir, "notes.pdf").writeText("x")
+        shoot("doc-pick-top") { FilePickerDialog(it, Place.Top, MediaAddress.KINDS, {}, {}) { _, _ -> } }
+        shoot("doc-pick-local") { FilePickerDialog(it, Place.Local(dir.absolutePath), MediaAddress.KINDS, {}, {}) { _, _ -> } }
+        dev.nguekwang.vnitas.data.local.StorageAccess.grantedForTest = null
         // The WebView does not draw under Robolectric: the preview pages are written out to be drawn by a browser.
         File("build/screens/doc-preview-md.html").writeText(DocHtml.page(sampleMd, DocLang.MARKDOWN))
         File("build/screens/doc-preview-svg.html").writeText(DocHtml.page(s.read("icon.svg")!!, DocLang.SVG))
