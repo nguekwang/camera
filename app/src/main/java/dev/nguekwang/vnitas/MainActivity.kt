@@ -1038,7 +1038,7 @@ class MainActivity : AppCompatActivity(), DialogHost {
         showMode()
     }
 
-    /** Starts the time shown, while recording, where the toggle and the mode strip were. */
+    /** Starts the time shown, while recording, in the place of the snap/save button. */
     private fun startRecTimer() {
         recStartedAt = SystemClock.elapsedRealtime()
         showMode()

@@ -12,7 +12,7 @@ import org.robolectric.shadows.ShadowLooper
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = android.app.Application::class, qualifiers = "w411dp-h891dp-xxhdpi")
-class ModeStripPositionTest {
+class FonsPositionTest {
     /** The snap/save button stays at the same height on screen in audio mode and in the other modes. */
     @Test
     fun toggleDoesNotMoveBetweenModes() {
