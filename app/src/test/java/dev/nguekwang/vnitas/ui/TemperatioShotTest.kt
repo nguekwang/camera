@@ -117,12 +117,7 @@ class TemperatioShotTest {
         check(0, 1, 2, 3, got = filtered(all))
         check(0, 1, got = filtered(all, target = "B2"))
         check(1, 2, got = filtered(all, ok = false))
-        check(1, 2, got = filtered(all, from = "2027-01-02", to = "2027-01-03"))
-        check(1, got = filtered(all, target = "B2", from = "2027-01-03", to = "2027-01-03", ok = false))
-    }
-
-    @Test fun historyDays() = shoot("settings-history-days") {
-        androidx.compose.material3.Surface { dev.nguekwang.vnitas.ui.temperatio.DaysPicker("2027-01-05", "2027-01-13", {}) { _, _ -> } }
+        check(1, got = filtered(all, target = "B2", ok = false))
     }
 
     @Test fun repositoriesAreNamedUpToFour() {

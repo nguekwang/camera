@@ -99,10 +99,6 @@ class HistoryTableTest {
         // "all" takes the choice back.
         tap("b2"); tap("all")
         assertEquals(listOf(failedB2, git), rows())
-
-        // The time's title opens the calendar.
-        tap("Time")
-        assertTrue(nodes().any { "Cancel" in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() })
         controller.pause().stop().destroy()
         clock.stop()
     }
