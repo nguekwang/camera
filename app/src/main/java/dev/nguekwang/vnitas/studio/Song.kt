@@ -67,6 +67,16 @@ object SongEdit {
         return replace(song, track, t.copy(notes = notes.sortedWith(compareBy({ it.step }, { it.pitch }))))
     }
 
+    /** The note that covers ([step], [pitch]), or a new one starting there, is made to end at step [to]. */
+    fun stretch(song: Song, track: Int, step: Int, pitch: Int, to: Int): Song {
+        val t = song.tracks.getOrNull(track) ?: return song
+        val hit = t.notes.firstOrNull { it.pitch == pitch && step >= it.step && step < it.step + it.length }
+        val start = hit?.step ?: step
+        val note = Note(start, pitch, (to - start + 1).coerceIn(1, song.steps - start))
+        val notes = if (hit != null) t.notes - hit + note else t.notes + note
+        return replace(song, track, t.copy(notes = notes.sortedWith(compareBy({ it.step }, { it.pitch }))))
+    }
+
     fun replace(song: Song, index: Int, track: Track): Song =
         song.copy(tracks = song.tracks.toMutableList().also { it[index] = track })
 

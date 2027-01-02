@@ -159,6 +159,16 @@ class StudioLogicTest {
         assertTrue(s.tracks[1].notes.isEmpty())
     }
 
+    @Test fun stretchSetsTheLength() {
+        var s = SongEdit.stretch(Song.starter(), 1, 3, 60, 6)
+        assertEquals(listOf(Note(3, 60, 4)), s.tracks[1].notes)
+        // Pulled from inside the note, it keeps its start; it never gets shorter than one step.
+        s = SongEdit.stretch(s, 1, 5, 60, 10)
+        assertEquals(listOf(Note(3, 60, 8)), s.tracks[1].notes)
+        s = SongEdit.stretch(s, 1, 5, 60, 0)
+        assertEquals(listOf(Note(3, 60, 1)), s.tracks[1].notes)
+    }
+
     @Test fun barsCutAndRepeat() {
         var s = SongEdit.toggle(Song.starter(), 1, 60, 64, 8)
         assertEquals(4, s.tracks[1].notes[0].length)
