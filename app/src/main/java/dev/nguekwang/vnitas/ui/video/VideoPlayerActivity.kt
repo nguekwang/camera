@@ -7,7 +7,10 @@ import androidx.compose.material.icons.filled.*
 import android.content.pm.ActivityInfo
 import android.content.Context
 import dev.nguekwang.vnitas.Fixed
+import android.os.Build
 import android.os.Bundle
+import dev.nguekwang.vnitas.R
+import dev.nguekwang.vnitas.ui.common.SwipeDownToClose
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -61,117 +64,56 @@ import dev.nguekwang.vnitas.ui.theme.Ground
 import dev.nguekwang.vnitas.ui.theme.LightGray
 
 /**
- * Full-screen video player. Streams from B2 with Range requests through the
- * shared media cache, so seeking fetches only the needed bytes. Survives
- * rotation (configChanges in the manifest) without rebuffering. The player and its controls
+ * Full-screen video player: the screen of the video in [VideoDock], which holds the player.
+ * Survives rotation (configChanges in the manifest) without rebuffering. The controls
  * come from [AppPlayer], the same as the snaps opened from the fons tab. With another app in
- * front or the screen off the sound plays on ([ScreenPlayback]); going back stops it.
+ * front or the screen off the sound plays on ([ScreenPlayback]). Swiped down, the screen goes
+ * and the video plays on in the bar above the tabs; going back ends the video.
  */
 @UnstableApi
 class VideoPlayerActivity : ComponentActivity() {
     override fun attachBaseContext(base: Context) = super.attachBaseContext(Fixed.wrap(base))
 
-    private val c get() = (application as App).container
-    private lateinit var player: ExoPlayer
-    private var playback: ScreenPlayback? = null
-    private var error by mutableStateOf<String?>(null)
-    private var title by mutableStateOf("")
+    private val dock get() = (application as App).container.video
+    private var player: Player? = null
     private var controlsVisible by mutableStateOf(true)
-    private var speed by mutableStateOf(1.0f)
+
+    /** Swiped down: the video is left playing. */
+    private var lowered = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        val path = intent.getStringExtra(EXTRA_PATH) ?: return finish()
-
-        player = AppPlayer.build(this, DefaultMediaSourceFactory(c.mediaDataSourceFactory))
-        playback = ScreenPlayback(this, player, VideoPlayerActivity::class.java)
-        player.addListener(object : Player.Listener {
-            // The speed set here is also the speed the next video starts at (owner, 2026-12-31: set in the player, not in temperatio).
-            override fun onPlaybackParametersChanged(playbackParameters: androidx.media3.common.PlaybackParameters) {
-                speed = playbackParameters.speed
-                lifecycleScope.launch { c.settings.setVideoSpeed(playbackParameters.speed) }
-            }
-
-            override fun onIsPlayingChanged(isPlaying: Boolean) {
-                // Paused from the notification or by another app, maybe with this screen not in front.
-                if (!isPlaying) savePosition()
-            }
-
-            override fun onPlayerError(e: PlaybackException) {
-                savePosition()
-                error = ErrorText.of(e)
-            }
-
-            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-                title = mediaItem?.mediaMetadata?.title?.toString() ?: ""
-                error = null
-                mediaItem?.let { lifecycleScope.launch { c.repository.recordPlay(it.mediaId) } }
-            }
-
-            override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
-                if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION || reason == Player.DISCONTINUITY_REASON_SEEK) {
-                    oldPosition.mediaItem?.let { item ->
-                        if (oldPosition.mediaItemIndex != newPosition.mediaItemIndex) {
-                            lifecycleScope.launch { c.repository.savePosition(item.mediaId, oldPosition.positionMs, 0) }
-                        }
-                    }
-                }
-            }
-        })
-
-        lifecycleScope.launch {
-            try {
-                val file = c.repository.get(path) ?: throw dev.nguekwang.vnitas.core.UserError("File not found. Refresh the list")
-                val siblings = c.repository.siblings(file)
-                val at = siblings.indexOfFirst { it.path == path }.coerceAtLeast(0)
-                val from = (at - 200).coerceAtLeast(0)
-                val window = if (siblings.isEmpty()) listOf(file) else siblings.subList(from, (from + 400).coerceAtMost(siblings.size))
-                val items = window.map { MediaItems.playable(c, it, withSubtitles = true) }
-                val index = window.indexOfFirst { it.path == path }.coerceAtLeast(0)
-                val pos = c.repository.position(path)
-                player.setMediaItems(items, index, pos)
-                speed = c.settings.current().videoSpeed
-                player.setPlaybackSpeed(speed)
-                player.prepare()
-                player.play()
-            } catch (e: Exception) {
-                error = ErrorText.of(e)
-            }
-        }
-        lifecycleScope.launch {
-            while (isActive) {
-                delay(5000)
-                if (player.isPlaying) savePosition()
-            }
-        }
+        // Without a path (the bar, the notification) it opens on the video that is under way.
+        intent.getStringExtra(EXTRA_PATH)?.let { dock.open(it) }
+        val player = dock.player ?: return finish()
+        this.player = player
+        dock.raise()
 
         setContent {
             VNITASTheme {
-                Box(Modifier.fillMaxSize().background(Ground)) {
-                    AndroidView(
-                        modifier = Modifier.fillMaxSize(),
-                        factory = { ctx ->
-                            AppPlayer.view(ctx, this@VideoPlayerActivity.player, onControls = { controlsVisible = it }, onFullscreen = { setFullscreen(it) })
-                        },
-                    )
-                    if (controlsVisible) {
-                        ViewerBar(title) { SpeedButton(speed) { player.setPlaybackSpeed(it) } }
-                    }
-                    error?.let { msg ->
-                        Column(
-                            Modifier.align(Alignment.Center).clip(MaterialTheme.shapes.extraLarge).background(Ground).padding(24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Icon(Icons.Filled.Warning, null, tint = LightGray)
-                            Text(msg, color = LightGray, textAlign = dev.nguekwang.vnitas.ui.common.alignFor(msg))
-                            FillButton(onClick = {
-                                error = null
-                                player.prepare()
-                                player.play()
-                            }) { Icon(Icons.Filled.Refresh, "Retry") }
+                SwipeDownToClose(onSwipe = ::lower, overViews = true) {
+                    Box(Modifier.fillMaxSize().background(Ground)) {
+                        AndroidView(
+                            modifier = Modifier.fillMaxSize(),
+                            factory = { ctx ->
+                                AppPlayer.view(ctx, player, onControls = { controlsVisible = it }, onFullscreen = { setFullscreen(it) })
+                            },
+                        )
+                        if (controlsVisible) {
+                            ViewerBar(dock.title) { SpeedButton(dock.speed) { player.setPlaybackSpeed(it) } }
+                        }
+                        dock.error?.let { msg ->
+                            Column(
+                                Modifier.align(Alignment.Center).clip(MaterialTheme.shapes.extraLarge).background(Ground).padding(24.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                Icon(Icons.Filled.Warning, null, tint = LightGray)
+                                Text(msg, color = LightGray, textAlign = dev.nguekwang.vnitas.ui.common.alignFor(msg))
+                                FillButton(onClick = { dock.retry() }) { Icon(Icons.Filled.Refresh, "Retry") }
+                            }
                         }
                     }
                 }
@@ -190,25 +132,35 @@ class VideoPlayerActivity : ComponentActivity() {
         }
     }
 
-    private fun savePosition() {
-        val item = player.currentMediaItem ?: return
-        val pos = player.currentPosition
-        val dur = player.duration.takeIf { it != C.TIME_UNSET } ?: 0
-        c.appScope.launch { c.repository.savePosition(item.mediaId, pos, dur) }
+    /** The screen slides away downward, the way the finger went, and the video plays on in the bar. */
+    private fun lower() {
+        if (lowered || isFinishing) return
+        lowered = true
+        dock.lower()
+        if (Build.VERSION.SDK_INT >= 34) {
+            overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, R.anim.slide_stay, R.anim.slide_down)
+            finish()
+        } else {
+            finish()
+            @Suppress("DEPRECATION")
+            overridePendingTransition(R.anim.slide_stay, R.anim.slide_down)
+        }
+    }
+
+    /** Going back ends the video, at once: this screen is destroyed only some time later. */
+    override fun finish() {
+        if (!lowered && dock.player === player) dock.close()
+        super.finish()
     }
 
     override fun onStop() {
-        savePosition()
-        if (isFinishing) player.pause()
+        if (dock.player === player) dock.savePosition()
         super.onStop()
     }
 
     override fun onDestroy() {
-        playback?.let {
-            savePosition()
-            it.close()
-            player.release()
-        }
+        // Closed by Android, not by the user: the video is still there, so the bar shows it.
+        if (!isFinishing && player != null && dock.player === player) dock.lower()
         super.onDestroy()
     }
 

@@ -19,6 +19,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -143,18 +144,36 @@ fun AppRoot(
         // their place free, and a full screen slides over them. So no screen changes size halfway.
         val miniHeight = remember { mutableIntStateOf(0) }
         val swipedDown = remember { mutableStateOf(false) }
-        val playing = now.mediaId != null
+        // The bar is the video's while there is one, otherwise the music's. Music that starts ends a docked video.
+        val video by container.video.now.collectAsState()
+        val docked by container.video.docked.collectAsState()
+        LaunchedEffect(now.isPlaying, docked) { if (now.isPlaying && docked) container.video.close() }
+        val playing = video != null || now.mediaId != null
         Box(Modifier.fillMaxSize()) {
             if (playing) Box(
                 Modifier.align(Alignment.BottomCenter).padding(bottom = with(LocalDensity.current) { barHeight().toDp() })
                     .onSizeChanged { miniHeight.intValue = it.height }
                     .then(if (showBars) Modifier else Modifier.clearAndSetSemantics {}),
-            ) { MiniPlayer(now, player, onOpen = { nav.navigate("nowplaying") { launchSingleTop = true } }) }
+            ) {
+                val shown = video
+                if (shown != null) {
+                    val videoPlayer = container.video.player
+                    MiniPlayer(shown, videoPlayer, onOpen = { actions.openDockedVideo() }) {
+                        if (docked && videoPlayer != null) key(videoPlayer) { dev.nguekwang.vnitas.ui.video.DockedPicture(videoPlayer) }
+                    }
+                } else MiniPlayer(now, controller, onOpen = { nav.navigate("nowplaying") { launchSingleTop = true } })
+            }
             val under = rememberUpdatedState(barHeight() + if (playing) miniHeight.intValue else 0)
             NavHost(
                 nav, startDestination = start, modifier = Modifier.fillMaxSize(),
                 enterTransition = { if (actions.isTabSwitch(initialState, targetState)) EnterTransition.None else Slide.open },
-                exitTransition = { if (actions.isTabSwitch(initialState, targetState)) ExitTransition.None else Slide.cover },
+                exitTransition = {
+                    when {
+                        actions.isTabSwitch(initialState, targetState) -> ExitTransition.None
+                        targetState.destination.route == "nowplaying" -> Slide.stay
+                        else -> Slide.cover
+                    }
+                },
                 popEnterTransition = {
                     if (swipedDown.value || actions.isTabSwitch(initialState, targetState)) EnterTransition.None else Slide.uncover
                 },
@@ -181,8 +200,8 @@ fun AppRoot(
                 page("doc/file?path={path}") { e -> dev.nguekwang.vnitas.studio.FileDocScreen(actions, e.arguments?.getString("path") ?: "") }
                 page("search") { SearchScreen(actions) }
                 page("temperatio") { TemperatioScreen(actions) }
-                // Swiped down, it slides away to the screen it was opened from; the music plays on in the mini player.
-                composable("nowplaying") { e ->
+                // It comes up from the bottom. Swiped down, it slides away to the screen it was opened from; the music plays on in the mini player.
+                composable("nowplaying", enterTransition = { Slide.up }) { e ->
                     LaunchedEffect(e.id) { swipedDown.value = false }
                     SwipeDownToClose(onSwipe = {
                         // A second swipe while it slides away must not close the screen under it too.

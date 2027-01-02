@@ -113,6 +113,9 @@ class AppContainer(private val context: Context) {
 
     val repository = LibraryRepository(context, this)
 
+    /** The video being watched, also while its screen is away. */
+    val video by lazy { dev.nguekwang.vnitas.ui.video.VideoDock(context, this) }
+
     /** GitHub for documents: Markdown and program sources. Pictures, movies and sound stay on B2. */
     val github = dev.nguekwang.vnitas.data.api.GitHub(baseHttp, token = { ghToken.get() })
 

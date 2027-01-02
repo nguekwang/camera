@@ -2,7 +2,14 @@ package dev.nguekwang.vnitas.ui.video
 
 import android.content.Context
 import android.content.res.ColorStateList
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.viewinterop.AndroidView
+import dev.nguekwang.vnitas.playback.SeekTaps
+import dev.nguekwang.vnitas.playback.seekBy
+import kotlin.math.abs
 import android.view.ViewGroup
 import android.widget.ImageView
 import androidx.compose.foundation.layout.Box
@@ -74,10 +81,10 @@ object AppPlayer {
      * repeat (the same two the music player has) and the time bar.
      */
     fun view(context: Context, player: Player, onControls: (Boolean) -> Unit, onFullscreen: ((Boolean) -> Unit)? = null): PlayerView =
-        PlayerView(context).apply {
+        TapPlayerView(context).apply {
             this.player = player
             // Behind the picture: the ground (#333333), not Media3's pure black.
-            setShutterBackgroundColor(0xFF333333.toInt())
+            setShutterBackgroundColor(GROUND)
             setShowPreviousButton(true)
             setShowNextButton(true)
             setShowRewindButton(true)
@@ -113,8 +120,61 @@ object AppPlayer {
         }
     }
 
+    /** The picture alone, with no controls: a video docked in the bar above the tabs. */
+    fun picture(context: Context, player: Player): PlayerView =
+        PlayerView(context).apply {
+            useController = false
+            setShutterBackgroundColor(GROUND)
+            this.player = player
+        }
+
+    private val GROUND = 0xFF333333.toInt()
     private val LIGHT = 0xFFF3F3F3.toInt()
     private val DARK = 0xFF666666.toInt()
+}
+
+/**
+ * The player view with [SeekTaps]: a tap shows or hides the controls as ever, and the taps that
+ * follow it on the same half move the video in time, with the controls left as they were before
+ * the first. Only touches that no control took come here.
+ */
+@UnstableApi
+private class TapPlayerView(context: Context) : PlayerView(context) {
+    private val taps = SeekTaps()
+    private val slop = ViewConfiguration.get(context).scaledTouchSlop
+    private var downX = 0f
+    private var downY = 0f
+    private var controlsShown = false
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                downX = event.x
+                downY = event.y
+            }
+            MotionEvent.ACTION_UP -> if (abs(event.x - downX) <= slop && abs(event.y - downY) <= slop) {
+                val ms = taps.tap(event.x >= width / 2f, event.eventTime)
+                if (ms != 0L) {
+                    player?.seekBy(ms)
+                    if (controlsShown) showController() else hideController()
+                    return true
+                }
+                controlsShown = isControllerFullyVisible
+            }
+        }
+        return super.onTouchEvent(event)
+    }
+}
+
+/** The picture of the docked video [player], for the bar above the tabs. */
+@UnstableApi
+@Composable
+fun DockedPicture(player: Player) {
+    AndroidView(
+        modifier = Modifier.fillMaxSize(),
+        factory = { AppPlayer.picture(it, player) },
+        onRelease = { it.player = null },
+    )
 }
 
 /**
