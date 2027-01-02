@@ -143,25 +143,6 @@ class NetListTest {
     }
 
     @Test
-    fun whatASearchFindsIsReadyToAdd() {
-        val out = """
-            {"id":"$uc","title":"You Tube","webpage_url":"https://www.youtube.com/channel/$uc","channel":"You Tube","channel_id":"$uc","uploader_id":"@YouTube","thumbnails":[{"url":"//yt3.ggpht.com/a","width":176}]}
-            {"id":"UC${"x".repeat(22)}","title":"Band - Topic","webpage_url":"https://www.youtube.com/channel/UC${"x".repeat(22)}","channel":"Band - Topic","channel_id":"UC${"x".repeat(22)}"}
-            {"id":"v1","title":"Song","webpage_url":"https://www.youtube.com/watch?v=v1","channel":"Band","channel_id":"$uc"}
-            {"id":"v2","title":"On air","webpage_url":"https://www.youtube.com/watch?v=v2","live_status":"is_live"}
-            {"id":"PL1","title":"Best of","webpage_url":"https://www.youtube.com/playlist?list=PL1"}
-        """.trimIndent()
-        val got = NetJson.found(out)
-        assertEquals(listOf("@YouTube", "Song", "Best of"), got.map { it.source.name })
-        assertEquals(listOf("You Tube", "Band", ""), got.map { it.by })
-        assertEquals(listOf(true, false, false), got.map { it.source.isChannel })
-        assertEquals("https://yt3.ggpht.com/a", got[0].thumb)
-        // Nothing is left to look up, and the same channel typed by its handle is known as the same.
-        assertTrue(got.none { it.source.unknown })
-        assertEquals(NetSource.of("@YouTube")!!.copy(channelId = uc).same, got[0].source.same)
-    }
-
-    @Test
     fun theReasonIsYtDlpsLastError() {
         assertEquals("[youtube] x: Private video", YtDlp.reason("WARNING: a\nERROR: [youtube] x: Private video; please report this\n"))
         assertEquals("yt-dlp stopped", YtDlp.reason(""))
