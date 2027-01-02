@@ -8,8 +8,6 @@ import dev.nguekwang.vnitas.ui.common.ToolRow
 import dev.nguekwang.vnitas.ui.common.icon
 import androidx.compose.material.icons.automirrored.filled.*
 import androidx.compose.material.icons.filled.*
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -162,9 +160,9 @@ fun BrowseScreen(a: Actions, path: String) {
     var deleting by remember { mutableStateOf<String?>(null) }
     var newFolder by remember { mutableStateOf(false) }
     val context = LocalContext.current
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        uploadAll(a, context, uris, path)
-    }
+    // The file to upload is chosen from this phone in the app's own folder list.
+    var picking by remember { mutableStateOf(false) }
+    var from by remember { mutableStateOf<Place>(Place.Local()) }
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
@@ -205,11 +203,15 @@ fun BrowseScreen(a: Actions, path: String) {
             }
         }
         if (!selection.active) AppFab(
-            onClick = { picker.launch(arrayOf("*/*")) },
+            onClick = { picking = true },
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
         ) { Icon(Icons.Filled.Upload, "Upload") }
     }
     deleting?.let { FileActionsSheet(a, listOf(it), onDismiss = { deleting = null }, start = FileStart.DELETE) }
+    if (picking) FilePickerDialog(a, from, MediaKind.entries.toSet(), onPlace = { from = it }, onDismiss = { picking = false }, floor = Place.Local()) { _, row ->
+        picking = false
+        WorkScheduler.upload(context, android.net.Uri.fromFile(File(row.path)), path + row.name)
+    }
     if (newFolder) NameDialog(Icons.Filled.CreateNewFolder, "", onDismiss = { newFolder = false }) { name ->
         newFolder = false
         a.run { a.c.repository.makeFolder(path, name) }

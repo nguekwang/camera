@@ -254,7 +254,7 @@ private fun exportDoc(context: android.content.Context, file: java.io.File): Boo
     val ext = file.extension.ifEmpty { "txt" }
     val uri = runCatching { Outputs.create(context, "doc", mimeOf(DocLang.of(file.name)), ext) }.getOrNull() ?: return false
     val ok = runCatching { context.contentResolver.openOutputStream(uri)!!.use { out -> file.inputStream().use { it.copyTo(out) } } }.isSuccess
-    if (!ok) runCatching { android.provider.DocumentsContract.deleteDocument(context.contentResolver, uri) }
+    if (!ok) dev.nguekwang.vnitas.Docs.delete(context, uri)
     return ok
 }
 

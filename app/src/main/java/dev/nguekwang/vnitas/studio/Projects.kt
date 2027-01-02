@@ -97,7 +97,7 @@ object StudioOutput {
         val uri = runCatching { Outputs.create(context, kind.dir, mime, extension) }.getOrNull() ?: return null
         val ok = runCatching { context.contentResolver.openOutputStream(uri)!!.use(body) }.isSuccess
         if (!ok) {
-            runCatching { android.provider.DocumentsContract.deleteDocument(context.contentResolver, uri) }
+            dev.nguekwang.vnitas.Docs.delete(context, uri)
             return null
         }
         return uri

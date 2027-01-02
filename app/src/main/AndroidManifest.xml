@@ -82,12 +82,11 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
-        <!-- The folder picker started from the temperatio tab. -->
+        <!-- The app's own folder picker, started from the temperatio tab and the camera. -->
         <activity
             android:name=".FolderPickActivity"
             android:exported="false"
-            android:excludeFromRecents="true"
-            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+            android:excludeFromRecents="true" />
         <activity
             android:name=".ScreenshotActivity"
             android:excludeFromRecents="true"

@@ -10,12 +10,10 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.WindowInsets
 import dev.nguekwang.vnitas.ui.common.ToolRow
 import android.content.ActivityNotFoundException
-import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.media.MediaScannerConnection
 import android.net.Uri
-import android.webkit.MimeTypeMap
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -49,7 +47,6 @@ import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.SdCard
 import androidx.compose.material.icons.filled.SelectAll
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.BottomAppBar
@@ -252,15 +249,10 @@ private fun Browser(a: Actions, context: Context, volumes: List<Volume>, initial
         positions.filter { it.path in byPath }.maxByOrNull { it.updatedAt }?.let { byPath.getValue(it.path) to it }
     }
 
-    /** Videos, music, photos and text open in the app's own viewers, the same as B2's; anything else in the app the user picks. */
+    /** Everything opens in the app's own viewers, the same as B2's; what has none says so. */
     fun open(e: LocalEntry) {
-        // Text opens in the document editor; only what the app has no viewer for yet goes outside.
-        if (e.kind == MediaKind.OTHER) {
-            return if (dev.nguekwang.vnitas.studio.DocLang.known(e.name) && e.size <= dev.nguekwang.vnitas.studio.DocStore.MAX_TEXT) {
-                a.go(dev.nguekwang.vnitas.studio.fileDocRoute(e.path))
-            } else openOutside(context, e.file, a)
-        }
         val file = LocalMedia.of(e.file)
+        if (e.kind == MediaKind.OTHER) return a.open(file, null, -1)
         a.open(file, FileQuery(parent = file.parent, kinds = setOf(e.kind), sort = sort, hideHelperFiles = !showHidden), -1)
     }
 
@@ -281,7 +273,6 @@ private fun Browser(a: Actions, context: Context, volumes: List<Volume>, initial
                             if (picked.size == 1) IconButton(onClick = { ask = Ask.Rename(picked[0]) }) { Icon(Icons.Filled.Edit, "Rename") }
                             IconButton(onClick = { clipboard = Clipboard(picked, move = false); selected = emptySet() }) { Icon(Icons.Filled.ContentCopy, "Copy") }
                             IconButton(onClick = { clipboard = Clipboard(picked, move = true); selected = emptySet() }) { Icon(Icons.AutoMirrored.Filled.DriveFileMove, "Move") }
-                            IconButton(onClick = { share(context, picked, a) }) { Icon(Icons.Filled.Share, "Share") }
                             IconButton(onClick = { ask = Ask.Upload(picked) }) { Icon(Icons.Filled.CloudUpload, "Upload to B2") }
                             IconButton(onClick = { ask = Ask.Delete(picked) }) { Icon(Icons.Filled.Delete, "Delete", tint = MaterialTheme.colorScheme.error) }
                         }
@@ -442,39 +433,6 @@ private fun EntryRow(e: LocalEntry, selected: Boolean, progress: Float?, onClick
 private fun EntryIcon(e: LocalEntry, size: Dp) {
     val icon: ImageVector = if (e.isDir) Icons.Filled.Folder else if (e.kind == MediaKind.OTHER) Icons.AutoMirrored.Filled.InsertDriveFile else e.kind.icon()
     ThumbBox(if (e.kind == MediaKind.IMAGE) Uri.fromFile(e.file).toString() else null, icon, size = size)
-}
-
-private fun mimeOf(file: File): String =
-    MimeTypeMap.getSingleton().getMimeTypeFromExtension(MediaTypes.extension(file.name)) ?: "*/*"
-
-/** Opens a file this app has no viewer for, in the app the user picks. */
-@UnstableApi
-private fun openOutside(context: Context, file: File, a: Actions) {
-    val uri = StorageAccess.uriFor(context, file)
-    val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, mimeOf(file)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    try {
-        context.startActivity(Intent.createChooser(intent, null))
-    } catch (_: ActivityNotFoundException) {
-        a.message("No app on this phone can open this file")
-    }
-}
-
-@UnstableApi
-private fun share(context: Context, files: List<File>, a: Actions) {
-    val only = files.filter { it.isFile }
-    if (only.isEmpty()) {
-        a.message("Folders cannot be shared; select files")
-        return
-    }
-    val uris = ArrayList(only.map { StorageAccess.uriFor(context, it) })
-    val intent = if (uris.size == 1) {
-        Intent(Intent.ACTION_SEND).setType(mimeOf(only[0])).putExtra(Intent.EXTRA_STREAM, uris[0])
-    } else {
-        Intent(Intent.ACTION_SEND_MULTIPLE).setType("*/*").putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
-    }
-    intent.clipData = ClipData.newRawUri(null, uris[0]).also { cd -> uris.drop(1).forEach { cd.addItem(ClipData.Item(it)) } }
-    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    context.startActivity(Intent.createChooser(intent, null))
 }
 
 /** Tells the media store about added, moved or removed files, so galleries and players see the change. */
