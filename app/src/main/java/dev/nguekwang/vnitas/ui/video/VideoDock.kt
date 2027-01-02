@@ -31,9 +31,10 @@ import kotlinx.coroutines.launch
 
 /**
  * The video being watched (owner, 2027-01-02). Its player belongs to the app and not to the
- * player screen, so a video whose screen is swiped down plays on, docked in the bar above the
- * tabs like the music; a tap on the bar opens the screen again on the same player. Going back out
- * of the screen ends the video ([close]). Streams from B2 with Range requests through the shared
+ * player screen, so a video whose screen is left (swiped down or by going back) plays on, docked
+ * in the bar above the tabs like the music; a tap on the bar opens the screen again on the same
+ * player. The bar is one for music and video: it shows the one played last, so music that starts
+ * ends the video ([close]). Streams from B2 with Range requests through the shared
  * media cache. Main thread only.
  */
 @UnstableApi

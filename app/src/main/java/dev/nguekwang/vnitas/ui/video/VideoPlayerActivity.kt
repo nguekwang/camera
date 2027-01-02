@@ -67,8 +67,8 @@ import dev.nguekwang.vnitas.ui.theme.LightGray
  * Full-screen video player: the screen of the video in [VideoDock], which holds the player.
  * Survives rotation (configChanges in the manifest) without rebuffering. The controls
  * come from [AppPlayer], the same as the snaps opened from the fons tab. With another app in
- * front or the screen off the sound plays on ([ScreenPlayback]). Swiped down, the screen goes
- * and the video plays on in the bar above the tabs; going back ends the video.
+ * front or the screen off the sound plays on ([ScreenPlayback]). Swiped down or left by going
+ * back, the screen goes and the video plays on in the bar above the tabs.
  */
 @UnstableApi
 class VideoPlayerActivity : ComponentActivity() {
@@ -78,7 +78,7 @@ class VideoPlayerActivity : ComponentActivity() {
     private var player: Player? = null
     private var controlsVisible by mutableStateOf(true)
 
-    /** Swiped down: the video is left playing. */
+    /** Swiped down already. */
     private var lowered = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -136,7 +136,6 @@ class VideoPlayerActivity : ComponentActivity() {
     private fun lower() {
         if (lowered || isFinishing) return
         lowered = true
-        dock.lower()
         if (Build.VERSION.SDK_INT >= 34) {
             overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, R.anim.slide_stay, R.anim.slide_down)
             finish()
@@ -147,9 +146,9 @@ class VideoPlayerActivity : ComponentActivity() {
         }
     }
 
-    /** Going back ends the video, at once: this screen is destroyed only some time later. */
+    /** Going back leaves the video playing in the bar too, like the music (owner, 2027-01-02). */
     override fun finish() {
-        if (!lowered && dock.player === player) dock.close()
+        if (dock.player === player) dock.lower()
         super.finish()
     }
 

@@ -77,8 +77,9 @@ object AppPlayer {
             .build()
 
     /**
-     * The player's controls: previous, 10 s back, play, 10 s forward, next, then shuffle and
-     * repeat (the same two the music player has) and the time bar.
+     * The player's controls: previous, play, next, then shuffle and repeat (the same two the
+     * music player has) and the time bar. No 10 s symbols (owner, 2027-01-02): double taps move
+     * in time ([SeekTaps]).
      */
     fun view(context: Context, player: Player, onControls: (Boolean) -> Unit, onFullscreen: ((Boolean) -> Unit)? = null): PlayerView =
         TapPlayerView(context).apply {
@@ -87,8 +88,8 @@ object AppPlayer {
             setShutterBackgroundColor(GROUND)
             setShowPreviousButton(true)
             setShowNextButton(true)
-            setShowRewindButton(true)
-            setShowFastForwardButton(true)
+            setShowRewindButton(false)
+            setShowFastForwardButton(false)
             setShowShuffleButton(true)
             setRepeatToggleModes(RepeatModeUtil.REPEAT_TOGGLE_MODE_ALL or RepeatModeUtil.REPEAT_TOGGLE_MODE_ONE)
             setShowSubtitleButton(true)
