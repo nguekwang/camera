@@ -118,11 +118,12 @@ fun AppRoot(
         }
 
         LaunchedEffect(Unit) { container.notices.messages.collect { snackbar.showSnackbar(it) } }
-        LaunchedEffect(wantPlayer) {
-            if (wantPlayer) {
-                openPlayer.value = false
-                nav.navigate("nowplaying") { launchSingleTop = true }
-            }
+        // After the tab asked for with it is open (a tab switch closes the screens above the tab),
+        // and like it only once the graph is there.
+        LaunchedEffect(wantPlayer, wantTab, route != null) {
+            if (!wantPlayer || wantTab != null || route == null) return@LaunchedEffect
+            openPlayer.value = false
+            nav.navigate("nowplaying") { launchSingleTop = true }
         }
 
         // The tab bar is [MainActivity]'s. Told at once (not in a LaunchedEffect), route is null in the first frame.
