@@ -102,7 +102,7 @@ fun SnapsScreen(c: AppContainer, onBack: () -> Unit) {
             AndroidView(
                 modifier = Modifier.fillMaxSize(),
                 factory = { ctx ->
-                    AppPlayer.view(ctx, player, onControls = { state.chrome = it }).apply {
+                    AppPlayer.view(ctx, player, onControls = { state.chrome = it }, onZoomed = { state.zoomed = it }).apply {
                         // An audio snap shows the microphone mark where the picture would be.
                         artworkDisplayMode = PlayerView.ARTWORK_DISPLAY_MODE_FIT
                         defaultArtwork = ContextCompat.getDrawable(ctx, R.drawable.ic_snap_audio)

@@ -226,8 +226,9 @@ fun PhotoViewerScreen(a: Actions, queryId: Int, index: Int, path: String) {
     var menuFor by remember { mutableStateOf<String?>(null) }
     val current = items.peek(pager.currentPage)
 
-    LaunchedEffect(slideshow, pager.currentPage) {
-        if (!slideshow) return@LaunchedEffect
+    // A zoomed photo stays: the slideshow goes on when it is back at 1x.
+    LaunchedEffect(slideshow, zoomed, pager.currentPage) {
+        if (!slideshow || zoomed) return@LaunchedEffect
         delay(4000)
         if (pager.currentPage < items.itemCount - 1) pager.animateScrollToPage(pager.currentPage + 1) else slideshow = false
     }
