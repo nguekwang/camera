@@ -54,6 +54,30 @@ class PlayerSwipeTest {
         settle()
     }
 
+    /** The notification's tap asks for horrea and the player at once, maybe from another tab. */
+    @Test fun opensOverATabAskedForWithIt() {
+        val controller = Robolectric.buildActivity(FragmentActivity::class.java).setup()
+        val openPlayer = MutableStateFlow(false)
+        val openTab = MutableStateFlow<String?>(null)
+        var bar = true
+        controller.get().setContent {
+            val context = LocalContext.current
+            val app = context.applicationContext as App
+            val player = remember { PlayerConnection(context) }
+            AppRoot(
+                app.container, player, openPlayer, MutableStateFlow(null), openTab = openTab,
+                onScreen = { _, shown -> bar = shown }, start = "temperatio",
+            )
+        }
+        settle()
+        openPlayer.value = true
+        openTab.value = "HORREA"
+        settle()
+        assertEquals("tabs with the player open", false, bar)
+        assertEquals("the request is taken", false, openPlayer.value)
+        controller.pause().stop().destroy()
+    }
+
     @Test fun onlyALongSwipeDownCloses() {
         val controller = Robolectric.buildActivity(FragmentActivity::class.java).setup()
         val openPlayer = MutableStateFlow(false)
