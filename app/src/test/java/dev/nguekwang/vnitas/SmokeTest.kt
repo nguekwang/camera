@@ -56,6 +56,18 @@ class SmokeTest {
                 .get(controller.get()) as kotlinx.coroutines.flow.MutableStateFlow<*>
             assertEquals(tab, current.value)
         }
+        // The Compose screens lie over the bar and leave its place free: a touch there reaches the bar.
+        val root = controller.get().window.decorView
+        val bar = controller.get().findViewById<android.view.View>(R.id.tabs)
+        val at = IntArray(2).also(bar::getLocationInWindow)
+        val now = android.os.SystemClock.uptimeMillis()
+        for (action in listOf(android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_UP)) {
+            android.view.MotionEvent.obtain(now, now + 20, action, root.width * 3 / 8f, at[1] + bar.height / 2f, 0)
+                .let { root.dispatchTouchEvent(it); it.recycle() }
+        }
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals("a touch on the second tab", Tab.OFFICINA, (MainActivity::class.java.getDeclaredField("tab")
+            .apply { isAccessible = true }.get(controller.get()) as kotlinx.coroutines.flow.MutableStateFlow<*>).value)
         controller.pause().stop().destroy()
     }
 

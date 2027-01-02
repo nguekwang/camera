@@ -236,11 +236,6 @@
     </LinearLayout>
 </LinearLayout>
 </FrameLayout>
-    <androidx.compose.ui.platform.ComposeView
-        android:id="@+id/library"
-        android:visibility="gone"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent" />
 </FrameLayout>
     <!-- The app's four bottom tabs (Tabs.kt): one bar under every tab, so its motion runs on
          across a switch. -->
@@ -249,6 +244,12 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content" />
 </LinearLayout>
+    <!-- Over the tab bar: screens with the bar leave its place free, full screens slide over it (AppRoot.kt). -->
+    <androidx.compose.ui.platform.ComposeView
+        android:id="@+id/library"
+        android:visibility="gone"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
     <!-- A failure, drawn by the app in its three colors (no Android Toast): the warning sign and
          the reason, in the middle of the screen for a few seconds. Sentences, so left-aligned. -->
     <TextView
